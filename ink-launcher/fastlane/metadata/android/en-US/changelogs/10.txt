@@ -1,0 +1,1 @@
+On a phone with the launcher built into the system it opens right after the setup wizard instead of a choice of home apps.

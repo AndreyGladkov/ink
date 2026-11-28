@@ -485,8 +485,8 @@ class HomeActivity : Activity() {
     }
 
     private fun appearance() = inkPrefs().let { prefs ->
-        val pack = prefs.getString(LauncherPrefs.ICON_PACK, null)
-        "${prefs.getBoolean(LauncherPrefs.LABELS, true)}:${prefs.getBoolean(LauncherPrefs.ICON_FRAME, false)}:$pack:" +
+        val pack = LauncherPrefs.iconPack(this, prefs)
+        "${prefs.getBoolean(LauncherPrefs.LABELS, true)}:${LauncherPrefs.iconFrame(this, prefs)}:$pack:" +
             "${pack?.let { prefs.getBoolean(LauncherPrefs.packInvertKey(it), false) }}"
     }
 
