@@ -33,6 +33,7 @@ class VaultTreeTest {
         assertEquals(setOf("Projects", "Projects/Ink", "Empty"), listing.folders.toSet())
         assertEquals(setOf("Inbox.md", "Projects/Ink/Plan.md"), listing.notes.map { it.path }.toSet())
         assertEquals(1_000_000, listing.notes.single { it.name == "Inbox" }.modified)
+        assertEquals(listOf("Projects/photo.png"), listing.attachments.map { it.path })
     }
 
     @Test fun aSubfolderThatCannotBeListedIsSkipped() {

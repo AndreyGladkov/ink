@@ -34,6 +34,20 @@ class ListingTest {
         assertEquals("40", many.recent().first().name)
     }
 
+    @Test fun attachmentsAreFoundByPathThenByNearestName() {
+        val images = Listing("Vault", emptyList(), emptyList(), listOf(
+            Attachment("Attachments/photo.png", "a"),
+            Attachment("Projects/Ink/photo.png", "b"),
+            Attachment("Projects/Ink/img/plan.jpg", "c"),
+        ))
+        assertEquals("a", images.attachment("Attachments/photo.png", "Projects/Ink")?.documentId)
+        assertEquals("c", images.attachment("img/plan.jpg", "Projects/Ink")?.documentId)
+        assertEquals("c", images.attachment("../Ink/img/plan.jpg", "Projects/Ink")?.documentId)
+        assertEquals("b", images.attachment("photo.png", "Projects/Ink")?.documentId)
+        assertEquals("a", images.attachment("PHOTO.png", "")?.documentId)
+        assertEquals(null, images.attachment("gone.png", ""))
+    }
+
     @Test fun theRootAndListedFoldersExist() {
         assertTrue(listing.hasFolder(""))
         assertTrue(listing.hasFolder("Projects/Ink"))

@@ -1,6 +1,8 @@
 package io.github.andreygladkov.inknotes.vault
 
 import android.content.ContentResolver
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Bundle
 import android.provider.DocumentsContract
@@ -18,6 +20,7 @@ class VaultTree(private val resolver: ContentResolver, val uri: Uri) {
     fun listing(): Listing {
         val folders = mutableListOf<String>()
         val notes = mutableListOf<Note>()
+        val attachments = mutableListOf<Attachment>()
         val pending = ArrayDeque(listOf(rootId to ""))
         while (pending.isNotEmpty()) {
             val (id, path) = pending.removeFirst()
@@ -31,15 +34,33 @@ class VaultTree(private val resolver: ContentResolver, val uri: Uri) {
                     pending += child.id to childPath
                 } else if (child.name.endsWith(Note.EXTENSION)) {
                     notes += Note(childPath, child.id, child.modified)
+                } else if (Attachment.isImage(child.name)) {
+                    attachments += Attachment(childPath, child.id)
                 }
             }
         }
-        return Listing(name.orEmpty(), folders, notes)
+        return Listing(name.orEmpty(), folders, notes, attachments)
     }
 
     fun read(documentId: String): String? = runCatching {
-        resolver.openInputStream(DocumentsContract.buildDocumentUriUsingTree(uri, documentId))?.use { it.readBytes().toString(Charsets.UTF_8) }
+        resolver.openInputStream(document(documentId))?.use { it.readBytes().toString(Charsets.UTF_8) }
     }.getOrNull()
+
+    fun decode(documentId: String, maxWidth: Int, maxHeight: Int = Int.MAX_VALUE): Bitmap? = runCatching {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        resolver.openInputStream(document(documentId))?.use { BitmapFactory.decodeStream(it, null, bounds) }
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+        var sample = 1
+        while (bounds.outWidth / (sample * 2) >= maxWidth || bounds.outHeight / (sample * 2) >= maxHeight) sample *= 2
+        val options = BitmapFactory.Options().apply {
+            inSampleSize = sample
+            inMutable = true
+            inPreferredConfig = Bitmap.Config.ARGB_8888
+        }
+        resolver.openInputStream(document(documentId))?.use { BitmapFactory.decodeStream(it, null, options) }
+    }.getOrNull()
+
+    private fun document(documentId: String) = DocumentsContract.buildDocumentUriUsingTree(uri, documentId)
 
     val name: String?
         get() = runCatching {

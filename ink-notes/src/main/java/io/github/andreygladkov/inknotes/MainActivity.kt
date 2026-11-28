@@ -23,6 +23,8 @@ import io.github.andreygladkov.ink.ui.InkTextView
 import io.github.andreygladkov.ink.ui.InkWindow
 import io.github.andreygladkov.inknotes.browse.Entries
 import io.github.andreygladkov.inknotes.browse.EntryList
+import io.github.andreygladkov.inknotes.note.NoteActivity
+import io.github.andreygladkov.inknotes.note.ReadingMemory
 import io.github.andreygladkov.inknotes.settings.SettingsActivity
 import io.github.andreygladkov.inknotes.settings.VaultPicker
 import io.github.andreygladkov.inknotes.vault.Listing
@@ -66,6 +68,7 @@ class MainActivity : Activity() {
         appearance = currentAppearance()
         startTab = inkPrefs().getString(PREF_LAST_TAB, null)?.let { name -> Tab.entries.find { it.name == name } } ?: Tab.FOLDERS
         tabBar.select(startTab)
+        if (savedInstanceState == null) ReadingMemory.lastNote(this)?.let { startActivity(NoteActivity.intent(this, it.path, it.documentId)) }
     }
 
     override fun onStart() {

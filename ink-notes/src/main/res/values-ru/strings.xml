@@ -15,9 +15,15 @@
     <string name="no_notes">Заметок пока нет</string>
     <string name="yesterday">вчера</string>
     <string name="note_unreadable">Эту заметку не удалось открыть</string>
+    <string name="note_empty">Заметка пуста</string>
 
     <string name="settings_vault">Хранилище</string>
     <string name="vault_folder">Папка: %1$s</string>
+    <string name="settings_reading">Чтение</string>
+    <string name="note_text_size">Размер текста заметок</string>
+    <string name="line_spacing">Межстрочный интервал</string>
+    <string name="spacing_normal">Обычный</string>
+    <string name="spacing_loose">Свободный</string>
     <string name="vault_hint">Синхронизируйте папку хранилища через Obsidian Sync, Syncthing или Git, чтобы видеть изменения с компьютера.</string>
 
     <string name="about_license">Ink Notes — свободная программа под лицензией GNU General Public License v3.</string>
