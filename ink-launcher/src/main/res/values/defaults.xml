@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A ROM that builds the launcher in overlays these to pick its look before the user does. -->
+<resources>
+    <string name="default_icon_pack" translatable="false"></string>
+    <bool name="default_icon_frame">false</bool>
+</resources>

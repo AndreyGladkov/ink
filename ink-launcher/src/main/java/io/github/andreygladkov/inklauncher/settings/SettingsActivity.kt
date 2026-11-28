@@ -102,7 +102,7 @@ class SettingsActivity : InkPagedActivity() {
         val packs = IconPack.installed(this@SettingsActivity)
         section(getString(R.string.settings_icons))
         item {
-            InkSettings.onOff(this@SettingsActivity, R.string.icon_frame, inkPrefs().getBoolean(LauncherPrefs.ICON_FRAME, false)) { framed ->
+            InkSettings.onOff(this@SettingsActivity, R.string.icon_frame, LauncherPrefs.iconFrame(this@SettingsActivity)) { framed ->
                 inkPrefs().edit { putBoolean(LauncherPrefs.ICON_FRAME, framed) }
             }
         }
@@ -112,12 +112,12 @@ class SettingsActivity : InkPagedActivity() {
             return
         }
         item { hint(getString(R.string.icon_pack)) }
-        val selected = inkPrefs().getString(LauncherPrefs.ICON_PACK, null)?.takeIf { pack -> packs.any { it.packageName == pack } }
+        val selected = LauncherPrefs.iconPack(this@SettingsActivity)?.takeIf { pack -> packs.any { it.packageName == pack } }
         val options = listOf<Pair<String?, String>>(null to getString(R.string.icon_pack_none)) + packs.map { it.packageName to it.label }
         options.forEach { (pack, label) ->
             item {
                 wideButton(label) {
-                    inkPrefs().edit { if (pack == null) remove(LauncherPrefs.ICON_PACK) else putString(LauncherPrefs.ICON_PACK, pack) }
+                    inkPrefs().edit { putString(LauncherPrefs.ICON_PACK, pack ?: LauncherPrefs.NO_ICON_PACK) }
                     rebuild()
                 }.apply { isSelected = pack == selected }
             }

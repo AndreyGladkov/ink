@@ -47,7 +47,7 @@ class IconRepository(private val context: Context, private val catalog: AppCatal
         disk.mkdirs()
     }
 
-    val selectedPack: String? get() = prefs.getString(LauncherPrefs.ICON_PACK, null)
+    val selectedPack: String? get() = LauncherPrefs.iconPack(context, prefs)
 
     fun isInverted(pack: String) = prefs.getBoolean(LauncherPrefs.packInvertKey(pack), false)
 
@@ -56,7 +56,7 @@ class IconRepository(private val context: Context, private val catalog: AppCatal
         is FolderTile -> tile.icon?.let { custom(it, sizePx, style) } ?: folder(tile, sizePx, style)
     }
 
-    val isFramed: Boolean get() = prefs.getBoolean(LauncherPrefs.ICON_FRAME, false)
+    val isFramed: Boolean get() = LauncherPrefs.iconFrame(context, prefs)
 
     /** Text icons and folders always have a frame of their own, so only pictures get the optional one. */
     fun app(
