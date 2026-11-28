@@ -83,7 +83,10 @@
             android:screenOrientation="portrait"
             android:taskAffinity=""
             android:windowSoftInputMode="adjustResize|stateHidden">
-            <intent-filter>
+            <!-- A ROM that builds this launcher in next to its own makes it the default home: when two
+                 launchers tie, Android asks the user to pick after the setup wizard. Android keeps the
+                 priority only for privileged apps on the system image and caps it to 0 for any other. -->
+            <intent-filter android:priority="1">
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.HOME" />
                 <category android:name="android.intent.category.DEFAULT" />
