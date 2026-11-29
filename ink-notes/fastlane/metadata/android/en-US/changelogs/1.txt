@@ -1,0 +1,1 @@
+First release: an Obsidian vault in folders and recent notes, notes in pages with Markdown, images, links, search, backlinks and checkboxes.

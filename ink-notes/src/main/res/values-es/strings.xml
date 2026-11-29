@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="launcher_label">Notas</string>
+    <string name="tab_folders">Carpetas</string>
+    <string name="tab_recent">Recientes</string>
+
+    <string name="vault_needed">Elige la carpeta de tu bóveda de Obsidian para leer sus notas.</string>
+    <string name="vault_unavailable">No se puede abrir la carpeta de la bóveda. Vuelve a elegirla.</string>
+    <string name="choose_vault">Elegir bóveda…</string>
+    <string name="choose_other_vault">Elegir otra bóveda…</string>
+    <string name="no_picker">Este teléfono no tiene selector de carpetas, así que no se puede elegir una bóveda.</string>
+    <string name="reading_vault">Leyendo la bóveda…</string>
+    <string name="folder_empty">No hay notas aquí</string>
+    <string name="no_notes">Aún no hay notas</string>
+    <string name="yesterday">ayer</string>
+    <string name="note_unreadable">No se puede abrir esta nota</string>
+    <string name="note_empty">Esta nota está vacía</string>
+    <string name="settings_vault">Bóveda</string>
+
+    <string name="vault_folder">Carpeta: %1$s</string>
+    <string name="search">Buscar</string>
+    <string name="search_nothing">No se encontró nada</string>
+    <string name="reading_vault_progress">Leyendo la bóveda… %1$d / %2$d</string>
+    <string name="backlinks">Enlazada desde (%1$d)</string>
+    <string name="note_missing">No hay ninguna nota «%1$s»</string>
+    <string name="note_changed">La nota ha cambiado, márcala de nuevo</string>
+    <string name="attachment_no_app">Ninguna app de este teléfono abre «%1$s»</string>
+    <string name="note_save_failed">No se pudo guardar la nota</string>
+    <string name="note_not_utf8">Esta nota no está en UTF-8, así que aquí no se cambia</string>
+
+    <string name="settings_reading">Lectura</string>
+    <string name="note_text_size">Tamaño del texto de las notas</string>
+    <string name="line_spacing">Interlineado</string>
+    <string name="spacing_normal">Normal</string>
+    <string name="spacing_loose">Amplio</string>
+    <string name="vault_hint">Sincroniza la carpeta de la bóveda con Obsidian Sync, Syncthing o Git para ver los cambios hechos en un ordenador.</string>
+
+    <string name="about_license">Ink Notes es software libre bajo la GNU General Public License v3.</string>
+    <string name="about_privacy">Ink Notes no usa internet. Solo lee notas de la carpeta de la bóveda que elijas.</string>
+</resources>

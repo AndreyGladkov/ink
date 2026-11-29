@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="launcher_label">Notizen</string>
+    <string name="tab_folders">Ordner</string>
+    <string name="tab_recent">Zuletzt</string>
+
+    <string name="vault_needed">Wählen Sie den Ordner Ihres Obsidian-Vaults, um seine Notizen zu lesen.</string>
+    <string name="vault_unavailable">Der Vault-Ordner lässt sich nicht öffnen. Wählen Sie ihn erneut.</string>
+    <string name="choose_vault">Vault wählen…</string>
+    <string name="choose_other_vault">Anderen Vault wählen…</string>
+    <string name="no_picker">Auf diesem Telefon gibt es keine Ordnerauswahl, daher kann kein Vault gewählt werden.</string>
+    <string name="reading_vault">Vault wird gelesen…</string>
+    <string name="folder_empty">Keine Notizen hier</string>
+    <string name="no_notes">Noch keine Notizen</string>
+    <string name="yesterday">gestern</string>
+    <string name="note_unreadable">Diese Notiz lässt sich nicht öffnen</string>
+    <string name="note_empty">Diese Notiz ist leer</string>
+    <string name="settings_vault">Vault</string>
+
+    <string name="vault_folder">Ordner: %1$s</string>
+    <string name="search">Suche</string>
+    <string name="search_nothing">Nichts gefunden</string>
+    <string name="reading_vault_progress">Vault wird gelesen… %1$d / %2$d</string>
+    <string name="backlinks">Verlinkt von (%1$d)</string>
+    <string name="note_missing">Es gibt keine Notiz „%1$s“</string>
+    <string name="note_changed">Die Notiz hat sich geändert, bitte erneut abhaken</string>
+    <string name="attachment_no_app">Keine App auf diesem Telefon öffnet „%1$s“</string>
+    <string name="note_save_failed">Die Notiz konnte nicht gespeichert werden</string>
+    <string name="note_not_utf8">Diese Notiz ist nicht in UTF-8 und wird hier nicht geändert</string>
+
+    <string name="settings_reading">Lesen</string>
+    <string name="note_text_size">Textgröße der Notizen</string>
+    <string name="line_spacing">Zeilenabstand</string>
+    <string name="spacing_normal">Normal</string>
+    <string name="spacing_loose">Weit</string>
+    <string name="vault_hint">Synchronisieren Sie den Vault-Ordner mit Obsidian Sync, Syncthing oder Git, um Änderungen vom Computer zu sehen.</string>
+
+    <string name="about_license">Ink Notes ist freie Software unter der GNU General Public License v3.</string>
+    <string name="about_privacy">Ink Notes nutzt das Internet nicht. Die App liest Notizen nur aus dem gewählten Vault-Ordner.</string>
+</resources>

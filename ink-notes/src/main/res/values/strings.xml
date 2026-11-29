@@ -39,5 +39,6 @@
     <string name="vault_hint">Sync the vault folder with Obsidian Sync, Syncthing or Git to see changes made on a computer.</string>
 
     <string name="about_license">Ink Notes is free software under the GNU General Public License v3.</string>
+    <string name="about_commonmark" translatable="false">commonmark-java — BSD 2-Clause License</string>
     <string name="about_privacy">Ink Notes does not use the internet. It reads notes only from the vault folder you choose.</string>
 </resources>

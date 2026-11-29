@@ -57,6 +57,13 @@ class SettingsActivityTest {
         button(activity, "Выбрать хранилище…")
     }
 
+    @Test fun aboutListsTheMarkdownParserWithItsLicense() {
+        val about = Robolectric.buildActivity(AboutActivity::class.java).setup().get()
+        contentRoot(about).firstOnPages<InkButton> { it.text.toString().startsWith("commonmark-java") }.performClick()
+        val license = Robolectric.buildActivity(AboutActivity::class.java, shadowOf(about).nextStartedActivity).setup().get()
+        assertTrue(contentRoot(license).findOnPages<InkTextView>().joinToString("\n") { it.text.toString() }.contains("Copyright (c) 2015, Atlassian Pty Ltd"))
+    }
+
     private fun texts(activity: SettingsActivity) = contentRoot(activity).findOnPages<InkTextView>().map { it.text.toString() }
 
     private fun button(activity: SettingsActivity, label: String) = contentRoot(activity).firstOnPages<InkButton> { it.text.toString() == label }

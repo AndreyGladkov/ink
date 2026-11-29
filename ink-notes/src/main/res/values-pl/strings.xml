@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="launcher_label">Notatki</string>
+    <string name="tab_folders">Foldery</string>
+    <string name="tab_recent">Ostatnie</string>
+
+    <string name="vault_needed">Wybierz folder swojego sejfu Obsidian, aby czytać jego notatki.</string>
+    <string name="vault_unavailable">Nie można otworzyć folderu sejfu. Wybierz go ponownie.</string>
+    <string name="choose_vault">Wybierz sejf…</string>
+    <string name="choose_other_vault">Wybierz inny sejf…</string>
+    <string name="no_picker">Ten telefon nie ma systemowego wyboru folderów, więc nie można wybrać sejfu.</string>
+    <string name="reading_vault">Czytam sejf…</string>
+    <string name="folder_empty">Brak notatek</string>
+    <string name="no_notes">Nie ma jeszcze notatek</string>
+    <string name="yesterday">wczoraj</string>
+    <string name="note_unreadable">Nie można otworzyć tej notatki</string>
+    <string name="note_empty">Ta notatka jest pusta</string>
+    <string name="settings_vault">Sejf</string>
+
+    <string name="vault_folder">Folder: %1$s</string>
+    <string name="search">Szukaj</string>
+    <string name="search_nothing">Nic nie znaleziono</string>
+    <string name="reading_vault_progress">Czytam sejf… %1$d / %2$d</string>
+    <string name="backlinks">Linkują tu (%1$d)</string>
+    <string name="note_missing">Nie ma notatki „%1$s”</string>
+    <string name="note_changed">Notatka się zmieniła, zaznacz ponownie</string>
+    <string name="attachment_no_app">Żadna aplikacja na tym telefonie nie otwiera „%1$s”</string>
+    <string name="note_save_failed">Nie udało się zapisać notatki</string>
+    <string name="note_not_utf8">Ta notatka nie jest w UTF-8, więc nie jest tu zmieniana</string>
+
+    <string name="settings_reading">Czytanie</string>
+    <string name="note_text_size">Rozmiar tekstu notatek</string>
+    <string name="line_spacing">Odstęp między wierszami</string>
+    <string name="spacing_normal">Normalny</string>
+    <string name="spacing_loose">Luźny</string>
+    <string name="vault_hint">Synchronizuj folder sejfu przez Obsidian Sync, Syncthing lub Git, aby widzieć zmiany z komputera.</string>
+
+    <string name="about_license">Ink Notes to wolne oprogramowanie na licencji GNU General Public License v3.</string>
+    <string name="about_privacy">Ink Notes nie korzysta z internetu. Czyta notatki tylko z wybranego przez Ciebie folderu sejfu.</string>
+</resources>
