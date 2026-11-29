@@ -19,6 +19,16 @@ data class HomeLayout(
 
     fun app(id: Long): AppTile? = find(id)?.tile as? AppTile ?: folderOf(id)?.apps?.first { it.id == id }
 
+    fun iconOf(app: AppKey): CustomIcon? = appTiles().firstNotNullOfOrNull { tile -> tile.icon.takeIf { tile.app == app } }
+
+    private fun appTiles(): List<AppTile> = placed.flatMap { placed ->
+        when (val tile = placed.tile) {
+            is AppTile -> listOf(tile)
+            is FolderTile -> tile.apps
+            else -> emptyList()
+        }
+    }
+
     fun at(sheet: Sheet, column: Int, row: Int): Placed? = placed.firstOrNull { it.spot.sheet == sheet && it.spot.contains(column, row) }
 
     fun fits(spot: Spot, ignoring: Long? = null): Boolean {
