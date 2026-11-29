@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ink_prefs_file" translatable="false">ink_notes</string>
+    <string name="app_name" translatable="false">Ink Notes</string>
+    <string name="launcher_label">Notes</string>
+
+    <string name="tab_folders">Folders</string>
+    <string name="tab_recent">Recent</string>
+
+    <string name="vault_needed">Choose the folder of your Obsidian vault to read its notes.</string>
+    <string name="vault_unavailable">The vault folder cannot be opened. Choose it again.</string>
+    <string name="choose_vault">Choose vault…</string>
+    <string name="choose_other_vault">Choose another vault…</string>
+    <string name="no_picker">This phone has no folder picker, so a vault cannot be chosen.</string>
+    <string name="reading_vault">Reading the vault…</string>
+    <string name="folder_empty">No notes here</string>
+    <string name="no_notes">No notes yet</string>
+    <string name="yesterday">yesterday</string>
+    <string name="note_unreadable">This note cannot be opened</string>
+
+    <string name="settings_vault">Vault</string>
+    <string name="vault_folder">Folder: %1$s</string>
+    <string name="vault_hint">Sync the vault folder with Obsidian Sync, Syncthing or Git to see changes made on a computer.</string>
+
+    <string name="about_license">Ink Notes is free software under the GNU General Public License v3.</string>
+    <string name="about_privacy">Ink Notes does not use the internet. It reads notes only from the vault folder you choose.</string>
+</resources>

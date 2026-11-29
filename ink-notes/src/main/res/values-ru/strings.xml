@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="launcher_label">Заметки</string>
+
+    <string name="tab_folders">Папки</string>
+    <string name="tab_recent">Недавние</string>
+
+    <string name="vault_needed">Выберите папку хранилища Obsidian, чтобы читать заметки.</string>
+    <string name="vault_unavailable">Папка хранилища недоступна. Выберите её снова.</string>
+    <string name="choose_vault">Выбрать хранилище…</string>
+    <string name="choose_other_vault">Выбрать другое хранилище…</string>
+    <string name="no_picker">На телефоне нет системного выбора папок, поэтому хранилище не выбрать.</string>
+    <string name="reading_vault">Читаю хранилище…</string>
+    <string name="folder_empty">Здесь нет заметок</string>
+    <string name="no_notes">Заметок пока нет</string>
+    <string name="yesterday">вчера</string>
+    <string name="note_unreadable">Эту заметку не удалось открыть</string>
+
+    <string name="settings_vault">Хранилище</string>
+    <string name="vault_folder">Папка: %1$s</string>
+    <string name="vault_hint">Синхронизируйте папку хранилища через Obsidian Sync, Syncthing или Git, чтобы видеть изменения с компьютера.</string>
+
+    <string name="about_license">Ink Notes — свободная программа под лицензией GNU General Public License v3.</string>
+    <string name="about_privacy">Ink Notes не ходит в интернет и читает заметки только из выбранной вами папки хранилища.</string>
+</resources>

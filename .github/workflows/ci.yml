@@ -19,6 +19,7 @@ jobs:
       gallery: ${{ steps.filter.outputs.gallery }}
       tasks: ${{ steps.filter.outputs.tasks }}
       calendar: ${{ steps.filter.outputs.calendar }}
+      notes: ${{ steps.filter.outputs.notes }}
     steps:
       - uses: actions/checkout@v4
 
@@ -61,6 +62,9 @@ jobs:
             calendar:
               - *ui
               - 'ink-calendar/**'
+            notes:
+              - *ui
+              - 'ink-notes/**'
 
   ui:
     needs: changes
@@ -403,3 +407,38 @@ jobs:
         with:
           name: calendar-reports
           path: ink-calendar/build/reports
+
+  notes:
+    needs: changes
+    if: ${{ needs.changes.outputs.notes == 'true' || github.event_name == 'workflow_dispatch' }}
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      - uses: gradle/actions/setup-gradle@v3
+
+      - name: Unit tests
+        run: ./gradlew :ink-notes:testDebugUnitTest
+
+      - name: Lint
+        run: ./gradlew :ink-notes:lintRelease
+
+      - name: Build release APK
+        run: ./gradlew :ink-notes:assembleRelease
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: InkNotes-unsigned
+          path: ink-notes/build/outputs/apk/release/*.apk
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ failure() }}
+        with:
+          name: notes-reports
+          path: ink-notes/build/reports
