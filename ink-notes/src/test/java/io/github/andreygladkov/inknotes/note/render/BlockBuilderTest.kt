@@ -8,6 +8,7 @@ import androidx.core.graphics.createBitmap
 import androidx.test.core.app.ApplicationProvider
 import io.github.andreygladkov.ink.ui.IconSpan
 import io.github.andreygladkov.inknotes.note.markdown.NoteParser
+import io.github.andreygladkov.inknotes.vault.Note
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import kotlin.test.Test
@@ -24,10 +25,10 @@ class BlockBuilderTest {
     private val loaded = mutableListOf<String>()
     private val picture: Bitmap = createBitmap(10, 10)
 
-    private fun build(markdown: String) = BlockBuilder(context, typography) { target ->
+    private fun build(markdown: String, existing: Set<String>? = null, backlinks: List<Note> = emptyList()) = BlockBuilder(context, typography, { target ->
         loaded += target
         if (target == "photo.png") LoadedImage(picture, "doc-photo") else null
-    }.build(NoteParser.parse(markdown))
+    }, NoteLinks { existing == null || it in existing }).build(NoteParser.parse(markdown), backlinks)
 
     private fun texts(blocks: List<Block>) = blocks.filterIsInstance<TextBlock>().map { it.text.toString() }
 
@@ -126,6 +127,39 @@ class BlockBuilderTest {
         val blocks = build("1.\n   - a\n   - b").filterIsInstance<TextBlock>()
         assertEquals(listOf("1.", "◦", "◦"), blocks.map { it.marker.toString() })
         assertEquals(listOf("", "a", "b"), blocks.map { it.text.toString() })
+    }
+
+    @Test fun linksToMissingNotesAreDotted() {
+        val text = (build("[[Here]] and [[Gone]]", existing = setOf("Here")).single() as TextBlock).text
+        assertEquals(false, spansIn<Underline>(text, "Here").single().isDotted)
+        assertEquals(true, spansIn<Underline>(text, "Gone").single().isDotted)
+    }
+
+    @Test fun headingsAndBlockIdsAreAnchors() {
+        val blocks = build("# Steps\n\nText ^abc\n\n| a |\n|---|\n| 1 |\n\n^table")
+        assertEquals(listOf("Steps"), blocks[0].anchors)
+        assertEquals(listOf("^abc"), blocks[1].anchors)
+        assertEquals(listOf("^table"), blocks[2].anchors)
+    }
+
+    @Test fun anchorsLandOnTheBlockTheyName() {
+        val blocks = build("## See [docs](https://x.org) and [[Plan|plan]]\n\n- a\n- b\n\n^list\n\nCaption ![[photo.png]] ^cap\n\n## Later")
+        assertEquals(listOf("See docs and plan"), blocks[0].anchors)
+        assertEquals(listOf("^list"), blocks[1].anchors)
+        assertTrue(blocks[2].anchors.isEmpty())
+        assertEquals(listOf("^cap"), blocks.single { it is ImageBlock }.anchors)
+        assertEquals(listOf("Later"), blocks.last().anchors)
+    }
+
+    @Test fun tasksKnowTheirLineInTheFile() {
+        val blocks = build("---\ntags: [a]\n---\nIntro\n\n- [ ] one\n- [x] two").filterIsInstance<TextBlock>().filter { it.task != null }
+        assertEquals(listOf(Task(5, "- [ ] one"), Task(6, "- [x] two")), blocks.map { it.task })
+    }
+
+    @Test fun backlinksComeLastAsLinks() {
+        val blocks = build("Text", backlinks = listOf(Note("Projects/Plan.md", "p", 1))).filterIsInstance<TextBlock>()
+        assertEquals(listOf("Text", "Linked from (1)", "Plan"), blocks.map { it.text.toString() })
+        assertEquals(LinkTarget.Note("Projects/Plan"), spansIn<LinkSpan>(blocks[2].text, "Plan").single().target)
     }
 
     @Test fun tablesKeepTheirCells() {

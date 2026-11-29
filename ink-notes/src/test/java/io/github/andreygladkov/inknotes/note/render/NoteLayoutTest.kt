@@ -9,6 +9,7 @@ import org.robolectric.annotation.GraphicsMode
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
@@ -18,7 +19,7 @@ class NoteLayoutTest {
     private val typography = Typography(40f, 500, -16777216, -1, 1f, 2f)
 
     private fun layout(markdown: String, width: Int = 700, height: Int = 900) =
-        NoteLayout(BlockBuilder(context, typography) { null }.build(NoteParser.parse(markdown)), typography, width, height)
+        NoteLayout(BlockBuilder(context, typography, { null }).build(NoteParser.parse(markdown)), typography, width, height)
 
     private val longNote = (1..30).joinToString("\n\n") { "Paragraph $it with enough words to wrap over more than one line on a narrow page." }
 
@@ -80,6 +81,19 @@ class NoteLayoutTest {
         assertEquals(typography.framePadding, pieces[1].padBottom)
         assertEquals(0, pieces[2].padTop)
     }
+
+    @Test fun aSectionIsFoundByHeadingTextWithoutPunctuationOrByBlockId() {
+        val layout = layout("Intro\n\n## Step 1: Setup\n\nText\n\n## C# tips\n\nMore ^tail\n\n## Что дальше?")
+        assertEquals(listOf("Step 1: Setup"), layout.anchorsOf("Step 1 Setup"))
+        assertEquals(listOf("Step 1: Setup"), layout.anchorsOf("step 1: setup"))
+        assertEquals(listOf("C# tips"), layout.anchorsOf("C tips"))
+        assertEquals(listOf("^tail"), layout.anchorsOf("^TAIL"))
+        assertEquals(listOf("Что дальше?"), layout.anchorsOf("Intro#Что дальше"))
+        assertNull(layout.placeOfSection("Missing"))
+        assertNull(layout.placeOfSection("?"))
+    }
+
+    private fun NoteLayout.anchorsOf(section: String): List<String>? = placeOfSection(section)?.let { place -> pieces.first { it.blockIndex == place.block }.block.anchors }
 
     @Test fun anEmptyLayoutHasOnePage() {
         assertEquals(1, NoteLayout(emptyList(), typography, 700, 900).pages.size)

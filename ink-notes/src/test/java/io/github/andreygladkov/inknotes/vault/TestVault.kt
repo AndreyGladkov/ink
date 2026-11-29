@@ -30,8 +30,15 @@ class TestDocumentsProvider : DocumentsProvider() {
         return cursor(projection).apply { dir.listFiles().orEmpty().forEach { add(this, "$parentDocumentId/${it.name}") } }
     }
 
-    override fun openDocument(documentId: String, mode: String, signal: CancellationSignal?): ParcelFileDescriptor =
-        ParcelFileDescriptor.open(file(documentId), ParcelFileDescriptor.parseMode(mode))
+    override fun openDocument(documentId: String, mode: String, signal: CancellationSignal?): ParcelFileDescriptor {
+        val parsed = ParcelFileDescriptor.parseMode(mode)
+        if (failingWrites > 0 && parsed and ParcelFileDescriptor.MODE_WRITE_ONLY != 0) {
+            failingWrites--
+            file(documentId).writeText("")
+            return ParcelFileDescriptor.open(file(documentId), ParcelFileDescriptor.MODE_READ_ONLY)
+        }
+        return ParcelFileDescriptor.open(file(documentId), parsed)
+    }
 
     override fun isChildDocument(parentDocumentId: String, documentId: String) = documentId.startsWith("$parentDocumentId/")
 
@@ -54,6 +61,7 @@ class TestDocumentsProvider : DocumentsProvider() {
         private val COLUMNS = arrayOf(Document.COLUMN_DOCUMENT_ID, Document.COLUMN_DISPLAY_NAME, Document.COLUMN_MIME_TYPE, Document.COLUMN_LAST_MODIFIED)
         lateinit var base: File
         var unlistable: Set<String> = emptySet()
+        var failingWrites = 0
 
         fun register() {
             Robolectric.buildContentProvider(TestDocumentsProvider::class.java).create(ProviderInfo().apply {
@@ -75,6 +83,7 @@ class TestVault(dir: File, name: String = "Vault") {
     init {
         TestDocumentsProvider.base = dir.parentFile!!
         TestDocumentsProvider.unlistable = emptySet()
+        TestDocumentsProvider.failingWrites = 0
         TestDocumentsProvider.register()
     }
 
@@ -86,6 +95,10 @@ class TestVault(dir: File, name: String = "Vault") {
         parentFile!!.mkdirs()
         writeText(text)
         modified?.let(::setLastModified)
+    }
+
+    fun failNextWrite() {
+        TestDocumentsProvider.failingWrites = 1
     }
 
     fun folder(path: String) = File(root, path).apply { mkdirs() }

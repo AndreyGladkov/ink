@@ -28,6 +28,11 @@
             android:screenOrientation="portrait"
             android:exported="false" />
         <activity
+            android:name=".search.SearchActivity"
+            android:screenOrientation="portrait"
+            android:windowSoftInputMode="stateVisible|adjustResize"
+            android:exported="false" />
+        <activity
             android:name=".note.ImageActivity"
             android:screenOrientation="portrait"
             android:exported="false" />

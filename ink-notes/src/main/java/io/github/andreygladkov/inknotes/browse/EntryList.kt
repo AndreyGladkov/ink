@@ -32,13 +32,13 @@ class EntryList(private val context: Context, @StringRes empty: Int) {
         addView(emptyLabel, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, Gravity.CENTER))
     }
 
-    fun show(entries: List<Entry>) {
+    fun show(entries: List<Entry>, showsEmpty: Boolean = true) {
+        emptyLabel.visibility = if (entries.isEmpty() && showsEmpty) View.VISIBLE else View.GONE
         val previous = this.entries
         if (previous != null && previous.map { it.key to it.text.toString() } == entries.map { it.key to it.text.toString() }) return
         val firstKey = previous?.getOrNull(list.firstPosition)?.key
         this.entries = entries
         list.replaceAdapter(rows, entries.indexOfFirst { it.key == firstKey }.coerceAtLeast(0))
-        emptyLabel.visibility = if (entries.isEmpty()) View.VISIBLE else View.GONE
     }
 
     private fun row(entry: Entry) = InkButton(context).apply {

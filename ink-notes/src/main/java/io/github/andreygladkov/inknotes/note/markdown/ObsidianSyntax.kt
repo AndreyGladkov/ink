@@ -15,8 +15,8 @@ object ObsidianSyntax : PostProcessor {
     private val INLINE = Regex("(!?)\\[\\[([^\\[\\]\\n]+?)]]|(?<=^|[\\s(\\[])#([\\p{L}\\p{N}_/\\-]*[\\p{L}_/\\-][\\p{L}\\p{N}_/\\-]*)|(https?://[^\\s<>\\[\\]]+)")
     private const val URL_TRAILING = ".,;:!?\"'"
     private val CALLOUT = Regex("^\\[!([^\\]]+)][+-]?[ \\t]*(.*)$", RegexOption.DOT_MATCHES_ALL)
-    private val BLOCK_ID = Regex("[ \\t]+\\^[A-Za-z0-9-]+$")
-    private val LONE_BLOCK_ID = Regex("^\\^[A-Za-z0-9-]+$")
+    private val BLOCK_ID = Regex("[ \\t]+\\^([A-Za-z0-9-]+)$")
+    private val LONE_BLOCK_ID = Regex("^\\^([A-Za-z0-9-]+)$")
 
     override fun process(node: Node): Node {
         node.accept(Callouts)
@@ -51,8 +51,16 @@ object ObsidianSyntax : PostProcessor {
                     paragraph.insertBefore(MathBlock(text.removeSurrounding("$$").trim()).apply { sourceSpans = paragraph.sourceSpans })
                     paragraph.unlink()
                 }
-                LONE_BLOCK_ID.matches(text) -> paragraph.unlink()
-                else -> (paragraph.lastChild as? Text)?.let { last -> last.literal = last.literal.replace(BLOCK_ID, "") }
+                LONE_BLOCK_ID.matches(text) -> {
+                    paragraph.insertBefore(BlockAnchor(text.removePrefix("^")))
+                    paragraph.unlink()
+                }
+                else -> {
+                    val last = paragraph.lastChild as? Text ?: return
+                    val id = BLOCK_ID.find(last.literal)?.groupValues?.get(1) ?: return
+                    last.literal = last.literal.replace(BLOCK_ID, "")
+                    paragraph.appendChild(BlockId(id))
+                }
             }
         }
     }
@@ -97,6 +105,8 @@ object ObsidianSyntax : PostProcessor {
     fun plainText(node: Node): String = when (node) {
         is Text -> node.literal
         is Code -> node.literal
+        is WikiLink -> node.alias ?: node.target
+        is Tag -> "#" + node.name
         is SoftLineBreak, is HardLineBreak -> "\n"
         else -> generateSequence(node.firstChild) { it.next }.joinToString("") { plainText(it) }
     }

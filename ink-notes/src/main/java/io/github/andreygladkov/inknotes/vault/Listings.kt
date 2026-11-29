@@ -3,6 +3,7 @@ package io.github.andreygladkov.inknotes.vault
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
+import io.github.andreygladkov.inknotes.index.NoteIndex
 import java.util.concurrent.Executors
 
 /** Read and written on the main thread only. */
@@ -23,7 +24,10 @@ object Listings {
         walker.execute {
             val listing = if (tree.isGranted) runCatching { tree.listing() }.getOrNull() else null
             main.post {
-                if (listing != null) last = tree.uri to listing
+                if (listing != null) {
+                    last = tree.uri to listing
+                    NoteIndex.update(tree, listing)
+                }
                 waiting.remove(tree.uri).orEmpty().forEach { it(listing) }
             }
         }

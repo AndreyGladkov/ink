@@ -48,6 +48,28 @@ class ListingTest {
         assertEquals(null, images.attachment("gone.png", ""))
     }
 
+    @Test fun notesAreFoundLikeObsidianFindsThem() {
+        val vault = Listing("Vault", emptyList(), listOf(
+            Note("Plan.md", "root", 1),
+            Note("Projects/Plan.md", "projects", 1),
+            Note("Projects/Ink/Spec.md", "spec", 1),
+        ))
+        assertEquals("projects", vault.note("Projects/Plan", "")?.documentId)
+        assertEquals("root", vault.note("Plan", "")?.documentId)
+        assertEquals("root", vault.note("Plan", "Projects/Ink")?.documentId)
+        assertEquals("projects", vault.copy(notes = vault.notes.drop(1)).note("Plan", "Projects/Ink")?.documentId)
+        assertEquals("spec", vault.note("spec.md", "")?.documentId)
+        assertEquals("spec", vault.note("Ink/Spec", "Projects")?.documentId)
+        assertEquals(null, vault.note("Gone", ""))
+    }
+
+    @Test fun aLinkedNameIsANoteFirstAndOtherwiseAFile() {
+        val vault = Listing("Vault", emptyList(), listOf(Note("Manual.md", "note", 1)), listOf(Attachment("Docs/Manual.pdf", "pdf"), Attachment("Manual", "bare")))
+        assertEquals("note", vault.linked("Manual", "")?.documentId)
+        assertEquals("pdf", vault.linked("Manual.pdf", "")?.documentId)
+        assertEquals(null, vault.linked("Other.pdf", ""))
+    }
+
     @Test fun theRootAndListedFoldersExist() {
         assertTrue(listing.hasFolder(""))
         assertTrue(listing.hasFolder("Projects/Ink"))

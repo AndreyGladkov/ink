@@ -8,6 +8,7 @@ import android.os.Bundle
 import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
 import java.io.FileNotFoundException
+import java.io.IOException
 
 class VaultTree(private val resolver: ContentResolver, val uri: Uri) {
     private class Child(val id: String, val name: String, val isDirectory: Boolean, val modified: Long)
@@ -16,7 +17,10 @@ class VaultTree(private val resolver: ContentResolver, val uri: Uri) {
 
     val isGranted: Boolean get() = resolver.persistedUriPermissions.any { it.uri == uri && it.isReadPermission }
 
-    /** Folders and files whose names start with a dot, like .obsidian and .trash, are left out as Obsidian does. */
+    /**
+     * Folders and files whose names start with a dot, like .obsidian and .trash, are left out as Obsidian does.
+     * Every other file is an attachment, since a note can link to a file of any kind.
+     */
     fun listing(): Listing {
         val folders = mutableListOf<String>()
         val notes = mutableListOf<Note>()
@@ -34,7 +38,7 @@ class VaultTree(private val resolver: ContentResolver, val uri: Uri) {
                     pending += child.id to childPath
                 } else if (child.name.endsWith(Note.EXTENSION)) {
                     notes += Note(childPath, child.id, child.modified)
-                } else if (Attachment.isImage(child.name)) {
+                } else {
                     attachments += Attachment(childPath, child.id)
                 }
             }
@@ -42,13 +46,35 @@ class VaultTree(private val resolver: ContentResolver, val uri: Uri) {
         return Listing(name.orEmpty(), folders, notes, attachments)
     }
 
-    fun read(documentId: String): String? = runCatching {
-        resolver.openInputStream(document(documentId))?.use { it.readBytes().toString(Charsets.UTF_8) }
+    fun read(documentId: String): String? = readBytes(documentId)?.toString(Charsets.UTF_8)
+
+    fun readBytes(documentId: String): ByteArray? = runCatching {
+        resolver.openInputStream(documentUri(documentId))?.use { it.readBytes() }
     }.getOrNull()
+
+    /**
+     * Documents providers have no atomic replace: the file is emptied before the new text goes in. So the text is
+     * read back, and the previous bytes are put back when the write failed or the file holds something else.
+     */
+    fun replace(documentId: String, previous: ByteArray, text: String) {
+        val bytes = text.toByteArray(Charsets.UTF_8)
+        try {
+            overwrite(documentId, bytes)
+            if (readBytes(documentId)?.contentEquals(bytes) != true) throw IOException("$documentId was not written in full")
+        } catch (failure: Exception) {
+            runCatching { overwrite(documentId, previous) }
+            throw failure
+        }
+    }
+
+    private fun overwrite(documentId: String, bytes: ByteArray) {
+        val stream = resolver.openOutputStream(documentUri(documentId), TRUNCATE) ?: throw FileNotFoundException(documentId)
+        stream.use { it.write(bytes) }
+    }
 
     fun decode(documentId: String, maxWidth: Int, maxHeight: Int = Int.MAX_VALUE): Bitmap? = runCatching {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        resolver.openInputStream(document(documentId))?.use { BitmapFactory.decodeStream(it, null, bounds) }
+        resolver.openInputStream(documentUri(documentId))?.use { BitmapFactory.decodeStream(it, null, bounds) }
         if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
         var sample = 1
         while (bounds.outWidth / (sample * 2) >= maxWidth || bounds.outHeight / (sample * 2) >= maxHeight) sample *= 2
@@ -57,10 +83,15 @@ class VaultTree(private val resolver: ContentResolver, val uri: Uri) {
             inMutable = true
             inPreferredConfig = Bitmap.Config.ARGB_8888
         }
-        resolver.openInputStream(document(documentId))?.use { BitmapFactory.decodeStream(it, null, options) }
+        resolver.openInputStream(documentUri(documentId))?.use { BitmapFactory.decodeStream(it, null, options) }
     }.getOrNull()
 
-    private fun document(documentId: String) = DocumentsContract.buildDocumentUriUsingTree(uri, documentId)
+    private companion object {
+        /** "w" alone leaves the old tail of a longer file in place on some providers. */
+        const val TRUNCATE = "wt"
+    }
+
+    fun documentUri(documentId: String): Uri = DocumentsContract.buildDocumentUriUsingTree(uri, documentId)
 
     val name: String?
         get() = runCatching {
