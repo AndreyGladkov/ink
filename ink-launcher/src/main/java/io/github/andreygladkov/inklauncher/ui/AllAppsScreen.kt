@@ -86,7 +86,7 @@ class AllAppsScreen(private val activity: HomeActivity, private val target: Spot
         override val count = apps.size
         override fun itemId(position: Int) = apps[position].key.hashCode().toLong()
         override fun createView(position: Int): View = apps[position].let { app ->
-            AppRow(activity, app.label) { size -> activity.icons.app(app.key, null, size, style, app.label) }
+            AppRow(activity, app.label) { size -> activity.icons.app(app.key, activity.layout.iconOf(app.key), size, style, app.label) }
         }.apply {
             val app = apps[position]
             setOnClickListener {

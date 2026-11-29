@@ -214,4 +214,25 @@ class HomeLayoutTest {
         val layout = HomeLayout(spec).place(FolderTile(1, "F", listOf(app(7))), Spot(page(0), 0, 0))
         assertEquals(8, layout.nextId())
     }
+
+    @Test fun anAppsIconIsTheOneSetOnItsHomeTileEvenInsideAFolder() {
+        val pack = CustomIcon.FromPack("icons.pack", "clock")
+        val picture = CustomIcon.Picture("mail.png")
+        val layout = HomeLayout(spec)
+            .place(app(1, "plain"), Spot(page(0), 0, 0))
+            .place(app(2, "clock").copy(icon = pack), Spot(page(0), 1, 0))
+            .place(FolderTile(3, "F", listOf(app(4, "mail").copy(icon = picture))), Spot(page(0), 2, 0))
+        assertEquals(pack, layout.iconOf(app(0, "clock").app))
+        assertEquals(picture, layout.iconOf(app(0, "mail").app))
+        assertNull(layout.iconOf(app(0, "plain").app))
+        assertNull(layout.iconOf(app(0, "absent").app))
+    }
+
+    @Test fun anAppOnHomeTwiceTakesTheFirstIconSetByHand() {
+        val text = CustomIcon.Text("M")
+        val layout = HomeLayout(spec)
+            .place(app(1, "mail"), Spot(page(0), 0, 0))
+            .place(app(2, "mail").copy(icon = text), Spot(page(0), 1, 0))
+        assertEquals(text, layout.iconOf(app(0, "mail").app))
+    }
 }
