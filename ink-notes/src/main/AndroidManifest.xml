@@ -28,6 +28,10 @@
             android:screenOrientation="portrait"
             android:exported="false" />
         <activity
+            android:name=".note.ImageActivity"
+            android:screenOrientation="portrait"
+            android:exported="false" />
+        <activity
             android:name=".settings.SettingsActivity"
             android:screenOrientation="portrait"
             android:exported="false" />

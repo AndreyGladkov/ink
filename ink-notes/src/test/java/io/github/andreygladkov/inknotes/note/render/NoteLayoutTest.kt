@@ -1,0 +1,87 @@
+package io.github.andreygladkov.inknotes.note.render
+
+import android.app.Application
+import androidx.test.core.app.ApplicationProvider
+import io.github.andreygladkov.inknotes.note.markdown.NoteParser
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.GraphicsMode
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertTrue
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class NoteLayoutTest {
+    private val context = ApplicationProvider.getApplicationContext<Application>()
+    private val typography = Typography(40f, 500, -16777216, -1, 1f, 2f)
+
+    private fun layout(markdown: String, width: Int = 700, height: Int = 900) =
+        NoteLayout(BlockBuilder(context, typography) { null }.build(NoteParser.parse(markdown)), typography, width, height)
+
+    private val longNote = (1..30).joinToString("\n\n") { "Paragraph $it with enough words to wrap over more than one line on a narrow page." }
+
+    @Test fun everyLineIsOnExactlyOnePageAndPagesFit() {
+        val layout = layout(longNote)
+        assertTrue(layout.pages.size > 2)
+        for (piece in layout.pieces) {
+            val lines = layout.pages.flatMap { it.slices }.filter { it.piece === piece }.flatMap { it.from until it.to }
+            assertEquals((0 until piece.lineCount).toList(), lines)
+        }
+        layout.pages.forEach { page -> assertTrue(page.slices.last().bottom <= layout.height) }
+    }
+
+    @Test fun aParagraphTallerThanThePageContinuesOnTheNext() {
+        val long = (1..80).joinToString(" ") { "word$it" }
+        val layout = layout(long, height = 300)
+        assertTrue(layout.pages.size > 1)
+        assertTrue(layout.pages.all { page -> page.slices.single().piece === layout.pieces.single() })
+    }
+
+    @Test fun aHeadingIsNotLeftAloneAtThePageEnd() {
+        val filler = (1..7).joinToString("\n\n") { "Line $it" }
+        val layout = layout("$filler\n\n## Heading\n\n" + (1..20).joinToString(" ") { "body$it" }, height = 600)
+        for (page in layout.pages) {
+            val last = page.slices.last().piece.block
+            assertTrue(!(last is TextBlock && last.isHeading) || page == layout.pages.last())
+        }
+    }
+
+    @Test fun theReadingPlaceFindsItsPageAgainAtAnotherSize() {
+        val wide = layout(longNote)
+        val place = wide.pages[2].place
+        val narrow = layout(longNote, width = 500)
+        val page = narrow.pages[narrow.pageOf(place)]
+        assertTrue(page.slices.any { slice -> slice.piece.blockIndex == place.block && slice.piece.lineOfOffset(place.offset) in slice.from until slice.to })
+    }
+
+    @Test fun aNarrowTableIsATableAndAWideOneBecomesRows() {
+        assertIs<TablePiece>(layout("| a | b |\n|---|---|\n| 1 | 2 |").pieces.single())
+        val wide = layout("| a long heading here | another long heading |\n|---|---|\n| one value | two value |\n| three | four |", width = 400)
+        assertEquals(2, wide.pieces.size)
+        assertTrue(wide.pieces.all { it is TextPiece })
+    }
+
+    @Test fun aPlaceInsideATableFindsItsPage() {
+        val wide = "| a long heading here | another long heading |\n|---|---|\n" + (1..40).joinToString("\n") { "| row $it value | row $it other |" }
+        val narrow = "| a | b |\n|---|---|\n" + (1..60).joinToString("\n") { "| $it | x |" }
+        for ((markdown, width) in listOf(wide to 400, narrow to 700)) {
+            val layout = layout(markdown, width = width)
+            assertTrue(layout.pages.size > 2)
+            assertEquals(2, layout.pageOf(layout.pages[2].place))
+        }
+    }
+
+    @Test fun framesAddPaddingWhereTheyOpenAndClose() {
+        val pieces = layout("Before\n\n```\none\ntwo\n```\n\nAfter").pieces
+        assertEquals(0, pieces[0].padTop)
+        assertEquals(typography.framePadding, pieces[1].padTop)
+        assertEquals(typography.framePadding, pieces[1].padBottom)
+        assertEquals(0, pieces[2].padTop)
+    }
+
+    @Test fun anEmptyLayoutHasOnePage() {
+        assertEquals(1, NoteLayout(emptyList(), typography, 700, 900).pages.size)
+    }
+}

@@ -77,6 +77,10 @@ base {
 dependencies {
     implementation(project(":ink-ui"))
     implementation(libs.androidx.core)
+    implementation(libs.commonmark)
+    implementation(libs.commonmark.tables)
+    implementation(libs.commonmark.strikethrough)
+    implementation(libs.commonmark.tasks)
 
     testImplementation(kotlin("test"))
     testImplementation(kotlin("test-junit"))

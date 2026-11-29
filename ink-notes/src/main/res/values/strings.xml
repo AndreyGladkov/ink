@@ -17,9 +17,15 @@
     <string name="no_notes">No notes yet</string>
     <string name="yesterday">yesterday</string>
     <string name="note_unreadable">This note cannot be opened</string>
+    <string name="note_empty">This note is empty</string>
 
     <string name="settings_vault">Vault</string>
     <string name="vault_folder">Folder: %1$s</string>
+    <string name="settings_reading">Reading</string>
+    <string name="note_text_size">Note text size</string>
+    <string name="line_spacing">Line spacing</string>
+    <string name="spacing_normal">Normal</string>
+    <string name="spacing_loose">Loose</string>
     <string name="vault_hint">Sync the vault folder with Obsidian Sync, Syncthing or Git to see changes made on a computer.</string>
 
     <string name="about_license">Ink Notes is free software under the GNU General Public License v3.</string>
