@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="launcher_label">Notes</string>
+    <string name="tab_folders">Dossiers</string>
+    <string name="tab_recent">Récentes</string>
+
+    <string name="vault_needed">Choisissez le dossier de votre coffre Obsidian pour lire ses notes.</string>
+    <string name="vault_unavailable">Le dossier du coffre ne peut pas être ouvert. Choisissez-le à nouveau.</string>
+    <string name="choose_vault">Choisir le coffre…</string>
+    <string name="choose_other_vault">Choisir un autre coffre…</string>
+    <string name="no_picker">Ce téléphone n\'a pas de sélecteur de dossiers, donc aucun coffre ne peut être choisi.</string>
+    <string name="reading_vault">Lecture du coffre…</string>
+    <string name="folder_empty">Aucune note ici</string>
+    <string name="no_notes">Pas encore de notes</string>
+    <string name="yesterday">hier</string>
+    <string name="note_unreadable">Cette note ne peut pas être ouverte</string>
+    <string name="note_empty">Cette note est vide</string>
+    <string name="settings_vault">Coffre</string>
+
+    <string name="vault_folder">Dossier : %1$s</string>
+    <string name="search">Rechercher</string>
+    <string name="search_nothing">Aucun résultat</string>
+    <string name="reading_vault_progress">Lecture du coffre… %1$d / %2$d</string>
+    <string name="backlinks">Liée depuis (%1$d)</string>
+    <string name="note_missing">Il n\'y a pas de note « %1$s »</string>
+    <string name="note_changed">La note a changé, cochez-la à nouveau</string>
+    <string name="attachment_no_app">Aucune application de ce téléphone n\'ouvre « %1$s »</string>
+    <string name="note_save_failed">La note n\'a pas pu être enregistrée</string>
+    <string name="note_not_utf8">Cette note n\'est pas en UTF-8, elle n\'est donc pas modifiée ici</string>
+
+    <string name="settings_reading">Lecture</string>
+    <string name="note_text_size">Taille du texte des notes</string>
+    <string name="line_spacing">Interligne</string>
+    <string name="spacing_normal">Normal</string>
+    <string name="spacing_loose">Aéré</string>
+    <string name="vault_hint">Synchronisez le dossier du coffre avec Obsidian Sync, Syncthing ou Git pour voir les changements faits sur un ordinateur.</string>
+
+    <string name="about_license">Ink Notes est un logiciel libre sous licence GNU General Public License v3.</string>
+    <string name="about_privacy">Ink Notes n\'utilise pas Internet. Il lit les notes uniquement dans le dossier du coffre que vous choisissez.</string>
+</resources>

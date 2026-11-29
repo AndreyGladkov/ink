@@ -11,6 +11,7 @@ Android apps for black-and-white e-ink phones: pure black and white, no antialia
 - [Ink Gallery](ink-gallery/README.md) — photos, videos and albums a page at a time, photos in real greys on the Hisense A9.
 - [Ink Tasks](ink-tasks/README.md) — a to-do list in the manner of Google Tasks, kept in Markdown files that sync with Obsidian.
 - [Ink Calendar](ink-calendar/README.md) — the month with the chosen day's events, as on the iPhone, from the calendars on the phone, with reminders and a widget.
+- [Ink Notes](ink-notes/README.md) — an Obsidian vault in pages instead of scrolling, with links, search, backlinks and checkboxes.
 
 I build these apps in my spare time because I find it interesting myself. They are free, and you don't need to pay for them. But if something here has helped you and you'd like to say thanks, you can [support me on Boosty](https://boosty.to/a.gladkov/donate). Any support, even just a kind word, keeps me going.
 
@@ -25,5 +26,6 @@ Android-приложения для чёрно-белых e-ink телефоно
 - [Ink Gallery](ink-gallery/README.md#ink-gallery-1) — фото, видео и альбомы страницами, фото на Hisense A9 в настоящих оттенках серого.
 - [Ink Tasks](ink-tasks/README.md#ink-tasks-1) — список задач в духе Google Tasks в md-файлах, которые синхронизируются через Obsidian.
 - [Ink Calendar](ink-calendar/README.md#ink-calendar-1) — месяц с событиями выбранного дня, как на iPhone, из календарей телефона, с напоминаниями и виджетом.
+- [Ink Notes](ink-notes/README.md#ink-notes-1) — хранилище Obsidian страницами, без прокрутки, со ссылками, поиском, обратными ссылками и галочками.
 
 Я делаю эти приложения в свободное время, потому что мне самому это интересно. Они бесплатные, и платить за них не нужно. Но если что-то из сделанного вам помогло и хочется отблагодарить, можно [поддержать меня на Boosty](https://boosty.to/a.gladkov/donate). Любая поддержка, даже просто доброе слово, мотивирует продолжать.

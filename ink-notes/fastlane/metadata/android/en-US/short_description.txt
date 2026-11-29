@@ -1,0 +1,1 @@
+An Obsidian vault reader in pages, with links and search, for e-ink phones

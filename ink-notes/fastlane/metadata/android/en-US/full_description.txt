@@ -1,0 +1,14 @@
+Ink Notes is a reader for an Obsidian vault on Android phones with e-ink screens, built for the Hisense A9 as a companion to the other Ink apps. It reads the vault folder as it is, so whatever Obsidian Sync, Syncthing or Git brings to the phone is there.
+
+Every pixel is pure black or white, with no antialiasing and no animations.
+
+<ul>
+<li>Folders and recent notes, in natural order, with dot-folders like .obsidian left out.</li>
+<li>Notes in pages instead of scrolling: side taps, volume keys or swipes turn them, and each note opens where it was left.</li>
+<li>Markdown and Obsidian syntax: headings, highlights, lists, quotes, callouts, code, tables, images in greys and tags.</li>
+<li>Links as in Obsidian, with aliases, headings and blocks; missing notes underlined dotted.</li>
+<li>Search by name and text, notes by tag, and the notes that link to the open one.</li>
+<li>A tap on a checkbox ticks it in the file; otherwise the vault is only read.</li>
+</ul>
+
+The app does not use the internet and asks for no permissions.

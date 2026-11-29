@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="launcher_label">Note</string>
+    <string name="tab_folders">Cartelle</string>
+    <string name="tab_recent">Recenti</string>
+
+    <string name="vault_needed">Scegli la cartella del tuo vault di Obsidian per leggerne le note.</string>
+    <string name="vault_unavailable">Impossibile aprire la cartella del vault. Sceglila di nuovo.</string>
+    <string name="choose_vault">Scegli vault…</string>
+    <string name="choose_other_vault">Scegli un altro vault…</string>
+    <string name="no_picker">Questo telefono non ha un selettore di cartelle, quindi non si può scegliere un vault.</string>
+    <string name="reading_vault">Lettura del vault…</string>
+    <string name="folder_empty">Nessuna nota qui</string>
+    <string name="no_notes">Ancora nessuna nota</string>
+    <string name="yesterday">ieri</string>
+    <string name="note_unreadable">Impossibile aprire questa nota</string>
+    <string name="note_empty">Questa nota è vuota</string>
+    <string name="settings_vault">Vault</string>
+
+    <string name="vault_folder">Cartella: %1$s</string>
+    <string name="search">Cerca</string>
+    <string name="search_nothing">Nessun risultato</string>
+    <string name="reading_vault_progress">Lettura del vault… %1$d / %2$d</string>
+    <string name="backlinks">Collegata da (%1$d)</string>
+    <string name="note_missing">Non esiste la nota «%1$s»</string>
+    <string name="note_changed">La nota è cambiata, spuntala di nuovo</string>
+    <string name="attachment_no_app">Nessuna app su questo telefono apre «%1$s»</string>
+    <string name="note_save_failed">Impossibile salvare la nota</string>
+    <string name="note_not_utf8">Questa nota non è in UTF-8, quindi qui non viene modificata</string>
+
+    <string name="settings_reading">Lettura</string>
+    <string name="note_text_size">Dimensione del testo delle note</string>
+    <string name="line_spacing">Interlinea</string>
+    <string name="spacing_normal">Normale</string>
+    <string name="spacing_loose">Ampia</string>
+    <string name="vault_hint">Sincronizza la cartella del vault con Obsidian Sync, Syncthing o Git per vedere le modifiche fatte su un computer.</string>
+
+    <string name="about_license">Ink Notes è software libero con licenza GNU General Public License v3.</string>
+    <string name="about_privacy">Ink Notes non usa Internet. Legge le note solo dalla cartella del vault che scegli.</string>
+</resources>
