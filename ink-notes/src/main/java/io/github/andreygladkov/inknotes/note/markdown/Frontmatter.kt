@@ -1,6 +1,6 @@
 package io.github.andreygladkov.inknotes.note.markdown
 
-class Frontmatter(val yaml: String?, val body: String) {
+class Frontmatter(val yaml: String?, val body: String, val bodyLine: Int = 0) {
     val tags: List<String> by lazy { yaml?.let(::tagsOf).orEmpty() }
 
     companion object {
@@ -16,7 +16,7 @@ class Frontmatter(val yaml: String?, val body: String) {
             val lines = text.lines()
             if (lines.isEmpty() || !FENCE.matches(lines[0])) return Frontmatter(null, text)
             val end = (1 until lines.size).firstOrNull { END.matches(lines[it]) } ?: return Frontmatter(null, text)
-            return Frontmatter(lines.subList(1, end).joinToString("\n"), lines.drop(end + 1).joinToString("\n"))
+            return Frontmatter(lines.subList(1, end).joinToString("\n"), lines.drop(end + 1).joinToString("\n"), end + 1)
         }
 
         private fun tagsOf(yaml: String): List<String> {

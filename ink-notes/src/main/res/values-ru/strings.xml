@@ -19,6 +19,16 @@
 
     <string name="settings_vault">Хранилище</string>
     <string name="vault_folder">Папка: %1$s</string>
+    <string name="search">Поиск</string>
+    <string name="search_nothing">Ничего не найдено</string>
+    <string name="reading_vault_progress">Читаю хранилище… %1$d / %2$d</string>
+    <string name="backlinks">Ссылаются (%1$d)</string>
+    <string name="note_missing">Заметки «%1$s» нет</string>
+    <string name="note_changed">Заметка изменилась, отметьте ещё раз</string>
+    <string name="attachment_no_app">На телефоне нет приложения, чтобы открыть «%1$s»</string>
+    <string name="note_save_failed">Не удалось сохранить заметку</string>
+    <string name="note_not_utf8">Заметка не в UTF-8, поэтому здесь не меняется</string>
+
     <string name="settings_reading">Чтение</string>
     <string name="note_text_size">Размер текста заметок</string>
     <string name="line_spacing">Межстрочный интервал</string>

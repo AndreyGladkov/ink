@@ -15,3 +15,8 @@ class Tag(val name: String) : CustomNode()
 class Callout(val type: String, val title: String?) : CustomBlock()
 
 class MathBlock(var literal: String) : CustomBlock()
+
+class BlockId(val id: String) : CustomNode()
+
+/** A `^id` on a line of its own names the block before it. */
+class BlockAnchor(val id: String) : CustomBlock()

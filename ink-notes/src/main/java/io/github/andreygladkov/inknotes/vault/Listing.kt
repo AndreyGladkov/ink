@@ -15,15 +15,27 @@ data class Listing(val vaultName: String, val folders: List<String>, val notes: 
 
     fun hasFolder(folder: String) = folder.isEmpty() || folder in folders
 
-    /** Obsidian finds an attachment by its path from the vault root, from the note's folder, or else by its name alone, nearest first. */
-    fun attachment(target: String, fromFolder: String): Attachment? {
+    private val notesByPath by lazy { notes.groupBy { it.path.lowercase() } }
+    private val notesByName by lazy { notes.groupBy { it.path.substringAfterLast('/').lowercase() } }
+    private val attachmentsByPath by lazy { attachments.groupBy { it.path.lowercase() } }
+    private val attachmentsByName by lazy { attachments.groupBy { it.name.lowercase() } }
+
+    fun attachment(target: String, fromFolder: String): Attachment? = find(attachmentsByPath, attachmentsByName, target, fromFolder, { it.path }, { it.folder })
+
+    /** Obsidian opens a note when one has the name, and otherwise a file named exactly so. */
+    fun linked(target: String, fromFolder: String): VaultFile? = note(target, fromFolder) ?: attachment(target, fromFolder)
+
+    fun note(target: String, fromFolder: String): Note? =
+        find(notesByPath, notesByName, target.removeSuffix(Note.EXTENSION) + Note.EXTENSION, fromFolder, { it.path }, { it.folder })
+
+    /** Obsidian finds a link's target by its path from the vault root, from the note's folder, or else by its name alone, nearest first. */
+    private fun <T> find(byPath: Map<String, List<T>>, byName: Map<String, List<T>>, target: String, fromFolder: String, path: (T) -> String, folder: (T) -> String): T? {
         val clean = target.trim().removePrefix("/").removePrefix("./")
-        attachments.firstOrNull { it.path.equals(clean, ignoreCase = true) }?.let { return it }
+        byPath[clean.lowercase()]?.firstOrNull()?.let { return it }
         val relative = normalize(if (fromFolder.isEmpty()) clean else "$fromFolder/$clean")
-        attachments.firstOrNull { it.path.equals(relative, ignoreCase = true) }?.let { return it }
-        val name = clean.substringAfterLast('/')
-        return attachments.filter { it.name.equals(name, ignoreCase = true) }
-            .minWithOrNull(compareBy<Attachment>({ -sharedDepth(it.folder, fromFolder) }, { it.path.length }))
+        byPath[relative.lowercase()]?.firstOrNull()?.let { return it }
+        return byName[clean.substringAfterLast('/').lowercase()]
+            ?.minWithOrNull(compareBy<T>({ -sharedDepth(folder(it), fromFolder) }, { path(it).length }))
     }
 
     companion object {

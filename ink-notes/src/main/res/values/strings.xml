@@ -21,6 +21,16 @@
 
     <string name="settings_vault">Vault</string>
     <string name="vault_folder">Folder: %1$s</string>
+    <string name="search">Search</string>
+    <string name="search_nothing">Nothing found</string>
+    <string name="reading_vault_progress">Reading the vault… %1$d / %2$d</string>
+    <string name="backlinks">Linked from (%1$d)</string>
+    <string name="note_missing">There is no note “%1$s”</string>
+    <string name="note_changed">The note has changed, tick it again</string>
+    <string name="attachment_no_app">No app on this phone opens “%1$s”</string>
+    <string name="note_save_failed">The note could not be saved</string>
+    <string name="note_not_utf8">This note is not in UTF-8, so it is not changed here</string>
+
     <string name="settings_reading">Reading</string>
     <string name="note_text_size">Note text size</string>
     <string name="line_spacing">Line spacing</string>

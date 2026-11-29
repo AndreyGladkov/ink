@@ -8,7 +8,11 @@ class Container(val kind: Kind, val id: Int) {
     enum class Kind { QUOTE, LIST, FRAME }
 }
 
-sealed class Block(val containers: List<Container>, val gap: Gap)
+sealed class Block(val containers: List<Container>, val gap: Gap) {
+    val anchors = mutableListOf<String>()
+}
+
+data class Task(val line: Int, val source: String)
 
 class TextBlock(
     containers: List<Container>,
@@ -17,6 +21,7 @@ class TextBlock(
     val marker: CharSequence? = null,
     val isHeading: Boolean = false,
     val isCode: Boolean = false,
+    val task: Task? = null,
 ) : Block(containers, gap)
 
 class ImageBlock(containers: List<Container>, gap: Gap, val bitmap: Bitmap, val documentId: String) : Block(containers, gap)

@@ -16,7 +16,7 @@ class VaultTreeTest {
     @get:Rule val temp = TemporaryFolder()
     private val context = ApplicationProvider.getApplicationContext<Application>()
 
-    @Test fun theWalkFindsNotesInEveryFolderAndSkipsHiddenAndOtherFiles() {
+    @Test fun theWalkFindsNotesAndAttachmentsInEveryFolderAndSkipsHiddenOnes() {
         val vault = TestVault(temp.root, "Мои заметки")
         vault.write("Inbox.md", modified = 1_000_000)
         vault.write("Projects/Ink/Plan.md")
@@ -33,7 +33,7 @@ class VaultTreeTest {
         assertEquals(setOf("Projects", "Projects/Ink", "Empty"), listing.folders.toSet())
         assertEquals(setOf("Inbox.md", "Projects/Ink/Plan.md"), listing.notes.map { it.path }.toSet())
         assertEquals(1_000_000, listing.notes.single { it.name == "Inbox" }.modified)
-        assertEquals(listOf("Projects/photo.png"), listing.attachments.map { it.path })
+        assertEquals(setOf("Projects/photo.png", "Board.canvas"), listing.attachments.map { it.path }.toSet())
     }
 
     @Test fun aSubfolderThatCannotBeListedIsSkipped() {
@@ -59,6 +59,26 @@ class VaultTreeTest {
         val tree = vault.treeOf(context)
         val note = tree.listing().notes.single()
         assertEquals("# План\n", tree.read(note.documentId))
+    }
+
+    @Test fun aNoteIsReplacedByItsDocument() {
+        val vault = TestVault(temp.root)
+        val file = vault.write("Plan.md", "- [ ] one\n")
+        vault.choose(context)
+        val tree = vault.treeOf(context)
+        tree.replace(tree.listing().notes.single().documentId, file.readBytes(), "- [x] one\n")
+        assertEquals("- [x] one\n", file.readText())
+    }
+
+    @Test fun aFailedReplaceLeavesTheNoteAsItWas() {
+        val vault = TestVault(temp.root)
+        val file = vault.write("Plan.md", "- [ ] one\nmore text\n")
+        vault.choose(context)
+        val tree = vault.treeOf(context)
+        val documentId = tree.listing().notes.single().documentId
+        vault.failNextWrite()
+        assertTrue(runCatching { tree.replace(documentId, file.readBytes(), "- [x] one\nmore text\n") }.isFailure)
+        assertEquals("- [ ] one\nmore text\n", file.readText())
     }
 
     @Test fun aVaultIsGrantedOnlyOnceChosen() {

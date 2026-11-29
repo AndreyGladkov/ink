@@ -50,6 +50,27 @@ class NoteLayout(private val blocks: List<Block>, private val typography: Typogr
         return pages.indexOfFirst { page -> page.slices.any { it.piece.blockIndex >= place.block } }.takeIf { it >= 0 } ?: pages.lastIndex.coerceAtLeast(0)
     }
 
+    /**
+     * Obsidian matches `#^id` by the block's id and `#Heading` by the heading's text, ignoring case and punctuation,
+     * which it also leaves out of the links it writes. `#Outer#Inner` names a heading by its parents, so the last
+     * part is tried once the whole doesn't match.
+     */
+    fun placeOfSection(section: String): ReadingPlace? {
+        val block = listOf(section, section.substringAfterLast('#')).firstNotNullOfOrNull(::blockOfAnchor) ?: return null
+        return ReadingPlace(block, 0)
+    }
+
+    private fun blockOfAnchor(fragment: String): Int? {
+        val wanted = anchorKey(fragment).ifEmpty { return null }
+        return blocks.indexOfFirst { block -> block.anchors.any { anchorKey(it) == wanted } }.takeIf { it >= 0 }
+    }
+
+    private fun anchorKey(anchor: String): String {
+        val trimmed = anchor.trim()
+        if (trimmed.startsWith('^')) return trimmed.lowercase()
+        return trimmed.replace(PUNCTUATION, " ").replace(SPACES, " ").trim().lowercase()
+    }
+
     private fun piecesOf(index: Int, block: Block): List<Piece> {
         val left = block.containers.sumOf(::leftInset)
         val contentWidth = width - left - block.containers.sumOf(::rightInset)
@@ -168,5 +189,7 @@ class NoteLayout(private val blocks: List<Block>, private val typography: Typogr
 
     private companion object {
         const val MARKER_GAP = 0.4f
+        val PUNCTUATION = Regex("[^\\p{L}\\p{N}\\s]")
+        val SPACES = Regex("\\s+")
     }
 }

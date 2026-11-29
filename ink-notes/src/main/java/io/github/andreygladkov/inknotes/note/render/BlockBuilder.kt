@@ -10,6 +10,8 @@ import io.github.andreygladkov.ink.eink.InkStyle
 import io.github.andreygladkov.ink.eink.MonochromeEmoji
 import io.github.andreygladkov.ink.ui.IconSpan
 import io.github.andreygladkov.inknotes.R
+import io.github.andreygladkov.inknotes.note.markdown.BlockAnchor
+import io.github.andreygladkov.inknotes.note.markdown.BlockId
 import io.github.andreygladkov.inknotes.note.markdown.Callout
 import io.github.andreygladkov.inknotes.note.markdown.Highlight
 import io.github.andreygladkov.inknotes.note.markdown.MathBlock
@@ -18,6 +20,7 @@ import io.github.andreygladkov.inknotes.note.markdown.ParsedNote
 import io.github.andreygladkov.inknotes.note.markdown.Tag
 import io.github.andreygladkov.inknotes.note.markdown.WikiLink
 import io.github.andreygladkov.inknotes.vault.Attachment
+import io.github.andreygladkov.inknotes.vault.Note
 import org.commonmark.ext.gfm.strikethrough.Strikethrough
 import org.commonmark.ext.gfm.tables.TableCell
 import org.commonmark.ext.task.list.items.TaskListItemMarker
@@ -50,14 +53,30 @@ fun interface ImageLoader {
     fun load(target: String): LoadedImage?
 }
 
-class BlockBuilder(private val context: Context, private val typography: Typography, private val images: ImageLoader) {
+fun interface NoteLinks {
+    fun exists(target: String): Boolean
+}
+
+class BlockBuilder(
+    private val context: Context,
+    private val typography: Typography,
+    private val images: ImageLoader,
+    private val links: NoteLinks = NoteLinks { true },
+) {
     private val blocks = mutableListOf<Block>()
     private val containers = mutableListOf<Container>()
     private var nextContainerId = 0
     private var nextGap = Gap.NONE
     private var pendingMarker: CharSequence? = null
+    private var pendingTask: Task? = null
+    private val pendingAnchors = mutableListOf<String>()
+    private val firstBlockOf = HashMap<Node, Int>()
+    private var bodyLine = 0
+    private var sourceLines = emptyList<String>()
 
-    fun build(note: ParsedNote): List<Block> {
+    fun build(note: ParsedNote, backlinks: List<Note> = emptyList()): List<Block> {
+        bodyLine = note.bodyLine
+        sourceLines = note.sourceLines
         if (note.tags.isNotEmpty()) {
             val line = Inline(scale = InkStyle.SECONDARY_SCALE)
             note.tags.forEachIndexed { index, tag ->
@@ -67,10 +86,30 @@ class BlockBuilder(private val context: Context, private val typography: Typogra
             addText(line.text())
         }
         children(note.document)
+        if (backlinks.isNotEmpty()) addBacklinks(backlinks)
         return blocks
     }
 
+    private fun addBacklinks(notes: List<Note>) {
+        nextGap = Gap.SECTION
+        val title = Inline(isBold = true)
+        title.append(context.getString(R.string.backlinks, notes.size))
+        addText(title.text())
+        notes.forEach { note ->
+            nextGap = Gap.ITEM
+            val line = Inline()
+            line.styled({ link = LinkTarget.Note(note.path.removeSuffix(Note.EXTENSION)) }) { line.append(note.name) }
+            addText(line.text())
+        }
+    }
+
     private fun block(node: Node) {
+        val first = blocks.size
+        render(node)
+        if (blocks.size > first) firstBlockOf[node] = first
+    }
+
+    private fun render(node: Node) {
         when (node) {
             is Heading -> heading(node)
             is Paragraph -> paragraph(node)
@@ -83,6 +122,7 @@ class BlockBuilder(private val context: Context, private val typography: Typogra
             is ThematicBreak -> add(RuleBlock(containers.toList(), takeGap()))
             is HtmlBlock -> html(node.literal)
             is MarkdownTable -> table(node)
+            is BlockAnchor -> node.previous?.let(firstBlockOf::get)?.let { blocks[it].anchors += "^" + node.id }
             else -> children(node)
         }
     }
@@ -93,13 +133,17 @@ class BlockBuilder(private val context: Context, private val typography: Typogra
         if (blocks.isNotEmpty()) nextGap = Gap.SECTION
         val inline = Inline(scale = Typography.headingScale(node.level), isBold = true)
         inline.children(node)
+        pendingAnchors += ObsidianSyntax.plainText(node).trim()
         addText(inline.text(), isHeading = true)
     }
 
     private fun paragraph(node: Paragraph) {
+        val first = blocks.size
         val inline = Inline(canHoldBlocks = true)
         inline.children(node)
         inline.flush()
+        if (pendingAnchors.isNotEmpty() && blocks.size > first) blocks.last().anchors += pendingAnchors
+        pendingAnchors.clear()
     }
 
     private fun list(node: ListBlock) {
@@ -118,6 +162,7 @@ class BlockBuilder(private val context: Context, private val typography: Typogra
                 }
                 if (blocks.size == itemBlocks) addText("")
                 pendingMarker = null
+                pendingTask = null
             }
         }
         nextGap = Gap.PARAGRAPH
@@ -127,6 +172,10 @@ class BlockBuilder(private val context: Context, private val typography: Typogra
         val task = (item.firstChild as? TaskListItemMarker) ?: (item.firstChild?.firstChild as? TaskListItemMarker)
         if (task != null) {
             task.unlink()
+            pendingTask = item.sourceSpans.firstOrNull()?.let { span ->
+                val line = bodyLine + span.lineIndex
+                Task(line, sourceLines.getOrElse(line) { "" })
+            }
             val box = SpannableStringBuilder("☐")
             box.setSpan(IconSpan(context, if (task.isChecked) R.drawable.ic_check_box else R.drawable.ic_check_box_outline), 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             return box
@@ -179,13 +228,17 @@ class BlockBuilder(private val context: Context, private val typography: Typogra
     private fun takeGap(): Gap = (if (blocks.isEmpty()) Gap.NONE else nextGap).also { nextGap = Gap.PARAGRAPH }
 
     private fun add(block: Block) {
+        block.anchors += pendingAnchors
+        pendingAnchors.clear()
         blocks += block
     }
 
     private fun addText(text: CharSequence, isHeading: Boolean = false, isCode: Boolean = false) {
         val marker = pendingMarker
+        val task = pendingTask
         pendingMarker = null
-        add(TextBlock(containers.toList(), takeGap(), MonochromeEmoji.apply(context, text) ?: "", marker, isHeading, isCode))
+        pendingTask = null
+        add(TextBlock(containers.toList(), takeGap(), MonochromeEmoji.apply(context, text) ?: "", marker, isHeading, isCode, task))
     }
 
     private fun addImage(target: String, label: String) {
@@ -209,7 +262,7 @@ class BlockBuilder(private val context: Context, private val typography: Typogra
         private var out = SpannableStringBuilder()
         private var isStruck = false
         private var isHighlighted = false
-        private var link: LinkTarget? = null
+        var link: LinkTarget? = null
 
         fun text(): CharSequence = out.trim('\n', ' ')
 
@@ -233,6 +286,7 @@ class BlockBuilder(private val context: Context, private val typography: Typogra
                 is WikiLink -> wikiLink(node)
                 is Image -> image(node)
                 is Tag -> tag(node.name)
+                is BlockId -> pendingAnchors += "^" + node.id
                 is SoftLineBreak, is HardLineBreak -> append("\n")
                 is HtmlInline -> if (HTML_BREAK.matches(node.literal)) append("\n")
                 else -> children(node)
@@ -330,7 +384,7 @@ class BlockBuilder(private val context: Context, private val typography: Typogra
             }
             link?.let {
                 span(LinkSpan(it), start, end)
-                span(Underline(), start, end)
+                span(Underline(isDotted = it is LinkTarget.Note && !links.exists(it.target)), start, end)
             }
         }
 

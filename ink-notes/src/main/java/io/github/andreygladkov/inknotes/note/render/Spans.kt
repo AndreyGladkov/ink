@@ -15,7 +15,7 @@ class LinkSpan(val target: LinkTarget)
 class TagSpan(val name: String)
 
 /** Drawn by [TextPiece] as whole pixels: the framework's own underline and strike-through come out antialiased on any paint. */
-class Underline
+class Underline(val isDotted: Boolean = false)
 
 class Strike
 

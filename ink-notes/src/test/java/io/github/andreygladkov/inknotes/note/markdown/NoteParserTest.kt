@@ -93,6 +93,22 @@ class NoteParserTest {
         assertEquals("E = mc^2", nodes<MathBlock>("$$\nE = mc^2\n$$").single().literal)
     }
 
+    @Test fun blockIdsBecomeAnchors() {
+        val note = NoteParser.parse("Text ^abc\n\n- item\n\n^list-id")
+        assertEquals(listOf("abc"), all(note.document).filterIsInstance<BlockId>().map { it.id })
+        assertEquals(listOf("list-id"), all(note.document).filterIsInstance<BlockAnchor>().map { it.id })
+    }
+
+    @Test fun theBodyKnowsItsFirstLineInTheFile() {
+        assertEquals(3, NoteParser.parse("---\na: 1\n---\n- [ ] x").bodyLine)
+        assertEquals(0, NoteParser.parse("- [ ] x").bodyLine)
+    }
+
+    @Test fun aMultiLineCommentKeepsTheLinesBelowItInPlace() {
+        val item = nodes<org.commonmark.node.ListItem>("%%a\nb%%\n\n- x").single()
+        assertEquals(3, item.sourceSpans.first().lineIndex)
+    }
+
     @Test fun blockIdsAreHidden() {
         val texts = nodes<Text>("A paragraph ^abc-1\n\n^lone\n\nNext").map { it.literal }
         assertEquals(listOf("A paragraph", "Next"), texts)

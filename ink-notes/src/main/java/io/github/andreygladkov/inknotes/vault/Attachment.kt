@@ -1,6 +1,6 @@
 package io.github.andreygladkov.inknotes.vault
 
-data class Attachment(val path: String, val documentId: String) {
+data class Attachment(override val path: String, override val documentId: String) : VaultFile {
     val name: String get() = path.substringAfterLast('/')
     val folder: String get() = Listing.parentOf(path)
 

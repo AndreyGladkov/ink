@@ -25,6 +25,7 @@ import io.github.andreygladkov.inknotes.browse.Entries
 import io.github.andreygladkov.inknotes.browse.EntryList
 import io.github.andreygladkov.inknotes.note.NoteActivity
 import io.github.andreygladkov.inknotes.note.ReadingMemory
+import io.github.andreygladkov.inknotes.search.SearchActivity
 import io.github.andreygladkov.inknotes.settings.SettingsActivity
 import io.github.andreygladkov.inknotes.settings.VaultPicker
 import io.github.andreygladkov.inknotes.vault.Listing
@@ -50,7 +51,9 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         folders = EntryList(this, R.string.folder_empty)
         recent = EntryList(this, R.string.no_notes)
-        header = InkHeader.of(this, InkHeader.title(this, ""), null, InkHeader.settings(this) { startActivity(SettingsActivity.intent(this)) })
+        header = InkHeader.of(this, InkHeader.title(this, ""), null,
+            InkHeader.button(this, R.drawable.ic_search, getString(R.string.search)) { if (listing != null) startActivity(SearchActivity.intent(this)) },
+            InkHeader.settings(this) { startActivity(SettingsActivity.intent(this)) })
         tabBar = InkTabBar(this, Tab.entries, inkPrefs().getBoolean(InkTabBar.PREF_LABELS, true), ::showTab)
         lists = FrameLayout(this).apply {
             addView(folders.view)

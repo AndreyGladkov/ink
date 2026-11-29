@@ -7,9 +7,10 @@ import org.commonmark.node.Node
 import org.commonmark.parser.IncludeSourceSpans
 import org.commonmark.parser.Parser
 
-class ParsedNote(val tags: List<String>, val document: Node)
+class ParsedNote(val tags: List<String>, val document: Node, val bodyLine: Int = 0, val sourceLines: List<String> = emptyList())
 
 object NoteParser {
+    private const val BYTE_ORDER_MARK = "\uFEFF"
     private val CODE_OR_COMMENT = Regex("(`+)[\\s\\S]*?\\1|%%[\\s\\S]*?%%")
     private val FENCE = Regex("^ {0,3}(```|~~~)")
 
@@ -25,7 +26,7 @@ object NoteParser {
         val body = withoutComments(frontmatter.body)
         val document = parser.parse(body)
         rawMath(document, body)
-        return ParsedNote(frontmatter.tags, document)
+        return ParsedNote(frontmatter.tags, document, frontmatter.bodyLine, source.removePrefix(BYTE_ORDER_MARK).split('\n'))
     }
 
     private fun withoutComments(text: String): String {
@@ -33,7 +34,7 @@ object NoteParser {
         val outside = StringBuilder()
         var fence: String? = null
         fun flushOutside() {
-            result.append(outside.replace(CODE_OR_COMMENT) { if (it.value.startsWith("%%")) "" else it.value })
+            result.append(outside.replace(CODE_OR_COMMENT) { if (it.value.startsWith("%%")) "\n".repeat(it.value.count { char -> char == '\n' }) else it.value })
             outside.clear()
         }
         for (line in text.split('\n').let { lines -> lines.mapIndexed { index, line -> if (index < lines.lastIndex) "$line\n" else line } }) {

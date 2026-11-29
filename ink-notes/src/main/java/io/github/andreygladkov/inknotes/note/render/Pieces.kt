@@ -18,6 +18,8 @@ import kotlin.math.roundToInt
 sealed interface Hit {
     data class Link(val target: LinkTarget) : Hit
     data class Image(val documentId: String) : Hit
+    data class Tag(val name: String) : Hit
+    data class Check(val task: Task) : Hit
 }
 
 abstract class Piece(val blockIndex: Int, val block: Block, val left: Int, val width: Int) {
@@ -69,12 +71,18 @@ class TextPiece(
     }
 
     override fun hit(x: Int, y: Int): Hit? {
-        val text = layout.text as? Spanned ?: return null
         val line = layout.getLineForVertical(y)
+        val task = (block as? TextBlock)?.task
+        if (task != null && marker != null && line == 0) {
+            val slop = marker.height / 2
+            if (x in markerRight - marker.width - slop..markerRight + slop) return Hit.Check(task)
+        }
+        val text = layout.text as? Spanned ?: return null
         if (x < layout.getLineLeft(line) || x > layout.getLineRight(line)) return null
         val offset = layout.getOffsetForHorizontal(line, x.toFloat())
-        val span = text.getSpans(offset, (offset + 1).coerceAtMost(text.length), LinkSpan::class.java).firstOrNull() ?: return null
-        return Hit.Link(span.target)
+        val end = (offset + 1).coerceAtMost(text.length)
+        text.getSpans(offset, end, LinkSpan::class.java).firstOrNull()?.let { return Hit.Link(it.target) }
+        return text.getSpans(offset, end, TagSpan::class.java).firstOrNull()?.let { Hit.Tag(it.name) }
     }
 
     override fun offsetOf(line: Int) = baseOffset + layout.getLineStart(line)
@@ -200,13 +208,20 @@ private fun drawDecorations(canvas: Canvas, layout: Layout, from: Int, to: Int, 
             val right = if (lineEnd >= layout.getLineVisibleEnd(line)) layout.getLineRight(line).roundToInt() else layout.getPrimaryHorizontal(lineEnd).roundToInt()
             val baseline = layout.getLineBaseline(line)
             val top = if (span is Underline) baseline + thickness else baseline - (layout.getLineDescent(line) - layout.getLineAscent(line)) * STRIKE_HEIGHT / 100
-            canvas.drawRect(left.toFloat(), top.toFloat(), right.toFloat(), (top + thickness).toFloat(), paint)
+            if (span is Underline && span.isDotted) {
+                for (dash in left until right step thickness * DOT_PERIOD) {
+                    canvas.drawRect(dash.toFloat(), top.toFloat(), minOf(dash + thickness * 2, right).toFloat(), (top + thickness).toFloat(), paint)
+                }
+            } else {
+                canvas.drawRect(left.toFloat(), top.toFloat(), right.toFloat(), (top + thickness).toFloat(), paint)
+            }
         }
     }
 }
 
 private const val DECORATION_PER_TEXT = 16f
 private const val STRIKE_HEIGHT = 30
+private const val DOT_PERIOD = 4
 
 fun textPaint(typography: Typography) = TextPaint().apply {
     isAntiAlias = false
