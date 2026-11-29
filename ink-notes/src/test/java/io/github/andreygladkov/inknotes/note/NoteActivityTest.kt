@@ -15,6 +15,7 @@ import io.github.andreygladkov.ink.render
 import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkTextView
 import io.github.andreygladkov.inknotes.MainActivity
+import io.github.andreygladkov.inknotes.index.NoteIndex
 import io.github.andreygladkov.inknotes.note.render.NoteLayout
 import io.github.andreygladkov.inknotes.note.render.NotePageView
 import io.github.andreygladkov.inknotes.note.render.TextBlock
@@ -53,6 +54,14 @@ class NoteActivityTest {
     private fun waitForPages(activity: NoteActivity) = idleUntil {
         render(contentRoot(activity))
         contentRoot(activity).find<InkTextView>().any { it.text.matches(Regex("\\d+ / \\d+")) }
+    }
+
+    /** The test's own render lays the window out at the panel's exact size, a pixel off the first layout, and the index may rebuild the note. */
+    private fun waitForSettledPages(activity: NoteActivity) = idleUntil {
+        render(contentRoot(activity))
+        val page = contentRoot(activity).find<NotePageView>().single()
+        val layout = activity.javaClass.getDeclaredField("layout").apply { isAccessible = true }.get(activity) as NoteLayout?
+        layout != null && layout.width == page.contentWidth && layout.height == page.contentHeight && NoteIndex.isComplete && !NoteIndex.isUpdating
     }
 
     private fun pageLabel(activity: NoteActivity) = contentRoot(activity).find<InkTextView>().single { it.text.matches(Regex("\\d+ / \\d+")) }.text.toString()
@@ -106,12 +115,12 @@ class NoteActivityTest {
 
     @Test fun theNoteOpensAgainOnThePageItWasLeftOn() {
         val first = open(sample)
-        waitForPages(first)
+        waitForSettledPages(first)
         first.onKeyDown(KeyEvent.KEYCODE_VOLUME_DOWN, KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_VOLUME_DOWN))
         first.onKeyDown(KeyEvent.KEYCODE_VOLUME_DOWN, KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_VOLUME_DOWN))
         val note = io.github.andreygladkov.inknotes.vault.Vault(context).tree!!.listing().notes.single()
         val second = Robolectric.buildActivity(NoteActivity::class.java, NoteActivity.intent(context, note)).setup().get()
-        waitForPages(second)
+        waitForSettledPages(second)
         assertTrue(pageLabel(second).startsWith("3 / "))
     }
 
