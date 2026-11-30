@@ -60,6 +60,15 @@ class InkTimeActivityTest {
         assertTrue(contentRoot(activity).find<InkTextView>().single { it.text.toString() == "Такого времени нет" }.isShown)
     }
 
+    @Test fun aTypedTimeSurvivesRecreation() {
+        val controller = Robolectric.buildActivity(InkTimeActivity::class.java, InkTimeActivity.intent(context, "Напоминание", LocalTime.of(7, 45))).setup()
+        type(controller.get(), "8", "1", "5")
+        controller.recreate()
+        assertTrue(texts(controller.get()).contains("08:15"))
+        back(controller.get())
+        assertEquals(LocalTime.of(8, 15), InkTimeActivity.chosen(shadowOf(controller.get()).resultIntent))
+    }
+
     @Test fun backingOutWithoutTypingChoosesNothing() {
         val activity = open(null)
         back(activity)

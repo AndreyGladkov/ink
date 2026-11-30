@@ -72,13 +72,45 @@ class AlarmEditActivityTest {
     }
 
     @Test fun anAlarmAskedForByAnotherAppIsMadeAsShown() {
-        val activity = open(AlarmEditActivity.create(context, 6, 30, "Поезд"))
+        val activity = open(requested(hour = 6, minute = 30, label = "Поезд"))
         back(activity)
         assertEquals(Alarm(1, 6, 30, label = "Поезд"), store.get(1))
     }
 
+    @Test fun anAlarmAskedForByAnotherAppKeepsItsDaysSoundAndVibration() {
+        val activity = open(requested(hour = 6, minute = 30, days = setOf(DayOfWeek.MONDAY, DayOfWeek.SUNDAY), ringtone = Ringtone.Silent, vibrates = false))
+        assertTrue(button(activity, "Пн").isSelected)
+        assertTrue("Без звука" in texts(activity))
+        back(activity)
+        assertEquals(Alarm(1, 6, 30, setOf(DayOfWeek.MONDAY, DayOfWeek.SUNDAY), ringtone = Ringtone.Silent, vibrates = false), store.get(1))
+    }
+
+    @Test fun anAlarmAskedForWithoutATimeOpensAtSevenWithItsLabel() {
+        val activity = open(requested(label = "Поезд"))
+        assertTrue("07:00" in texts(activity))
+        assertEquals("Поезд", contentRoot(activity).find<InkEditText>().single().text.toString())
+    }
+
+    @Test fun editsSurviveRecreation() {
+        store.save(Alarm(5, 7, 30, isEnabled = false))
+        val controller = Robolectric.buildActivity(AlarmEditActivity::class.java, AlarmEditActivity.edit(context, 5)).setup()
+        listOf("6", "4", "5").forEach { button(controller.get(), it).performClick() }
+        button(controller.get(), "Пн").performClick()
+        contentRoot(controller.get()).find<InkEditText>().single().setText("Спортзал")
+        button(controller.get(), "По умолчанию").performClick()
+        val picker = shadowOf(controller.get()).nextStartedActivityForResult
+        shadowOf(controller.get()).receiveResult(picker.intent, android.app.Activity.RESULT_OK,
+            Intent().putExtra(RingtoneManager.EXTRA_RINGTONE_PICKED_URI, null as Uri?))
+        controller.recreate()
+        val activity = controller.get()
+        assertTrue("06:45" in texts(activity), "${texts(activity)}")
+        assertTrue("Без звука" in texts(activity))
+        back(activity)
+        assertEquals(Alarm(5, 6, 45, setOf(DayOfWeek.MONDAY), "Спортзал", ringtone = Ringtone.Silent), store.get(5))
+    }
+
     @Test fun anAlarmAskedForByAnotherAppCanBeDeclined() {
-        val activity = open(AlarmEditActivity.create(context, 6, 30, "Поезд"))
+        val activity = open(requested(hour = 6, minute = 30, label = "Поезд"))
         button(activity, "Удалить").performClick()
         button(activity, "Точно удалить?").performClick()
         assertTrue(activity.isFinishing)
@@ -129,6 +161,15 @@ class AlarmEditActivityTest {
         button(activity, "Точно удалить?").performClick()
         assertNull(store.get(5))
     }
+
+    private fun requested(
+        hour: Int? = null,
+        minute: Int = 0,
+        label: String? = null,
+        days: Set<DayOfWeek> = emptySet(),
+        ringtone: Ringtone = Ringtone.Default,
+        vibrates: Boolean = true,
+    ) = AlarmEditActivity.request(context, AlarmRequest(hour, minute, label, days, vibrates, ringtone, skipUi = false))
 
     private fun open(intent: Intent) = Robolectric.buildActivity(AlarmEditActivity::class.java, intent).setup().get()
 
