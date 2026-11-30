@@ -25,7 +25,6 @@
     <string name="notifications_needed">Allow notifications, otherwise a ringing alarm has no screen to stop it from.</string>
     <string name="full_screen_needed">Allow full screen notifications, otherwise a ringing alarm will not open over the lock screen.</string>
 
-    <string name="save">Save</string>
     <string name="repeat">Repeat</string>
     <string name="label">Label</string>
     <string name="label_hint">Wake up</string>

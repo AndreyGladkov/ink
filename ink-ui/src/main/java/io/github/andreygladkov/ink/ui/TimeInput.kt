@@ -10,7 +10,10 @@ import java.time.LocalTime
 import kotlin.math.roundToInt
 
 class TimeInput(context: Context, initial: LocalTime, is24Hour: Boolean) : LinearLayout(context) {
-    private var entry = TimeEntry.of(initial.hour, initial.minute, is24Hour)
+    var entry = TimeEntry.of(initial.hour, initial.minute, is24Hour)
+        private set
+    private val opened = entry
+    val isChanged get() = entry != opened
     private val shown = InkTextView(context).apply {
         textScale = TIME_SCALE
         isBold = true

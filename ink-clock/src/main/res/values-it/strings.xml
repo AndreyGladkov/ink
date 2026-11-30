@@ -23,7 +23,6 @@
     <string name="notifications_needed">Consenti le notifiche, altrimenti una sveglia che suona non avrà una schermata da cui fermarla.</string>
     <string name="full_screen_needed">Consenti le notifiche a schermo intero, altrimenti una sveglia che suona non si aprirà sopra la schermata di blocco.</string>
 
-    <string name="save">Salva</string>
     <string name="repeat">Ripeti</string>
     <string name="label">Etichetta</string>
     <string name="label_hint">Alzarsi</string>

@@ -23,7 +23,6 @@
     <string name="notifications_needed">Benachrichtigungen erlauben, sonst gibt es keinen Bildschirm, auf dem sich ein klingelnder Wecker beenden lässt.</string>
     <string name="full_screen_needed">Vollbild-Benachrichtigungen erlauben, sonst öffnet sich ein klingelnder Wecker nicht über dem Sperrbildschirm.</string>
 
-    <string name="save">Speichern</string>
     <string name="repeat">Wiederholen</string>
     <string name="label">Label</string>
     <string name="label_hint">Aufstehen</string>

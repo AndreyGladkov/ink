@@ -1,16 +1,17 @@
 package io.github.andreygladkov.inktasks.lists
 
-import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.text.InputFilter
 import android.text.InputType
 import android.view.Gravity
+import android.view.KeyEvent
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.widget.LinearLayout
 import io.github.andreygladkov.ink.eink.InkStyle
+import io.github.andreygladkov.ink.ui.AutosaveActivity
 import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkChoiceRow
 import io.github.andreygladkov.ink.ui.InkEditText
@@ -18,13 +19,12 @@ import io.github.andreygladkov.ink.ui.InkHeader
 import io.github.andreygladkov.ink.ui.InkTextView
 import io.github.andreygladkov.ink.ui.InkWindow
 import io.github.andreygladkov.ink.ui.confirmBeforeAction
-import io.github.andreygladkov.ink.R as InkR
 import io.github.andreygladkov.inktasks.R
 import io.github.andreygladkov.inktasks.store.ListName
 import io.github.andreygladkov.inktasks.store.TaskLists
 import kotlin.math.roundToInt
 
-class ListEditActivity : Activity() {
+class ListEditActivity : AutosaveActivity() {
     private val lists get() = TaskLists.of(this)
     private var original: String? = null
     private lateinit var nameField: InkEditText
@@ -33,17 +33,10 @@ class ListEditActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         original = intent.getStringExtra(EXTRA_NAME)
-        val ready = InkButton(this).apply {
-            setText(InkR.string.ready)
-            setOnClickListener { save() }
-        }
         val title = original?.let { getString(R.string.list) } ?: getString(R.string.new_list)
         InkWindow.setContent(this, LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            addView(InkHeader.of(this@ListEditActivity, title, ::finish, ready.apply {
-                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT)
-                    .apply { marginEnd = dp(PADDING_DP) }
-            }))
+            addView(InkHeader.of(this@ListEditActivity, title, ::leave))
             addView(body(), LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
         })
         nameField.requestFocus()
@@ -64,8 +57,8 @@ class ListEditActivity : Activity() {
             })
             setText(original.orEmpty())
             setSelection(text.length)
-            setOnEditorActionListener { _, _, _ ->
-                save()
+            setOnEditorActionListener { _, _, event ->
+                if (event == null || event.action == KeyEvent.ACTION_UP) leave()
                 true
             }
         }
@@ -94,20 +87,19 @@ class ListEditActivity : Activity() {
     }
 
     /** The default list has no file until its first task, so renaming it creates the file under the new name. */
-    private fun save() {
-        val name = ListName.clean(nameField.text) ?: return
+    override fun save(): Boolean {
+        val name = ListName.clean(nameField.text) ?: return true
         val original = original
         val saved = when {
             original == name -> true
             original != null && lists.names().contains(original) -> lists.rename(original, name)
             else -> lists.create(name).also { if (it) lists.open(name) }
         }
-        if (!saved) {
-            error.visibility = View.VISIBLE
-            return
-        }
-        finish()
+        if (!saved) error.visibility = View.VISIBLE
+        return saved
     }
+
+    override fun shown() = nameField.text.toString()
 
     private fun wide() = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
 

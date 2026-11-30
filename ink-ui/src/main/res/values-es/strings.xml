@@ -41,7 +41,6 @@
     <string name="am">a. m.</string>
     <string name="pm">p. m.</string>
     <string name="erase">Borrar</string>
-    <string name="ready">Listo</string>
     <string name="prev_month">Mes anterior</string>
     <string name="next_month">Mes siguiente</string>
 </resources>

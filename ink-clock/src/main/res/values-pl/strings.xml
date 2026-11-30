@@ -23,7 +23,6 @@
     <string name="notifications_needed">Zezwól na powiadomienia, inaczej dzwoniący alarm nie będzie miał ekranu, z którego można go wyłączyć.</string>
     <string name="full_screen_needed">Zezwól na powiadomienia pełnoekranowe, inaczej dzwoniący alarm nie otworzy się na ekranie blokady.</string>
 
-    <string name="save">Zapisz</string>
     <string name="repeat">Powtarzanie</string>
     <string name="label">Etykieta</string>
     <string name="label_hint">Pobudka</string>

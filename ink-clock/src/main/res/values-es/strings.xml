@@ -23,7 +23,6 @@
     <string name="notifications_needed">Permite las notificaciones; si no, la alarma sonará sin una pantalla desde la que apagarla.</string>
     <string name="full_screen_needed">Permite las notificaciones a pantalla completa; si no, la alarma no se abrirá sobre la pantalla de bloqueo.</string>
 
-    <string name="save">Guardar</string>
     <string name="repeat">Repetir</string>
     <string name="label">Etiqueta</string>
     <string name="label_hint">Levantarse</string>

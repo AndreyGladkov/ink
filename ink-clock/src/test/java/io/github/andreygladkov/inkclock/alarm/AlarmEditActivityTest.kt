@@ -22,6 +22,7 @@ import org.robolectric.annotation.GraphicsMode
 import java.time.DayOfWeek
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -41,7 +42,7 @@ class AlarmEditActivityTest {
         button(activity, "Пн").performClick()
         button(activity, "Пт").performClick()
         contentRoot(activity).find<InkEditText>().single().setText("Спортзал")
-        button(activity, "Сохранить").performClick()
+        back(activity)
         assertEquals(Alarm(1, 6, 45, setOf(DayOfWeek.MONDAY, DayOfWeek.FRIDAY), "Спортзал"), store.get(1))
         assertTrue(activity.isFinishing)
     }
@@ -55,9 +56,33 @@ class AlarmEditActivityTest {
     @Test fun anImpossibleTimeIsNotSaved() {
         val activity = open(AlarmEditActivity.create(context))
         listOf("9", "7", "5").forEach { button(activity, it).performClick() }
-        button(activity, "Сохранить").performClick()
+        back(activity)
         assertTrue(contentRoot(activity).find<InkTextView>().single { it.text.toString() == "Такого времени нет" }.isShown)
+        assertFalse(activity.isFinishing)
+        back(activity)
+        assertTrue(activity.isFinishing)
         assertNull(store.get(1))
+    }
+
+    @Test fun aNewAlarmLeftUntouchedIsNotMade() {
+        val activity = open(AlarmEditActivity.create(context))
+        back(activity)
+        assertTrue(activity.isFinishing)
+        assertNull(store.get(1))
+    }
+
+    @Test fun anAlarmAskedForByAnotherAppIsMadeAsShown() {
+        val activity = open(AlarmEditActivity.create(context, 6, 30, "Поезд"))
+        back(activity)
+        assertEquals(Alarm(1, 6, 30, label = "Поезд"), store.get(1))
+    }
+
+    @Test fun anAlarmOnlyLookedAtStaysOff() {
+        store.save(Alarm(5, 7, 30, isEnabled = false))
+        val activity = open(AlarmEditActivity.edit(context, 5))
+        @Suppress("DEPRECATION") activity.onBackPressed()
+        assertTrue(activity.isFinishing)
+        assertEquals(Alarm(5, 7, 30, isEnabled = false), store.get(5))
     }
 
     @Test fun editingKeepsTheAlarmAndCanEraseDigits() {
@@ -67,7 +92,7 @@ class AlarmEditActivityTest {
         listOf("8", "1", "5").forEach { button(activity, it).performClick() }
         contentRoot(activity).find<InkButton>().single { it.contentDescription == "Стереть" }.performClick()
         button(activity, "0").performClick()
-        button(activity, "Сохранить").performClick()
+        back(activity)
         assertEquals(Alarm(5, 8, 10, label = "Подъём"), store.get(5))
     }
 
@@ -79,7 +104,7 @@ class AlarmEditActivityTest {
         shadowOf(activity).receiveResult(picker.intent, android.app.Activity.RESULT_OK,
             Intent().putExtra(RingtoneManager.EXTRA_RINGTONE_PICKED_URI, null as Uri?))
         assertTrue("Без звука" in texts(activity))
-        button(activity, "Сохранить").performClick()
+        back(activity)
         assertEquals(Ringtone.Silent, store.get(1)!!.ringtone)
     }
 
@@ -93,6 +118,8 @@ class AlarmEditActivityTest {
     }
 
     private fun open(intent: Intent) = Robolectric.buildActivity(AlarmEditActivity::class.java, intent).setup().get()
+
+    private fun back(activity: AlarmEditActivity) = contentRoot(activity).find<InkButton>().single { it.contentDescription == "Назад" }.performClick()
 
     private fun button(activity: AlarmEditActivity, label: String) = contentRoot(activity).find<InkButton>().first { it.text.toString() == label }
 

@@ -1,6 +1,5 @@
 package io.github.andreygladkov.inkclock.alarm
 
-import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.media.RingtoneManager
@@ -14,6 +13,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import androidx.core.net.toUri
 import io.github.andreygladkov.ink.eink.InkStyle
+import io.github.andreygladkov.ink.ui.AutosaveActivity
 import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkButtonRow
 import io.github.andreygladkov.ink.ui.InkEditText
@@ -28,10 +28,11 @@ import java.time.DayOfWeek
 import java.time.LocalTime
 import kotlin.math.roundToInt
 
-class AlarmEditActivity : Activity() {
+class AlarmEditActivity : AutosaveActivity() {
     private lateinit var labels: AlarmLabels
     private lateinit var original: Alarm
     private var isNew = false
+    private var isRequested = false
     private lateinit var time: TimeInput
     private var days = emptySet<DayOfWeek>()
     private var ringtone: Ringtone = Ringtone.Default
@@ -45,6 +46,7 @@ class AlarmEditActivity : Activity() {
         val store = AlarmStore.of(this)
         val existing = intent.getIntExtra(EXTRA_ALARM_ID, -1).takeIf { it >= 0 }?.let(store::get)
         isNew = existing == null
+        isRequested = isNew && intent.hasExtra(EXTRA_HOUR)
         original = existing ?: Alarm(
             id = store.nextId(),
             hour = intent.getIntExtra(EXTRA_HOUR, DEFAULT_HOUR),
@@ -81,13 +83,7 @@ class AlarmEditActivity : Activity() {
         showRingtone()
     }
 
-    private fun header() = InkHeader.of(this, getString(if (isNew) R.string.new_alarm else R.string.alarm), ::finish,
-        InkButton(this).apply {
-            setText(R.string.save)
-            setOnClickListener { save() }
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT)
-                .apply { marginEnd = dp(PADDING_DP) }
-        })
+    private fun header() = InkHeader.of(this, getString(if (isNew) R.string.new_alarm else R.string.alarm), ::leave)
 
     private fun body() = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
@@ -164,19 +160,21 @@ class AlarmEditActivity : Activity() {
             .putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, existing), REQUEST_RINGTONE)
     }
 
-    private fun save() {
-        val chosen = time.time() ?: return
-        AlarmActions.save(this, original.copy(
+    override fun save(): Boolean {
+        val chosen = time.time() ?: return false
+        val edited = original.copy(
             hour = chosen.hour,
             minute = chosen.minute,
             days = days,
             label = labelField.text.toString().trim(),
             ringtone = ringtone,
             vibrates = vibrates,
-            isEnabled = true,
-        ))
-        finish()
+        )
+        if (edited != original || isRequested) AlarmActions.save(this, edited.copy(isEnabled = true))
+        return true
     }
+
+    override fun shown() = listOf(time.entry, days, labelField.text.toString(), ringtone, vibrates)
 
     private fun wide() = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
 
