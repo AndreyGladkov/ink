@@ -9,6 +9,8 @@ import io.github.andreygladkov.ink.eink.InkStyle
 import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkPagedList
 import io.github.andreygladkov.ink.ui.InkTextView
+import io.github.andreygladkov.ink.ui.confirmBeforeAction
+import io.github.andreygladkov.ink.ui.iconButton
 import io.github.andreygladkov.inkclock.R
 import io.github.andreygladkov.inkclock.TabScreen
 import java.time.ZonedDateTime
@@ -84,7 +86,7 @@ class AlarmListScreen(private val activity: Activity) : LinearLayout(activity), 
                 maxLines = 2
             })
         }, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
-        addView(InkButton(activity).apply {
+        val toggle = InkButton(activity).apply {
             setText(if (alarm.isEnabled) InkR.string.on else InkR.string.off)
             contentDescription = activity.getString(R.string.toggle_alarm, labels.time(alarm.hour, alarm.minute))
             isSelected = alarm.isEnabled
@@ -93,8 +95,23 @@ class AlarmListScreen(private val activity: Activity) : LinearLayout(activity), 
                 AlarmActions.save(activity, alarm.copy(isEnabled = !alarm.isEnabled))
                 load()
             }
-        })
+        }
+        addView(toggle)
+        addView(deleteButton(alarm) { toggle.visibility = GONE })
     }
+
+    private fun deleteButton(alarm: Alarm, onArmed: () -> Unit) =
+        iconButton(activity, R.drawable.ic_delete, activity.getString(R.string.delete_alarm, labels.time(alarm.hour, alarm.minute))).apply {
+            iconPosition = InkButton.IconPosition.START
+            maxLines = 1
+            confirmBeforeAction(R.string.delete_confirm, onArmed = {
+                isBordered = true
+                onArmed()
+            }) {
+                AlarmActions.delete(activity, alarm.id)
+                load()
+            }
+        }
 
     private fun dp(value: Float) = (value * resources.displayMetrics.density).roundToInt()
 

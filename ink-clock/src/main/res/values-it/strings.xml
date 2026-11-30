@@ -9,6 +9,7 @@
     <string name="no_alarms">Nessuna sveglia</string>
     <string name="no_next_alarm">Nessuna sveglia impostata</string>
     <string name="toggle_alarm">Sveglia alle %1$s</string>
+    <string name="delete_alarm">Elimina la sveglia delle %1$s</string>
     <string name="next_alarm">Prossima: %1$s, tra %2$s</string>
     <string name="today">oggi</string>
     <string name="tomorrow">domani</string>

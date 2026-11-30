@@ -9,6 +9,7 @@
     <string name="no_alarms">Brak alarmów</string>
     <string name="no_next_alarm">Brak ustawionych alarmów</string>
     <string name="toggle_alarm">Alarm na %1$s</string>
+    <string name="delete_alarm">Usuń alarm na %1$s</string>
     <string name="next_alarm">Następny: %1$s, za %2$s</string>
     <string name="today">dziś</string>
     <string name="tomorrow">jutro</string>
