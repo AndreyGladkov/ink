@@ -102,6 +102,20 @@ class MainActivityTest {
         assertTrue(store.get(1)!!.isEnabled)
     }
 
+    @Test fun theBinDeletesAnAlarmOnASecondTap() {
+        store.save(Alarm(1, 7, 0, days = DayOfWeek.entries.toSet(), label = "Работа"))
+        store.save(Alarm(2, 9, 0))
+        val activity = open()
+        bin(activity).performClick()
+        assertEquals(2, store.all().size)
+        assertFalse(toggle(activity).isShown)
+        assertTrue("Точно удалить?" in texts(activity))
+        assertPureBlackAndWhite(render(contentRoot(activity)))
+        bin(activity).performClick()
+        assertEquals(listOf(2), store.all().map { it.id })
+        assertTrue("07:00" !in texts(activity))
+    }
+
     @Test fun tappingAnAlarmOpensItsEditor() {
         store.save(Alarm(1, 7, 0))
         val activity = open()
@@ -129,6 +143,8 @@ class MainActivityTest {
     private fun open() = Robolectric.buildActivity(MainActivity::class.java).setup().get()
 
     private fun toggle(activity: MainActivity) = contentRoot(activity).find<InkButton>().single { it.contentDescription == "Будильник на 07:00" }
+
+    private fun bin(activity: MainActivity) = contentRoot(activity).find<InkButton>().single { it.contentDescription == "Удалить будильник на 07:00" }
 
     private fun texts(activity: MainActivity) = contentRoot(activity).find<InkTextView>().filter { it.isShown }.map { it.text.toString() }
 }

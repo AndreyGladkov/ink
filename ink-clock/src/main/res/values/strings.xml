@@ -11,6 +11,7 @@
     <string name="no_alarms">No alarms</string>
     <string name="no_next_alarm">No alarms set</string>
     <string name="toggle_alarm">Alarm at %1$s</string>
+    <string name="delete_alarm">Delete alarm at %1$s</string>
     <string name="next_alarm">Next: %1$s, in %2$s</string>
     <string name="today">today</string>
     <string name="tomorrow">tomorrow</string>

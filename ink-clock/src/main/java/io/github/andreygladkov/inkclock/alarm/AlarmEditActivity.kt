@@ -108,12 +108,12 @@ class AlarmEditActivity : AutosaveActivity() {
         }
         addView(ringtoneButton, wide().apply { topMargin = dp(GAP_DP) })
         addView(InkSettings.onOff(this@AlarmEditActivity, R.string.vibrate, vibrates) { vibrates = it })
-        if (!isNew) addView(InkButton(this@AlarmEditActivity).apply {
+        if (!isNew || isRequested) addView(InkButton(this@AlarmEditActivity).apply {
             setText(R.string.delete)
             icon = R.drawable.ic_delete
             iconPosition = InkButton.IconPosition.START
             confirmBeforeAction(R.string.delete_confirm) {
-                AlarmActions.delete(this@AlarmEditActivity, original.id)
+                if (!isNew) AlarmActions.delete(this@AlarmEditActivity, original.id)
                 finish()
             }
         }, wide().apply { topMargin = dp(SECTION_GAP_DP) })

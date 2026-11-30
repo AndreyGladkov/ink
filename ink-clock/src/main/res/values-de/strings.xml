@@ -9,6 +9,7 @@
     <string name="no_alarms">Keine Wecker</string>
     <string name="no_next_alarm">Kein Wecker gestellt</string>
     <string name="toggle_alarm">Wecker um %1$s</string>
+    <string name="delete_alarm">Wecker um %1$s löschen</string>
     <string name="next_alarm">Nächster: %1$s, in %2$s</string>
     <string name="today">heute</string>
     <string name="tomorrow">morgen</string>

@@ -9,6 +9,7 @@
     <string name="no_alarms">Будильников нет</string>
     <string name="no_next_alarm">Будильники не заведены</string>
     <string name="toggle_alarm">Будильник на %1$s</string>
+    <string name="delete_alarm">Удалить будильник на %1$s</string>
     <string name="next_alarm">Следующий: %1$s, через %2$s</string>
     <string name="today">сегодня</string>
     <string name="tomorrow">завтра</string>

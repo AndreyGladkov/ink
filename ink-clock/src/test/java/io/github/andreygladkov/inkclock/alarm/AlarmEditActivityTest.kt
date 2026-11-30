@@ -77,6 +77,19 @@ class AlarmEditActivityTest {
         assertEquals(Alarm(1, 6, 30, label = "Поезд"), store.get(1))
     }
 
+    @Test fun anAlarmAskedForByAnotherAppCanBeDeclined() {
+        val activity = open(AlarmEditActivity.create(context, 6, 30, "Поезд"))
+        button(activity, "Удалить").performClick()
+        button(activity, "Точно удалить?").performClick()
+        assertTrue(activity.isFinishing)
+        assertNull(store.get(1))
+    }
+
+    @Test fun aNewAlarmHasNothingToDelete() {
+        val activity = open(AlarmEditActivity.create(context))
+        assertTrue(contentRoot(activity).find<InkButton>().none { it.text.toString() == "Удалить" })
+    }
+
     @Test fun anAlarmOnlyLookedAtStaysOff() {
         store.save(Alarm(5, 7, 30, isEnabled = false))
         val activity = open(AlarmEditActivity.edit(context, 5))
