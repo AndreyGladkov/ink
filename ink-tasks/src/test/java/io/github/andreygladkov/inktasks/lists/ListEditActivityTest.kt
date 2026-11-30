@@ -1,7 +1,9 @@
 package io.github.andreygladkov.inktasks.lists
 
 import android.app.Application
+import android.view.KeyEvent
 import android.view.View
+import android.view.inputmethod.EditorInfo
 import androidx.test.core.app.ApplicationProvider
 import io.github.andreygladkov.ink.A9_QUALIFIERS
 import io.github.andreygladkov.ink.assertPureBlackAndWhite
@@ -33,7 +35,7 @@ class ListEditActivityTest {
     @Test fun aNewListGetsAFileAndOpens() {
         val activity = create()
         field(activity).setText("Работа")
-        button(activity, "Готово").performClick()
+        back(activity)
         assertTrue(Fixtures.file(context, "Работа").exists())
         assertEquals("Работа", lists.current)
         assertTrue(activity.isFinishing)
@@ -50,9 +52,38 @@ class ListEditActivityTest {
         Fixtures.write(context, "Дом", "")
         val activity = create()
         field(activity).setText("дом")
-        button(activity, "Готово").performClick()
+        back(activity)
         assertEquals(View.VISIBLE, contentRoot(activity).find<InkTextView>().single { it.text.toString() == "Такой список уже есть" }.visibility)
         assertFalse(activity.isFinishing)
+        back(activity)
+        assertTrue(activity.isFinishing)
+        assertEquals(listOf("Дом"), lists.names())
+    }
+
+    @Test fun oneEnterOnATakenNameKeepsTheScreen() {
+        Fixtures.write(context, "Дом", "")
+        val activity = create()
+        field(activity).setText("дом")
+        val enter = KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_ENTER)
+        field(activity).dispatchKeyEvent(enter)
+        field(activity).dispatchKeyEvent(KeyEvent.changeAction(enter, KeyEvent.ACTION_UP))
+        assertFalse(activity.isFinishing)
+        assertEquals("дом", field(activity).text.toString())
+    }
+
+    @Test fun aNewListWithoutANameIsNotMade() {
+        val activity = create()
+        back(activity)
+        assertTrue(activity.isFinishing)
+        assertEquals(emptyList<String>(), lists.names())
+    }
+
+    @Test fun theKeyboardDoneKeySavesToo() {
+        val activity = create()
+        field(activity).setText("Работа")
+        field(activity).onEditorAction(EditorInfo.IME_ACTION_DONE)
+        assertTrue(Fixtures.file(context, "Работа").exists())
+        assertTrue(activity.isFinishing)
     }
 
     @Test fun aListIsRenamedWithItsSort() {
@@ -60,7 +91,7 @@ class ListEditActivityTest {
         val activity = edit("Дом")
         button(activity, "По сроку").performClick()
         field(activity).setText("Дача")
-        button(activity, "Готово").performClick()
+        back(activity)
         assertEquals("- [ ] a\n", Fixtures.read(context, "Дача"))
         assertEquals(TaskLists.Sort.DUE, lists.sort("Дача"))
         assertTrue(activity.isFinishing)
@@ -70,7 +101,7 @@ class ListEditActivityTest {
         val activity = edit("Мои задачи")
         assertTrue(contentRoot(activity).find<InkButton>().none { it.text.toString() == "Удалить список" })
         field(activity).setText("Входящие")
-        button(activity, "Готово").performClick()
+        back(activity)
         assertEquals(listOf("Входящие"), lists.names())
         assertEquals("Входящие", lists.current)
     }
@@ -91,6 +122,8 @@ class ListEditActivityTest {
     private fun edit(name: String) = Robolectric.buildActivity(ListEditActivity::class.java, ListEditActivity.edit(context, name)).setup().get()
 
     private fun field(activity: ListEditActivity) = contentRoot(activity).find<InkEditText>().single()
+
+    private fun back(activity: ListEditActivity) = contentRoot(activity).find<InkButton>().single { it.contentDescription == "Назад" }.performClick()
 
     private fun button(activity: ListEditActivity, label: String) = contentRoot(activity).find<InkButton>().single { it.text.toString() == label }
 }

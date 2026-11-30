@@ -1,41 +1,36 @@
 package io.github.andreygladkov.ink.ui
 
-import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.text.format.DateFormat
 import android.widget.LinearLayout
-import io.github.andreygladkov.ink.R
 import java.time.LocalTime
 import kotlin.math.roundToInt
 
-class InkTimeActivity : Activity() {
+class InkTimeActivity : AutosaveActivity() {
     private lateinit var input: TimeInput
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         input = TimeInput(this, chosen(intent) ?: DEFAULT_TIME, DateFormat.is24HourFormat(this))
-        val ready = InkButton(this).apply {
-            setText(R.string.ready)
-            setOnClickListener { choose() }
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT)
-                .apply { marginEnd = dp(PADDING_DP) }
-        }
         InkWindow.setContent(this, LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            addView(InkHeader.of(this@InkTimeActivity, intent.getStringExtra(EXTRA_TITLE).orEmpty(), ::finish, ready))
+            addView(InkHeader.of(this@InkTimeActivity, intent.getStringExtra(EXTRA_TITLE).orEmpty(), ::leave))
             val padding = dp(PADDING_DP)
             input.setPadding(padding, 0, padding, padding)
             addView(input, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         })
     }
 
-    private fun choose() {
-        val time = input.time() ?: return
+    override fun save(): Boolean {
+        if (!input.isChanged) return true
+        val time = input.time() ?: return false
         setResult(RESULT_OK, Intent().putExtra(EXTRA_TIME, time.toSecondOfDay()))
-        finish()
+        return true
     }
+
+    override fun shown() = input.entry
 
     private fun dp(value: Float) = (value * resources.displayMetrics.density).roundToInt()
 

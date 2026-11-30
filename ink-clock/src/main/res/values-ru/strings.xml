@@ -23,7 +23,6 @@
     <string name="notifications_needed">Разрешите уведомления, иначе у звонящего будильника не будет экрана, с которого его выключить.</string>
     <string name="full_screen_needed">Разрешите полноэкранные уведомления, иначе будильник не откроется поверх экрана блокировки.</string>
 
-    <string name="save">Сохранить</string>
     <string name="repeat">Повтор</string>
     <string name="label">Подпись</string>
     <string name="label_hint">Подъём</string>

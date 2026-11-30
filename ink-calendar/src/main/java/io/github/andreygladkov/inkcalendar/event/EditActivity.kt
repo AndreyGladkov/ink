@@ -1,6 +1,5 @@
 package io.github.andreygladkov.inkcalendar.event
 
-import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
@@ -11,6 +10,7 @@ import android.view.inputmethod.EditorInfo
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import io.github.andreygladkov.ink.eink.InkStyle
+import io.github.andreygladkov.ink.ui.AutosaveActivity
 import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkButtonRow
 import io.github.andreygladkov.ink.ui.InkChoiceRow
@@ -36,12 +36,12 @@ import java.time.LocalTime
 import java.time.ZoneOffset
 import java.time.temporal.ChronoUnit
 import kotlin.math.roundToInt
-import io.github.andreygladkov.ink.R as InkR
 
-class EditActivity : Activity() {
+class EditActivity : AutosaveActivity() {
     private val zone get() = CalendarClock.zone
     private lateinit var format: EventFormat
     private lateinit var draft: EventDraft
+    private var opened: EventDraft? = null
     private var eventId: Long? = null
     private var shownReminder: Int? = null
     private lateinit var calendars: List<CalendarInfo>
@@ -58,17 +58,10 @@ class EditActivity : Activity() {
         format = EventFormat(this, zone)
         eventId = intent.getLongExtra(EXTRA_EVENT, -1).takeIf { it >= 0 }
         calendars = writableCalendars()
-        val loaded = savedInstanceState?.let(::restore) ?: start() ?: return finish()
-        draft = loaded
-        val ready = InkButton(this).apply {
-            setText(InkR.string.ready)
-            setOnClickListener { save() }
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT)
-                .apply { marginEnd = dp(PADDING_DP) }
-        }
+        draft = savedInstanceState?.let(::restore) ?: start()?.also { opened = it.copy(title = it.title.trim()) } ?: return finish()
         InkWindow.setContent(this, LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            addView(InkHeader.of(this@EditActivity, getString(if (eventId == null) R.string.new_event else R.string.event), ::finish, ready))
+            addView(InkHeader.of(this@EditActivity, getString(if (eventId == null) R.string.new_event else R.string.event), ::leave))
             addView(ScrollView(this@EditActivity).apply { addView(body()) }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
         })
         show()
@@ -197,8 +190,9 @@ class EditActivity : Activity() {
         draft = draft.copy(start = start, end = start.plus(length))
     }
 
-    private fun save() {
-        val saving = draft.copy(title = titleField.text.toString().trim())
+    override fun save(): Boolean {
+        val saving = edited()
+        if (saving == opened) return true
         if (saving.endsBeforeItStarts) return complain(R.string.end_before_start)
         val writer = EventWriter.of(this)
         val id = eventId
@@ -210,36 +204,49 @@ class EditActivity : Activity() {
         }
         val begin = if (saving.allDay) saving.start.toLocalDate().atStartOfDay(ZoneOffset.UTC) else saving.start.atZone(zone)
         setResult(RESULT_OK, Intent().putExtra(EXTRA_BEGIN, begin.toInstant().toEpochMilli()))
-        finish()
+        return true
     }
 
-    private fun complain(message: Int) {
+    override fun shown() = edited()
+
+    private fun edited() = draft.copy(title = titleField.text.toString().trim())
+
+    private fun complain(message: Int): Boolean {
         error.setText(message)
         error.visibility = View.VISIBLE
+        return false
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        outState.putString(STATE_TITLE, titleField.text.toString())
-        outState.putBoolean(STATE_ALL_DAY, draft.allDay)
-        outState.putString(STATE_START, draft.start.toString())
-        outState.putString(STATE_END, draft.end.toString())
-        outState.putLong(STATE_CALENDAR, draft.calendarId)
-        draft.reminder?.let { outState.putInt(STATE_REMINDER, it) }
+        outState.putBundle(STATE_DRAFT, bundle(draft.copy(title = titleField.text.toString())))
+        opened?.let { outState.putBundle(STATE_OPENED, bundle(it)) }
         shownReminder?.let { outState.putInt(STATE_SHOWN_REMINDER, it) }
     }
 
-    private fun restore(state: Bundle): EventDraft {
+    private fun restore(state: Bundle): EventDraft? {
         shownReminder = state.takeIf { it.containsKey(STATE_SHOWN_REMINDER) }?.getInt(STATE_SHOWN_REMINDER)
-        return EventDraft(
-            title = state.getString(STATE_TITLE).orEmpty(),
-            allDay = state.getBoolean(STATE_ALL_DAY),
-            start = LocalDateTime.parse(state.getString(STATE_START)),
-            end = LocalDateTime.parse(state.getString(STATE_END)),
-            calendarId = state.getLong(STATE_CALENDAR),
-            reminder = state.takeIf { it.containsKey(STATE_REMINDER) }?.getInt(STATE_REMINDER),
-        )
+        opened = state.getBundle(STATE_OPENED)?.let(::draft)
+        return state.getBundle(STATE_DRAFT)?.let(::draft)
     }
+
+    private fun bundle(draft: EventDraft) = Bundle().apply {
+        putString(STATE_TITLE, draft.title)
+        putBoolean(STATE_ALL_DAY, draft.allDay)
+        putString(STATE_START, draft.start.toString())
+        putString(STATE_END, draft.end.toString())
+        putLong(STATE_CALENDAR, draft.calendarId)
+        draft.reminder?.let { putInt(STATE_REMINDER, it) }
+    }
+
+    private fun draft(state: Bundle) = EventDraft(
+        title = state.getString(STATE_TITLE).orEmpty(),
+        allDay = state.getBoolean(STATE_ALL_DAY),
+        start = LocalDateTime.parse(state.getString(STATE_START)),
+        end = LocalDateTime.parse(state.getString(STATE_END)),
+        calendarId = state.getLong(STATE_CALENDAR),
+        reminder = state.takeIf { it.containsKey(STATE_REMINDER) }?.getInt(STATE_REMINDER),
+    )
 
     private fun wide() = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
 
@@ -260,6 +267,8 @@ class EditActivity : Activity() {
         private const val STATE_CALENDAR = "calendar"
         private const val STATE_REMINDER = "reminder"
         private const val STATE_SHOWN_REMINDER = "shown_reminder"
+        private const val STATE_DRAFT = "draft"
+        private const val STATE_OPENED = "opened"
         private const val PADDING_DP = 16f
         private const val GAP_DP = 8f
 
