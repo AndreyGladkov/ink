@@ -1,0 +1,1 @@
+After the phone is locked the launcher returns to its first page. Other launchers now list Ink Launcher, and its icon opens the settings.
