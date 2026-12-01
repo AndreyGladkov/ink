@@ -33,6 +33,7 @@ class AlarmEditActivity : AutosaveActivity() {
     private lateinit var original: Alarm
     private var isNew = false
     private var isRequested = false
+    private var timeState: Bundle? = null
     private lateinit var time: TimeInput
     private var days = emptySet<DayOfWeek>()
     private var ringtone: Ringtone = Ringtone.Default
@@ -46,16 +47,13 @@ class AlarmEditActivity : AutosaveActivity() {
         val store = AlarmStore.of(this)
         val existing = intent.getIntExtra(EXTRA_ALARM_ID, -1).takeIf { it >= 0 }?.let(store::get)
         isNew = existing == null
-        isRequested = isNew && intent.hasExtra(EXTRA_HOUR)
-        original = existing ?: Alarm(
-            id = store.nextId(),
-            hour = intent.getIntExtra(EXTRA_HOUR, DEFAULT_HOUR),
-            minute = intent.getIntExtra(EXTRA_MINUTE, 0),
-            label = intent.getStringExtra(EXTRA_LABEL).orEmpty(),
-        )
-        days = original.days
-        ringtone = original.ringtone
-        vibrates = original.vibrates
+        val request = AlarmRequest.from(intent)
+        isRequested = isNew && request.hour != null
+        original = existing ?: request.toAlarm(store.nextId()).copy(hour = request.hour ?: DEFAULT_HOUR)
+        days = savedInstanceState?.getIntArray(STATE_DAYS)?.map(DayOfWeek::of)?.toSet() ?: original.days
+        ringtone = savedInstanceState?.let(::restoredRingtone) ?: original.ringtone
+        vibrates = savedInstanceState?.getBoolean(STATE_VIBRATES, original.vibrates) ?: original.vibrates
+        timeState = savedInstanceState?.getBundle(STATE_TIME)
         InkWindow.setContent(this, LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             addView(header())
@@ -89,7 +87,7 @@ class AlarmEditActivity : AutosaveActivity() {
         orientation = LinearLayout.VERTICAL
         val padding = dp(PADDING_DP)
         setPadding(padding, 0, padding, padding)
-        time = TimeInput(this@AlarmEditActivity, LocalTime.of(original.hour, original.minute), labels.is24Hour)
+        time = TimeInput(this@AlarmEditActivity, LocalTime.of(original.hour, original.minute), labels.is24Hour, timeState)
         addView(time, wide())
         addSection(getString(R.string.repeat))
         addView(dayButtons(), wide().apply { topMargin = dp(GAP_DP) })
@@ -176,15 +174,42 @@ class AlarmEditActivity : AutosaveActivity() {
 
     override fun shown() = listOf(time.entry, days, labelField.text.toString(), ringtone, vibrates)
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBundle(STATE_TIME, time.entry.state())
+        outState.putIntArray(STATE_DAYS, days.map { it.value }.toIntArray())
+        outState.putString(STATE_LABEL, labelField.text.toString())
+        when (val current = ringtone) {
+            Ringtone.Default -> Unit
+            Ringtone.Silent -> outState.putBoolean(STATE_SILENT, true)
+            is Ringtone.Sound -> outState.putString(STATE_RINGTONE, current.uri)
+        }
+        outState.putBoolean(STATE_VIBRATES, vibrates)
+    }
+
+    override fun onRestoreInstanceState(savedInstanceState: Bundle) {
+        super.onRestoreInstanceState(savedInstanceState)
+        savedInstanceState.getString(STATE_LABEL)?.let(labelField::setText)
+    }
+
+    private fun restoredRingtone(state: Bundle): Ringtone = when {
+        state.getBoolean(STATE_SILENT) -> Ringtone.Silent
+        state.containsKey(STATE_RINGTONE) -> Ringtone.Sound(state.getString(STATE_RINGTONE).orEmpty())
+        else -> Ringtone.Default
+    }
+
     private fun wide() = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
 
     private fun dp(value: Float) = (value * resources.displayMetrics.density).roundToInt()
 
     companion object {
         private const val EXTRA_ALARM_ID = "alarm_id"
-        private const val EXTRA_HOUR = "hour"
-        private const val EXTRA_MINUTE = "minute"
-        private const val EXTRA_LABEL = "label"
+        private const val STATE_TIME = "time"
+        private const val STATE_DAYS = "days"
+        private const val STATE_LABEL = "label"
+        private const val STATE_SILENT = "silent"
+        private const val STATE_RINGTONE = "ringtone"
+        private const val STATE_VIBRATES = "vibrates"
         private const val REQUEST_RINGTONE = 1
         private const val DEFAULT_HOUR = 7
         private const val PADDING_DP = 16f
@@ -194,11 +219,8 @@ class AlarmEditActivity : AutosaveActivity() {
 
         fun edit(context: Context, alarmId: Int): Intent = Intent(context, AlarmEditActivity::class.java).putExtra(EXTRA_ALARM_ID, alarmId)
 
-        fun create(context: Context, hour: Int? = null, minute: Int? = null, label: String? = null): Intent =
-            Intent(context, AlarmEditActivity::class.java).apply {
-                hour?.let { putExtra(EXTRA_HOUR, it) }
-                minute?.let { putExtra(EXTRA_MINUTE, it) }
-                label?.let { putExtra(EXTRA_LABEL, it) }
-            }
+        fun create(context: Context): Intent = Intent(context, AlarmEditActivity::class.java)
+
+        fun request(context: Context, request: AlarmRequest): Intent = request.putInto(create(context))
     }
 }

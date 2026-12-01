@@ -49,8 +49,8 @@ class ClockIntentsActivityTest {
         val activity = run(Intent(AlarmClock.ACTION_SET_ALARM).putExtra(AlarmClock.EXTRA_HOUR, 21).putExtra(AlarmClock.EXTRA_MESSAGE, "Лекарство"))
         val editor = shadowOf(activity).nextStartedActivity
         assertEquals(AlarmEditActivity::class.java.name, editor.component?.className)
-        assertEquals(21, editor.getIntExtra("hour", -1))
-        assertEquals("Лекарство", editor.getStringExtra("label"))
+        assertEquals(21, editor.getIntExtra(AlarmClock.EXTRA_HOUR, -1))
+        assertEquals("Лекарство", editor.getStringExtra(AlarmClock.EXTRA_MESSAGE))
         assertEquals(emptyList(), store.all())
     }
 

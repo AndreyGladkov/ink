@@ -13,7 +13,7 @@ class InkTimeActivity : AutosaveActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        input = TimeInput(this, chosen(intent) ?: DEFAULT_TIME, DateFormat.is24HourFormat(this))
+        input = TimeInput(this, chosen(intent) ?: DEFAULT_TIME, DateFormat.is24HourFormat(this), savedInstanceState?.getBundle(STATE_TIME))
         InkWindow.setContent(this, LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             addView(InkHeader.of(this@InkTimeActivity, intent.getStringExtra(EXTRA_TITLE).orEmpty(), ::leave))
@@ -32,11 +32,17 @@ class InkTimeActivity : AutosaveActivity() {
 
     override fun shown() = input.entry
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBundle(STATE_TIME, input.entry.state())
+    }
+
     private fun dp(value: Float) = (value * resources.displayMetrics.density).roundToInt()
 
     companion object {
         private const val EXTRA_TIME = "time"
         private const val EXTRA_TITLE = "title"
+        private const val STATE_TIME = "time"
         private const val PADDING_DP = 16f
         private val DEFAULT_TIME = LocalTime.of(9, 0)
 

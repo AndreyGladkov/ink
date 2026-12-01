@@ -34,7 +34,7 @@ class ClockIntentsActivity : Activity() {
     private fun setAlarm(intent: Intent) {
         val request = AlarmRequest.from(intent)
         if (request.hour == null || !request.skipUi) {
-            startActivity(AlarmEditActivity.create(this, request.hour, request.minute, request.label))
+            startActivity(AlarmEditActivity.request(this, request))
             return
         }
         val store = AlarmStore.of(this)
