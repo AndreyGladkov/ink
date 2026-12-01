@@ -92,10 +92,16 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
+        <!-- App stores (RuStore) tell a phone app from a TV app by its MAIN/LAUNCHER entry, which a home screen
+             alone lacks. Other launchers list it as Ink Launcher's settings; this launcher's own list hides it. -->
         <activity
             android:name=".settings.SettingsActivity"
             android:exported="true"
             android:screenOrientation="portrait">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.APPLICATION_PREFERENCES" />
                 <category android:name="android.intent.category.DEFAULT" />

@@ -3,6 +3,7 @@ package io.github.andreygladkov.inklauncher.settings
 import android.app.Application
 import android.app.NotificationManager
 import android.content.ComponentName
+import android.content.Intent
 import androidx.test.core.app.ApplicationProvider
 import io.github.andreygladkov.ink.A9_QUALIFIERS
 import io.github.andreygladkov.ink.contentRoot
@@ -13,6 +14,7 @@ import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkChoiceRow
 import io.github.andreygladkov.ink.ui.InkTextView
 import io.github.andreygladkov.inklauncher.LauncherPrefs
+import io.github.andreygladkov.inklauncher.apps.AppCatalog
 import io.github.andreygladkov.inklauncher.notify.InkNotificationListener
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -20,6 +22,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -33,6 +36,13 @@ class SettingsActivityTest {
         shadowOf(context.getSystemService(NotificationManager::class.java))
             .setNotificationListenerAccessGranted(ComponentName(context, InkNotificationListener::class.java), true)
         assertTrue(BADGE in texts())
+    }
+
+    @Test fun otherLaunchersOpenTheSettingsButThisOneDoesNotListItself() {
+        val entries = context.packageManager.queryIntentActivities(
+            Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setPackage(context.packageName), 0)
+        assertEquals(listOf(SettingsActivity::class.java.name), entries.map { it.activityInfo.name })
+        assertTrue(AppCatalog(context).apps().none { it.key.packageName == context.packageName })
     }
 
     @Test fun openingTheOnlyAppFoundIsASettingThatStartsOn() {
