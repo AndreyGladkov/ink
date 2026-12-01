@@ -11,6 +11,7 @@ import android.content.IntentFilter
 import android.database.ContentObserver
 import android.os.Bundle
 import android.os.Handler
+import android.os.PowerManager
 import android.provider.Settings
 import android.view.View
 import android.view.inputmethod.InputMethodManager
@@ -99,6 +100,14 @@ class HomeActivity : Activity() {
         (side as? NotificationsScreen)?.refresh()
     }
 
+    private var isInFront = false
+
+    private val screenOff = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            if (isInFront) returnToStart()
+        }
+    }
+
     private val packages = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             val pkg = intent.data?.schemeSpecificPart ?: return
@@ -155,6 +164,7 @@ class HomeActivity : Activity() {
             addAction(Intent.ACTION_PACKAGE_REPLACED)
             addDataScheme("package")
         }, ContextCompat.RECEIVER_NOT_EXPORTED)
+        ContextCompat.registerReceiver(this, screenOff, IntentFilter(Intent.ACTION_SCREEN_OFF), ContextCompat.RECEIVER_NOT_EXPORTED)
         contentResolver.registerContentObserver(Settings.Secure.getUriFor(Settings.Secure.DEFAULT_INPUT_METHOD), false, keyboards)
         NotificationFeed.observe(onNotifications)
     }
@@ -162,6 +172,7 @@ class HomeActivity : Activity() {
     override fun onDestroy() {
         NotificationFeed.stopObserving(onNotifications)
         unregisterReceiver(packages)
+        unregisterReceiver(screenOff)
         contentResolver.unregisterContentObserver(keyboards)
         super.onDestroy()
     }
@@ -177,8 +188,16 @@ class HomeActivity : Activity() {
         widgets.stopListening()
     }
 
+    // Locking pauses the launcher before or after ACTION_SCREEN_OFF arrives, and without a lock screen it is not
+    // paused at all, so only a pause while the screen stays on means the user went to another app.
+    override fun onPause() {
+        super.onPause()
+        if (getSystemService(PowerManager::class.java).isInteractive) isInFront = false
+    }
+
     override fun onResume() {
         super.onResume()
+        isInFront = true
         if (InkStyle.of(this) != style) return recreate()
         val stored = store.load() ?: layout
         val looks = appearance()
@@ -311,6 +330,13 @@ class HomeActivity : Activity() {
 
     fun launch(app: AppKey) {
         catalog.launch(app)
+    }
+
+    private fun returnToStart() {
+        dismissSheet()
+        home.cancelMove()
+        showHome()
+        home.showPage(0)
     }
 
     fun showHome() {
