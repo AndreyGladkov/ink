@@ -19,6 +19,7 @@ import android.graphics.Insets
 import android.graphics.Rect
 import android.os.Looper
 import android.os.Process
+import android.os.PowerManager
 import android.provider.Settings
 import android.view.KeyEvent
 import android.view.MotionEvent
@@ -77,6 +78,7 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.time.Clock
@@ -252,6 +254,39 @@ class HomeActivityTest {
         assertEquals(1, activity.home.page)
         assertEquals("", prev.text.toString())
         assertNull(prev.stateDescription)
+    }
+
+    @Test fun lockingTheScreenReturnsToTheFirstPage() {
+        seed(HomeLayout().place(AppTile(1, mail), Spot(Sheet.Page(0), 0, 0)).withPageAfter(0).place(AppTile(2, chat), Spot(Sheet.Page(1), 0, 0)))
+        val home = Robolectric.buildActivity(HomeActivity::class.java).setup()
+        arrow(home.get(), "Следующая страница").performClick()
+        assertEquals(1, home.get().home.page)
+        lock(home)
+        assertEquals(0, home.get().home.page)
+    }
+
+    @Test fun lockingTheScreenClosesAnOpenScreen() {
+        val home = Robolectric.buildActivity(HomeActivity::class.java).setup()
+        home.get().showAllApps()
+        lock(home)
+        assertTrue(contentRoot(home.get()).find<AllAppsScreen>().isEmpty())
+    }
+
+    @Test fun withoutALockScreenTheScreenGoingOffStillReturnsToTheFirstPage() {
+        seed(HomeLayout().place(AppTile(1, mail), Spot(Sheet.Page(0), 0, 0)).withPageAfter(0).place(AppTile(2, chat), Spot(Sheet.Page(1), 0, 0)))
+        val activity = open()
+        arrow(activity, "Следующая страница").performClick()
+        screenOff()
+        assertEquals(0, activity.home.page)
+    }
+
+    @Test fun lockingInAnotherAppKeepsThePageTheLauncherWasLeftOn() {
+        seed(HomeLayout().place(AppTile(1, mail), Spot(Sheet.Page(0), 0, 0)).withPageAfter(0).place(AppTile(2, chat), Spot(Sheet.Page(1), 0, 0)))
+        val home = Robolectric.buildActivity(HomeActivity::class.java).setup()
+        arrow(home.get(), "Следующая страница").performClick()
+        home.pause().stop()
+        screenOff()
+        assertEquals(1, home.get().home.page)
     }
 
     @Test fun anUnchangedBadgeDoesNotLayTheBarOutAgain() {
@@ -1090,6 +1125,17 @@ class HomeActivityTest {
     }
 
     private fun open(): HomeActivity = Robolectric.buildActivity(HomeActivity::class.java).setup().get()
+
+    private fun lock(home: ActivityController<HomeActivity>) {
+        shadowOf(context.getSystemService(PowerManager::class.java)).setIsInteractive(false)
+        home.pause().stop()
+        screenOff()
+    }
+
+    private fun screenOff() {
+        context.sendBroadcast(Intent(Intent.ACTION_SCREEN_OFF))
+        shadowOf(Looper.getMainLooper()).idle()
+    }
 
     private fun grantNotificationAccess() = shadowOf(context.getSystemService(NotificationManager::class.java))
         .setNotificationListenerAccessGranted(ComponentName(context, InkNotificationListener::class.java), true)
