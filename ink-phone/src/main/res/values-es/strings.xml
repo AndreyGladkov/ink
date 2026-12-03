@@ -48,6 +48,8 @@
     <string name="call_waiting_current">Llamada actual: %1$s</string>
     <string name="call_hold_and_answer">Retener y responder</string>
     <string name="call_end_and_answer">Colgar y responder</string>
+    <string name="call_hold_to_confirm">Mantener pulsado</string>
+    <string name="call_tap_again">Pulsar de nuevo</string>
     <string name="call_select_sim">Elige la SIM</string>
     <string name="cancel">Cancelar</string>
     <string name="notification_channel_incoming">Llamadas entrantes</string>

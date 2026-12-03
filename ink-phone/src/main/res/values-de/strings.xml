@@ -48,6 +48,8 @@
     <string name="call_waiting_current">Aktueller Anruf: %1$s</string>
     <string name="call_hold_and_answer">Halten und annehmen</string>
     <string name="call_end_and_answer">Beenden und annehmen</string>
+    <string name="call_hold_to_confirm">Gedrückt halten</string>
+    <string name="call_tap_again">Noch einmal tippen</string>
     <string name="call_select_sim">SIM auswählen</string>
     <string name="cancel">Abbrechen</string>
     <string name="notification_channel_incoming">Eingehende Anrufe</string>

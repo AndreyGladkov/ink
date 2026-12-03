@@ -4,6 +4,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -69,5 +70,31 @@ class CallPresenterTest {
         assertEquals(3L, CallPresenter.elapsedMinutes(call("1", CallPhase.ACTIVE, connectedAt = 1_000L), 1_000L + 3 * 60_000 + 59_000))
         assertNull(CallPresenter.elapsedMinutes(call("1", CallPhase.HOLDING, connectedAt = 1_000L), 500_000L))
         assertNull(CallPresenter.elapsedMinutes(call("1", CallPhase.DIALING), 500_000L))
+    }
+
+    @Test fun nameArrivingKeepsRingingControls() {
+        val ringing = call("1", CallPhase.RINGING)
+        val named = ringing.copy(name = "Anna")
+        assertEquals(CallPresenter.controlsKey(CallScreenModel.Incoming(ringing)), CallPresenter.controlsKey(CallScreenModel.Incoming(named)))
+        val current = call("2", CallPhase.ACTIVE)
+        assertEquals(
+            CallPresenter.controlsKey(CallScreenModel.Waiting(ringing, current)),
+            CallPresenter.controlsKey(CallScreenModel.Waiting(named, current.copy(name = "Boris"))),
+        )
+    }
+
+    @Test fun replyBecomingPossibleRebuildsRingingControls() {
+        val ringing = call("1", CallPhase.RINGING)
+        assertNotEquals(
+            CallPresenter.controlsKey(CallScreenModel.Incoming(ringing)),
+            CallPresenter.controlsKey(CallScreenModel.Incoming(ringing.copy(canRespondViaText = true))),
+        )
+    }
+
+    @Test fun anotherCallRebuildsRingingControls() {
+        assertNotEquals(
+            CallPresenter.controlsKey(CallScreenModel.Incoming(call("1", CallPhase.RINGING))),
+            CallPresenter.controlsKey(CallScreenModel.Incoming(call("2", CallPhase.RINGING))),
+        )
     }
 }

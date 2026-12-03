@@ -16,6 +16,7 @@ data class CallSnapshot(
     val canRespondViaText: Boolean = false,
 ) {
     val title: String? get() = name ?: number
+    val canReply: Boolean get() = canRespondViaText && number != null
 }
 
 data class AudioSnapshot(
@@ -25,6 +26,8 @@ data class AudioSnapshot(
 )
 
 sealed interface CallScreenModel {
+    val isRinging: Boolean get() = this is Incoming || this is Waiting
+
     data class SelectAccount(val call: CallSnapshot) : CallScreenModel
     data class Incoming(val call: CallSnapshot) : CallScreenModel
     data class Waiting(val incoming: CallSnapshot, val current: CallSnapshot) : CallScreenModel
@@ -58,6 +61,12 @@ object CallPresenter {
             lastEnded != null -> CallScreenModel.Ended(lastEnded)
             else -> CallScreenModel.Idle
         }
+    }
+
+    fun controlsKey(model: CallScreenModel): Any = when (model) {
+        is CallScreenModel.Incoming -> model.call.id to model.call.canReply
+        is CallScreenModel.Waiting -> model.incoming.id to model.current.id
+        else -> model
     }
 
     fun elapsedMinutes(call: CallSnapshot, nowMillis: Long): Long? =

@@ -48,6 +48,8 @@
     <string name="call_waiting_current">Chiamata attuale: %1$s</string>
     <string name="call_hold_and_answer">Metti in attesa e rispondi</string>
     <string name="call_end_and_answer">Termina e rispondi</string>
+    <string name="call_hold_to_confirm">Tieni premuto</string>
+    <string name="call_tap_again">Tocca di nuovo</string>
     <string name="call_select_sim">Scegli la SIM</string>
     <string name="cancel">Annulla</string>
     <string name="notification_channel_incoming">Chiamate in arrivo</string>

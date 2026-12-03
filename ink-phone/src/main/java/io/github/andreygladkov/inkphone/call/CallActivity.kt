@@ -129,7 +129,7 @@ class CallActivity : Activity() {
         val model = CallManager.model()
         renderStatus(model)
         scheduleTick(model)
-        if (shown != model) renderControls(model)
+        if (shown?.let(CallPresenter::controlsKey) != CallPresenter.controlsKey(model)) renderControls(model)
         shown = model
         updateWindow(model)
     }
@@ -179,9 +179,9 @@ class CallActivity : Activity() {
         when (model) {
             is CallScreenModel.Incoming -> renderIncoming(model.call)
             is CallScreenModel.Waiting -> {
-                controls.addView(button(R.string.call_hold_and_answer, R.drawable.ic_call) { CallManager.answer(model.incoming.id) }, full())
-                controls.addView(button(R.string.call_end_and_answer, R.drawable.ic_call) { CallManager.endAndAnswer(model.incoming.id, model.current.id) }, full())
-                controls.addView(button(R.string.call_decline, R.drawable.ic_call_end) { CallManager.reject(model.incoming.id) }, full())
+                controls.addView(guarded(R.string.call_hold_and_answer, R.drawable.ic_call) { CallManager.answer(model.incoming.id) }, full())
+                controls.addView(guarded(R.string.call_end_and_answer, R.drawable.ic_call) { CallManager.endAndAnswer(model.incoming.id, model.current.id) }, full())
+                controls.addView(guarded(R.string.call_decline, R.drawable.ic_call_end) { CallManager.reject(model.incoming.id) }, full())
             }
             is CallScreenModel.SelectAccount -> {
                 if (!hasPermission(Manifest.permission.READ_PHONE_STATE)) {
@@ -203,15 +203,14 @@ class CallActivity : Activity() {
             reply = Reply.NONE
             replyField.setText("")
         }
-        val canReply = call.canRespondViaText && call.number != null
-        when (if (canReply) reply else Reply.NONE) {
+        when (if (call.canReply) reply else Reply.NONE) {
             Reply.NONE -> {
                 controls.addView(row(
-                    button(R.string.call_decline, R.drawable.ic_call_end) { CallManager.reject(call.id) },
-                    button(R.string.call_answer, R.drawable.ic_call) { CallManager.answer(call.id) },
+                    guarded(R.string.call_decline, R.drawable.ic_call_end) { CallManager.reject(call.id) },
+                    guarded(R.string.call_answer, R.drawable.ic_call) { CallManager.answer(call.id) },
                     tall = true,
                 ))
-                if (canReply) controls.addView(button(R.string.call_decline_with_sms, R.drawable.ic_sms) { showReply(Reply.CHOOSE) }, full())
+                if (call.canReply) controls.addView(guarded(R.string.call_decline_with_sms, R.drawable.ic_sms) { showReply(Reply.CHOOSE) }, full())
             }
             Reply.CHOOSE -> {
                 QuickReplies.of(this).all().forEach { text ->
@@ -286,8 +285,7 @@ class CallActivity : Activity() {
     }
 
     private fun updateWindow(model: CallScreenModel) {
-        val ringing = model is CallScreenModel.Incoming || model is CallScreenModel.Waiting
-        if (ringing) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        if (model.isRinging) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         setProximity(model is CallScreenModel.InCall && model.audio.route == AudioRoute.EARPIECE && !keypadOpen)
     }
 
@@ -322,6 +320,8 @@ class CallActivity : Activity() {
         }
         setOnClickListener { onClick() }
     }
+
+    private fun guarded(text: Int, icon: Int, onConfirm: () -> Unit) = button(text, icon) {}.apply { holdThenTap(onConfirm) }
 
     private fun toggle(text: Int, icon: Int, on: Boolean, onClick: () -> Unit) = InkButton(this).apply {
         setText(text)
