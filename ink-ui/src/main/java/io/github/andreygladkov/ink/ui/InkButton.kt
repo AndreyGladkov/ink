@@ -111,7 +111,7 @@ open class InkButton @JvmOverloads constructor(
     }
 
     override fun setPressed(pressed: Boolean) {
-        if (pressed && !isPressed && isEnabled && isClickable) haptics.perform(hapticChannel)
+        if (pressed && !isPressed && isEnabled && isClickable && isHapticFeedbackEnabled) haptics.perform(hapticChannel)
         super.setPressed(pressed)
     }
 
