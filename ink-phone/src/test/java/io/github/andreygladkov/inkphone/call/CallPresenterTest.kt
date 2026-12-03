@@ -1,5 +1,6 @@
 package io.github.andreygladkov.inkphone.call
 
+import android.view.KeyEvent
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -96,5 +97,21 @@ class CallPresenterTest {
             CallPresenter.controlsKey(CallScreenModel.Incoming(call("1", CallPhase.RINGING))),
             CallPresenter.controlsKey(CallScreenModel.Incoming(call("2", CallPhase.RINGING))),
         )
+    }
+
+    @Test fun anyVolumeKeySilencesRingingAndWaitingCalls() {
+        val incoming = CallScreenModel.Incoming(call("1", CallPhase.RINGING))
+        val waiting = CallScreenModel.Waiting(call("2", CallPhase.RINGING), call("1", CallPhase.ACTIVE))
+        listOf(KeyEvent.KEYCODE_VOLUME_UP, KeyEvent.KEYCODE_VOLUME_DOWN, KeyEvent.KEYCODE_VOLUME_MUTE).forEach { key ->
+            assertTrue(CallPresenter.silencesRinger(key, incoming))
+            assertTrue(CallPresenter.silencesRinger(key, waiting))
+        }
+    }
+
+    @Test fun volumeKeysKeepTheirJobOutsideRinging() {
+        val inCall = CallScreenModel.InCall(call("1", CallPhase.ACTIVE), null, audio)
+        assertFalse(CallPresenter.silencesRinger(KeyEvent.KEYCODE_VOLUME_DOWN, inCall))
+        assertFalse(CallPresenter.silencesRinger(KeyEvent.KEYCODE_VOLUME_UP, CallScreenModel.Idle))
+        assertFalse(CallPresenter.silencesRinger(KeyEvent.KEYCODE_BACK, CallScreenModel.Incoming(call("1", CallPhase.RINGING))))
     }
 }

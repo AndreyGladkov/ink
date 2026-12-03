@@ -1,5 +1,7 @@
 package io.github.andreygladkov.inkphone.call
 
+import android.view.KeyEvent
+
 enum class CallPhase { NEW, RINGING, DIALING, CONNECTING, SELECT_ACCOUNT, ACTIVE, HOLDING, DISCONNECTING, DISCONNECTED }
 
 enum class AudioRoute { EARPIECE, SPEAKER, BLUETOOTH, WIRED_HEADSET }
@@ -46,6 +48,7 @@ sealed interface CallScreenModel {
 
 object CallPresenter {
     private val LIVE = setOf(CallPhase.ACTIVE, CallPhase.DIALING, CallPhase.CONNECTING, CallPhase.NEW)
+    private val RINGER_SILENCE_KEYS = setOf(KeyEvent.KEYCODE_VOLUME_UP, KeyEvent.KEYCODE_VOLUME_DOWN, KeyEvent.KEYCODE_VOLUME_MUTE)
 
     fun present(calls: List<CallSnapshot>, audio: AudioSnapshot, lastEnded: CallSnapshot?): CallScreenModel {
         calls.firstOrNull { it.phase == CallPhase.SELECT_ACCOUNT }?.let { return CallScreenModel.SelectAccount(it) }
@@ -68,6 +71,8 @@ object CallPresenter {
         is CallScreenModel.Waiting -> model.incoming.id to model.current.id
         else -> model
     }
+
+    fun silencesRinger(keyCode: Int, model: CallScreenModel) = keyCode in RINGER_SILENCE_KEYS && model.isRinging
 
     fun elapsedMinutes(call: CallSnapshot, nowMillis: Long): Long? =
         activeSince(call)?.let { (nowMillis - it) / MINUTE_MS }

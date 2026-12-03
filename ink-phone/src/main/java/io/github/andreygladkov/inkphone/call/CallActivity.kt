@@ -1,6 +1,7 @@
 package io.github.andreygladkov.inkphone.call
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
@@ -12,6 +13,7 @@ import android.os.PowerManager
 import android.text.InputType
 import android.telecom.TelecomManager
 import android.view.Gravity
+import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
@@ -119,6 +121,22 @@ class CallActivity : Activity() {
         main.removeCallbacks(tick)
         setProximity(false)
     }
+
+    override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
+        if (!silencesRinger(keyCode)) return super.onKeyDown(keyCode, event)
+        silenceRinger()
+        return true
+    }
+
+    override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean = silencesRinger(keyCode) || super.onKeyUp(keyCode, event)
+
+    private fun silencesRinger(keyCode: Int) =
+        CallPresenter.silencesRinger(keyCode, CallManager.model()) && CallLauncher.isDefaultDialer(this)
+
+    // Stock Android silences the ringer on a volume key in PhoneWindowManager; on the Hisense A9 the key only lowers
+    // the ring volume, so the call screen does it itself and keeps the ring volume as the user set it.
+    @SuppressLint("MissingPermission")
+    private fun silenceRinger() = getSystemService(TelecomManager::class.java).silenceRinger()
 
     override fun onDestroy() {
         super.onDestroy()
