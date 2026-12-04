@@ -51,8 +51,6 @@
     <string name="call_waiting_current">Current call: %1$s</string>
     <string name="call_hold_and_answer">Hold and answer</string>
     <string name="call_end_and_answer">End and answer</string>
-    <string name="call_hold_to_confirm">Press and hold</string>
-    <string name="call_tap_again">Tap again</string>
     <string name="call_select_sim">Choose SIM</string>
     <string name="cancel">Cancel</string>
     <string name="notification_channel_incoming">Incoming calls</string>

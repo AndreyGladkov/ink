@@ -49,8 +49,6 @@
     <string name="call_waiting_current">Текущий разговор: %1$s</string>
     <string name="call_hold_and_answer">Удержать и ответить</string>
     <string name="call_end_and_answer">Завершить и ответить</string>
-    <string name="call_hold_to_confirm">Удерживайте</string>
-    <string name="call_tap_again">Нажмите ещё раз</string>
     <string name="call_select_sim">Выберите SIM</string>
     <string name="cancel">Отмена</string>
     <string name="notification_channel_incoming">Входящие вызовы</string>
