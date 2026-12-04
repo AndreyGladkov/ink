@@ -1,0 +1,1 @@
+A call is no longer answered or declined by a touch in a pocket or by the palm picking the phone up: touches do nothing while the proximity sensor is covered and for half a second after the buttons appear. Volume keys silence the ringer.
