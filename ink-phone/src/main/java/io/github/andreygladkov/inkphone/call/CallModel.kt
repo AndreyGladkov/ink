@@ -1,5 +1,7 @@
 package io.github.andreygladkov.inkphone.call
 
+import android.view.KeyEvent
+
 enum class CallPhase { NEW, RINGING, DIALING, CONNECTING, SELECT_ACCOUNT, ACTIVE, HOLDING, DISCONNECTING, DISCONNECTED }
 
 enum class AudioRoute { EARPIECE, SPEAKER, BLUETOOTH, WIRED_HEADSET }
@@ -16,6 +18,7 @@ data class CallSnapshot(
     val canRespondViaText: Boolean = false,
 ) {
     val title: String? get() = name ?: number
+    val canReply: Boolean get() = canRespondViaText && number != null
 }
 
 data class AudioSnapshot(
@@ -25,6 +28,8 @@ data class AudioSnapshot(
 )
 
 sealed interface CallScreenModel {
+    val isRinging: Boolean get() = this is Incoming || this is Waiting
+
     data class SelectAccount(val call: CallSnapshot) : CallScreenModel
     data class Incoming(val call: CallSnapshot) : CallScreenModel
     data class Waiting(val incoming: CallSnapshot, val current: CallSnapshot) : CallScreenModel
@@ -43,6 +48,7 @@ sealed interface CallScreenModel {
 
 object CallPresenter {
     private val LIVE = setOf(CallPhase.ACTIVE, CallPhase.DIALING, CallPhase.CONNECTING, CallPhase.NEW)
+    private val RINGER_SILENCE_KEYS = setOf(KeyEvent.KEYCODE_VOLUME_UP, KeyEvent.KEYCODE_VOLUME_DOWN, KeyEvent.KEYCODE_VOLUME_MUTE)
 
     fun present(calls: List<CallSnapshot>, audio: AudioSnapshot, lastEnded: CallSnapshot?): CallScreenModel {
         calls.firstOrNull { it.phase == CallPhase.SELECT_ACCOUNT }?.let { return CallScreenModel.SelectAccount(it) }
@@ -59,6 +65,14 @@ object CallPresenter {
             else -> CallScreenModel.Idle
         }
     }
+
+    fun controlsKey(model: CallScreenModel): Any = when (model) {
+        is CallScreenModel.Incoming -> model.call.id to model.call.canReply
+        is CallScreenModel.Waiting -> model.incoming.id to model.current.id
+        else -> model
+    }
+
+    fun silencesRinger(keyCode: Int, model: CallScreenModel) = keyCode in RINGER_SILENCE_KEYS && model.isRinging
 
     fun elapsedMinutes(call: CallSnapshot, nowMillis: Long): Long? =
         activeSince(call)?.let { (nowMillis - it) / MINUTE_MS }

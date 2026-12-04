@@ -1,17 +1,25 @@
 package io.github.andreygladkov.inkphone.call
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
+import android.os.SystemClock
 import android.text.InputType
 import android.telecom.TelecomManager
 import android.view.Gravity
+import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
@@ -39,6 +47,13 @@ class CallActivity : Activity() {
     private var keypadOpen = false
     private var dtmf = StringBuilder()
     private var proximity: PowerManager.WakeLock? = null
+    private val pocket = PocketGuard()
+    private var pocketSensor: Sensor? = null
+    private var watchingPocket = false
+    private val pocketListener = object : SensorEventListener {
+        override fun onSensorChanged(event: SensorEvent) = pocket.onProximity(event.values[0], event.sensor.maximumRange)
+        override fun onAccuracyChanged(sensor: Sensor, accuracy: Int) = Unit
+    }
     private var shown: CallScreenModel? = null
     private var reply = Reply.NONE
     private var replyCallId: String? = null
@@ -92,6 +107,7 @@ class CallActivity : Activity() {
         proximity = getSystemService(PowerManager::class.java)
             .takeIf { it.isWakeLockLevelSupported(PowerManager.PROXIMITY_SCREEN_OFF_WAKE_LOCK) }
             ?.newWakeLock(PowerManager.PROXIMITY_SCREEN_OFF_WAKE_LOCK, "InkPhone:proximity")
+        pocketSensor = getSystemService(SensorManager::class.java)?.getDefaultSensor(Sensor.TYPE_PROXIMITY)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -113,12 +129,44 @@ class CallActivity : Activity() {
         render()
     }
 
+    override fun onResume() {
+        super.onResume()
+        pocket.settleFrom(SystemClock.uptimeMillis())
+    }
+
     override fun onStop() {
         super.onStop()
         CallManager.removeListener(listener)
         main.removeCallbacks(tick)
         setProximity(false)
+        watchPocket(false)
     }
+
+    override fun dispatchTouchEvent(event: MotionEvent): Boolean =
+        when (pocket.verdict(event.actionMasked, event.eventTime, guarding = shown?.isRinging == true)) {
+            TouchVerdict.PASS -> super.dispatchTouchEvent(event)
+            TouchVerdict.DROP -> true
+            TouchVerdict.CANCEL -> MotionEvent.obtain(event).run {
+                action = MotionEvent.ACTION_CANCEL
+                super.dispatchTouchEvent(this).also { recycle() }
+            }
+        }
+
+    override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
+        if (!silencesRinger(keyCode)) return super.onKeyDown(keyCode, event)
+        silenceRinger()
+        return true
+    }
+
+    override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean = silencesRinger(keyCode) || super.onKeyUp(keyCode, event)
+
+    private fun silencesRinger(keyCode: Int) =
+        CallPresenter.silencesRinger(keyCode, CallManager.model()) && CallLauncher.isDefaultDialer(this)
+
+    // Stock Android silences the ringer on a volume key in PhoneWindowManager; on the Hisense A9 the key only lowers
+    // the ring volume, so the call screen does it itself and keeps the ring volume as the user set it.
+    @SuppressLint("MissingPermission")
+    private fun silenceRinger() = getSystemService(TelecomManager::class.java).silenceRinger()
 
     override fun onDestroy() {
         super.onDestroy()
@@ -129,7 +177,7 @@ class CallActivity : Activity() {
         val model = CallManager.model()
         renderStatus(model)
         scheduleTick(model)
-        if (shown != model) renderControls(model)
+        if (shown?.let(CallPresenter::controlsKey) != CallPresenter.controlsKey(model)) renderControls(model)
         shown = model
         updateWindow(model)
     }
@@ -174,6 +222,7 @@ class CallActivity : Activity() {
     }
 
     private fun renderControls(model: CallScreenModel) {
+        pocket.settleFrom(SystemClock.uptimeMillis())
         controls.removeAllViews()
         main.removeCallbacks(finishAfterEnd)
         when (model) {
@@ -203,15 +252,14 @@ class CallActivity : Activity() {
             reply = Reply.NONE
             replyField.setText("")
         }
-        val canReply = call.canRespondViaText && call.number != null
-        when (if (canReply) reply else Reply.NONE) {
+        when (if (call.canReply) reply else Reply.NONE) {
             Reply.NONE -> {
                 controls.addView(row(
                     button(R.string.call_decline, R.drawable.ic_call_end) { CallManager.reject(call.id) },
                     button(R.string.call_answer, R.drawable.ic_call) { CallManager.answer(call.id) },
                     tall = true,
                 ))
-                if (canReply) controls.addView(button(R.string.call_decline_with_sms, R.drawable.ic_sms) { showReply(Reply.CHOOSE) }, full())
+                if (call.canReply) controls.addView(button(R.string.call_decline_with_sms, R.drawable.ic_sms) { showReply(Reply.CHOOSE) }, full())
             }
             Reply.CHOOSE -> {
                 QuickReplies.of(this).all().forEach { text ->
@@ -286,9 +334,22 @@ class CallActivity : Activity() {
     }
 
     private fun updateWindow(model: CallScreenModel) {
-        val ringing = model is CallScreenModel.Incoming || model is CallScreenModel.Waiting
-        if (ringing) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        if (model.isRinging) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         setProximity(model is CallScreenModel.InCall && model.audio.route == AudioRoute.EARPIECE && !keypadOpen)
+        watchPocket(model.isRinging)
+    }
+
+    private fun watchPocket(enabled: Boolean) {
+        val sensor = pocketSensor ?: return
+        if (enabled == watchingPocket) return
+        val sensors = getSystemService(SensorManager::class.java)
+        if (enabled) {
+            sensors.registerListener(pocketListener, sensor, SensorManager.SENSOR_DELAY_NORMAL)
+        } else {
+            sensors.unregisterListener(pocketListener)
+            pocket.onSensorStopped()
+        }
+        watchingPocket = enabled
     }
 
     private fun setProximity(enabled: Boolean) {
