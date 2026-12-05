@@ -15,8 +15,9 @@ class DigitKeypad(context: Context, private val onKey: (String) -> Unit, private
         ROWS.forEachIndexed { rowIndex, row ->
             addView(LinearLayout(context).apply {
                 orientation = HORIZONTAL
+                isBaselineAligned = false
                 row.forEachIndexed { index, key ->
-                    addView(key(key), LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f).apply { if (index > 0) marginStart = gap })
+                    addView(key(key), LayoutParams(0, LayoutParams.MATCH_PARENT, 1f).apply { if (index > 0) marginStart = gap })
                 }
             }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply { if (rowIndex > 0) topMargin = gap })
         }
