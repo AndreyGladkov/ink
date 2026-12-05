@@ -1,0 +1,1 @@
+Tasks can repeat every day, every weekday, week, month or year. Marking one done puts the next one above it, with the dates moved on, its notes and its subtasks open again. Rules are written as the Obsidian Tasks plugin writes them, and rules set there work on the phone too.
