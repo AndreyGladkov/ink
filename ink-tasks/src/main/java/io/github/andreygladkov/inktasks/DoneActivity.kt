@@ -9,12 +9,15 @@ import io.github.andreygladkov.ink.ui.InkTextView
 import io.github.andreygladkov.ink.ui.confirmBeforeAction
 import io.github.andreygladkov.inktasks.store.TaskLists
 import io.github.andreygladkov.inktasks.task.TaskActivity
+import io.github.andreygladkov.inktasks.tasks.Task
 import io.github.andreygladkov.inktasks.ui.DueLabels
+import io.github.andreygladkov.inktasks.ui.MarkPause
 import io.github.andreygladkov.inktasks.ui.TaskRows
 
 class DoneActivity : InkPagedActivity() {
     private val lists get() = TaskLists.of(this)
     private val list get() = intent.getStringExtra(EXTRA_LIST).orEmpty()
+    private val pause = MarkPause(::rebuild)
 
     override fun headerTitle(): String = getString(R.string.done)
 
@@ -25,10 +28,9 @@ class DoneActivity : InkPagedActivity() {
         val labels = DueLabels(activity, TaskLists.today())
         val done = lists.read(list).tasks.filter { it.isDone }
         if (done.isEmpty()) return item { InkTextView(activity).apply { setText(R.string.no_done) } }
-        val rows = TaskRows(activity, labels, onCheck = { task ->
-            lists.change(list) { it.setDone(task.ref, false, labels.today) }
-            rebuild()
-        }, onOpen = { task -> startActivity(TaskActivity.edit(activity, list, task.ref)) })
+        val rows = TaskRows(activity, labels, onCheck = ::uncheck, onOpen = { task ->
+            if (!pause.isHolding) startActivity(TaskActivity.edit(activity, list, task.ref))
+        })
         done.forEach { task -> item { rows.row(task, detail = task.doneOn?.let { getString(R.string.done_on, labels.dayInSentence(it)) }) } }
         item {
             InkSettings.rowButton(activity, getString(R.string.delete_done)) {}.apply {
@@ -38,6 +40,18 @@ class DoneActivity : InkPagedActivity() {
                 }
             }
         }
+    }
+
+    override fun onDestroy() {
+        pause.cancel()
+        super.onDestroy()
+    }
+
+    private fun uncheck(task: Task): Boolean {
+        if (pause.isHolding) return false
+        lists.change(list) { it.setDone(task.ref, false, TaskLists.today()) }
+        pause.hold()
+        return true
     }
 
     companion object {

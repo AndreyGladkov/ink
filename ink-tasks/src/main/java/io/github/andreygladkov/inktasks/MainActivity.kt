@@ -29,6 +29,7 @@ import io.github.andreygladkov.inktasks.tasks.Task
 import io.github.andreygladkov.inktasks.tasks.TaskRef
 import io.github.andreygladkov.inktasks.ui.DueLabels
 import io.github.andreygladkov.inktasks.ui.ListDots
+import io.github.andreygladkov.inktasks.ui.MarkPause
 import io.github.andreygladkov.inktasks.ui.TaskRows
 import kotlin.math.roundToInt
 
@@ -52,6 +53,7 @@ class MainActivity : Activity() {
     private lateinit var back: BackToStart
     private var rows = emptyList<Row>()
     private var moving: TaskRef? = null
+    private val pause = MarkPause { show() }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -108,6 +110,11 @@ class MainActivity : Activity() {
         if (InkStyle.of(this) != style) return recreate()
         if (Storage(this).chosen != null) Reminders.update(this)
         show()
+    }
+
+    override fun onDestroy() {
+        pause.cancel()
+        super.onDestroy()
     }
 
     @Deprecated("Deprecated in Java")
@@ -224,14 +231,16 @@ class MainActivity : Activity() {
         }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
     }
 
-    private fun toggle(task: Task) {
-        if (moving != null) return
+    /** Rows still hold the refs read before the change until the list is shown again, so taps wait for that. */
+    private fun toggle(task: Task): Boolean {
+        if (moving != null || pause.isHolding) return false
         lists.change(lists.current) { it.setDone(task.ref, !task.isDone, TaskLists.today()) }
-        show()
+        pause.hold()
+        return true
     }
 
     private fun open(task: Task) {
-        if (moving != null) return
+        if (moving != null || pause.isHolding) return
         startActivity(TaskActivity.edit(this, lists.current, task.ref))
     }
 

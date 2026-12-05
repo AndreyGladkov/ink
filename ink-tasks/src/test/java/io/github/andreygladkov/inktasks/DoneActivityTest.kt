@@ -1,6 +1,7 @@
 package io.github.andreygladkov.inktasks
 
 import android.app.Application
+import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
 import io.github.andreygladkov.ink.A9_QUALIFIERS
 import io.github.andreygladkov.ink.assertPureBlackAndWhite
@@ -10,13 +11,16 @@ import io.github.andreygladkov.ink.firstOnPages
 import io.github.andreygladkov.ink.render
 import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkTextView
+import io.github.andreygladkov.inktasks.ui.MarkPause
 import org.junit.After
 import org.junit.Before
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.time.Duration
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -41,10 +45,14 @@ class DoneActivityTest {
         assertPureBlackAndWhite(render(contentRoot(activity)))
     }
 
-    @Test fun theBoxReturnsATaskToTheList() {
+    @Test fun theBoxReturnsATaskToTheListAfterShowingItUnmarked() {
         val activity = open()
-        contentRoot(activity).firstOnPages<InkButton> { it.contentDescription == "Снять отметку с «Позвонить маме»" }.performClick()
+        val box = contentRoot(activity).firstOnPages<InkButton> { it.contentDescription == "Снять отметку с «Позвонить маме»" }
+        box.performClick()
         assertEquals("- [ ] Позвонить маме\n- [ ] Полить цветы\n- [x] Вынести мусор\n", Fixtures.read(context, "Дом"))
+        assertEquals(R.drawable.ic_check_box_outline, box.icon)
+        assertEquals(2, titles(activity).size)
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(MarkPause.SHOWN_MS))
         assertEquals(listOf("Вынести мусор"), titles(activity))
     }
 
