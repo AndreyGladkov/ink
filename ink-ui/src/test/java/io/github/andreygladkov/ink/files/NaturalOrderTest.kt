@@ -1,4 +1,4 @@
-package io.github.andreygladkov.inknotes.vault
+package io.github.andreygladkov.ink.files
 
 import kotlin.test.Test
 import kotlin.test.assertEquals

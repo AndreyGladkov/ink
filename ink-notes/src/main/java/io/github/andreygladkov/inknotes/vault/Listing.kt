@@ -1,5 +1,7 @@
 package io.github.andreygladkov.inknotes.vault
 
+import io.github.andreygladkov.ink.files.NaturalOrder
+
 data class Listing(val vaultName: String, val folders: List<String>, val notes: List<Note>, val attachments: List<Attachment> = emptyList()) {
     fun subfolders(folder: String): List<String> {
         val order = NaturalOrder()

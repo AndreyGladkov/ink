@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="launcher_label">Музыка</string>
+
+    <string name="folder_needed">Выберите папку с музыкой, чтобы её слушать.</string>
+    <string name="folder_unavailable">Папка с музыкой недоступна. Выберите её снова.</string>
+    <string name="choose_folder">Выбрать папку…</string>
+    <string name="choose_other_folder">Выбрать другую папку…</string>
+    <string name="no_picker">На этом телефоне нет выбора папок, поэтому папку не выбрать.</string>
+    <string name="reading_library">Читаю музыку…</string>
+    <string name="folder_empty">Здесь нет музыки</string>
+    <string name="playlist_empty">Ни одного трека из этого плейлиста нет в папке с музыкой</string>
+
+    <string name="play">Играть</string>
+    <string name="shuffle">Перемешать</string>
+    <string name="pause">Пауза</string>
+    <string name="previous">Предыдущий</string>
+    <string name="next">Следующий</string>
+    <string name="now_playing">Сейчас играет</string>
+    <string name="nothing_playing">Ничего не играет</string>
+    <string name="repeat_off">Повтор: нет</string>
+    <string name="repeat_all">Повтор: все</string>
+    <string name="repeat_one">Повтор: один</string>
+    <string name="queue">Очередь</string>
+    <string name="cannot_play">«%1$s» не воспроизводится</string>
+
+    <string name="settings_folder">Папка с музыкой</string>
+    <string name="folder_name">Папка: %1$s</string>
+    <string name="folder_hint">Скопируйте музыку в эту папку или синхронизируйте её через Syncthing. Вложенные папки тоже читаются.</string>
+
+    <string name="about_license">Ink Music — свободная программа под лицензией GNU General Public License v3.</string>
+    <string name="about_privacy">Ink Music не ходит в интернет. Приложение играет музыку только из папки, которую вы выберете.</string>
+</resources>
