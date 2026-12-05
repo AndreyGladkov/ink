@@ -1,0 +1,1 @@
+A checked task shows its tick before it leaves the list. A list is saved when you go back. Going back from the reminder time no longer sets a reminder. The erase key on the number pad is no longer cut off at the bottom.

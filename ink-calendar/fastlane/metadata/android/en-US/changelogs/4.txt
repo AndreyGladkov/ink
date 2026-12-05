@@ -1,0 +1,1 @@
+An event is saved when you go back, and an untouched new event is not made. Going back from the time picker leaves the time as it was. The erase key on the number pad is no longer cut off at the bottom.
