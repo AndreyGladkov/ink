@@ -111,6 +111,16 @@ class RemindersTest {
         assertEquals(listOf("Починить кран"), notifications.allNotifications.map { it.title() })
     }
 
+    @Test fun theCopyOfAnOverdueRepeatingTaskDoesNotRingForItsPastReminder() {
+        Fixtures.write(context, "Дом", "- [ ] Таблетки ⏰ 2026-11-20 09:00 🔁 every day 📅 2026-11-20\n")
+        Reminders.update(context)
+        TaskLists.of(context).change("Дом") { it.setDone(it.tasks[0].ref, true, Fixtures.TODAY) }
+        assertTrue(notifications.allNotifications.isEmpty())
+        Fixtures.write(context, "Дом", Fixtures.read(context, "Дом").replace("Таблетки ⏰", "Витамины ⏰"))
+        check()
+        assertEquals(listOf("Витамины"), notifications.allNotifications.map { it.title() })
+    }
+
     @Test fun aRenamedListBringsItsDueRemindersBackUnderTheNewName() {
         Reminders.update(context)
         moveTo(13, 0)

@@ -107,6 +107,63 @@ class TaskActivityTest {
         assertTrue(texts(activity).contains("Без срока"))
     }
 
+    @Test fun aRepeatIsChosenByButtonsAndATaskWithoutADateGetsToday() {
+        val flowers = TaskRef("- [ ] Полить цветы", 0)
+        val activity = edit(flowers).get()
+        assertTrue(texts(activity).contains("Не повторяется"))
+        assertEquals(View.GONE, button(activity, "Не повторять").visibility)
+        button(activity, "Неделя").performClick()
+        assertTrue("- [ ] Полить цветы 🔁 every week 📅 2026-11-24\n" in Fixtures.read(context, "Дом"))
+        assertTrue(texts(activity).contains("Каждую неделю"))
+        assertTrue(button(activity, "Неделя").isSelected)
+        button(activity, "Будни").performClick()
+        assertTrue("- [ ] Полить цветы 🔁 every weekday 📅 2026-11-24\n" in Fixtures.read(context, "Дом"))
+        button(activity, "Не повторять").performClick()
+        assertTrue("- [ ] Полить цветы 📅 2026-11-24\n" in Fixtures.read(context, "Дом"))
+        assertTrue(texts(activity).contains("Не повторяется"))
+    }
+
+    @Test fun aRepeatOnATaskWithOnlyAReminderIsDueOnTheReminderDay() {
+        Fixtures.write(context, "Дом", "- [ ] Позвонить в банк ⏰ 2026-11-28 10:00\n")
+        val activity = edit(TaskRef("- [ ] Позвонить в банк ⏰ 2026-11-28 10:00", 0)).get()
+        button(activity, "Неделя").performClick()
+        assertEquals("- [ ] Позвонить в банк ⏰ 2026-11-28 10:00 🔁 every week 📅 2026-11-28\n", Fixtures.read(context, "Дом"))
+    }
+
+    @Test fun removingTheDueDateRemovesTheRepeat() {
+        val activity = edit(milk).get()
+        button(activity, "Месяц").performClick()
+        assertTrue("- [ ] Купить молоко 🔁 every month 📅 2026-11-25\n" in Fixtures.read(context, "Дом"))
+        button(activity, "Убрать").performClick()
+        assertTrue("- [ ] Купить молоко\n" in Fixtures.read(context, "Дом"))
+        assertTrue(texts(activity).contains("Не повторяется"))
+    }
+
+    @Test fun aRepeatFromTheScheduledDateOutlivesTheDueDate() {
+        Fixtures.write(context, "Дом", "- [ ] Зал 🔁 every week ⏳ 2026-11-30 📅 2026-12-01\n")
+        val activity = edit(TaskRef("- [ ] Зал 🔁 every week ⏳ 2026-11-30 📅 2026-12-01", 0)).get()
+        button(activity, "Убрать").performClick()
+        assertEquals("- [ ] Зал 🔁 every week ⏳ 2026-11-30\n", Fixtures.read(context, "Дом"))
+        button(activity, "День").performClick()
+        assertEquals("- [ ] Зал 🔁 every day ⏳ 2026-11-30\n", Fixtures.read(context, "Дом"))
+    }
+
+    @Test fun aRuleWrittenInObsidianIsShownAsWritten() {
+        Fixtures.write(context, "Дом", "- [ ] Отчёт 🔁 every month on the last 📅 2026-11-30\n")
+        val activity = edit(TaskRef("- [ ] Отчёт 🔁 every month on the last 📅 2026-11-30", 0)).get()
+        assertEquals("Отчёт", fields(activity)[0].text.toString())
+        assertTrue(texts(activity).contains("every month on the last"))
+        assertTrue(RepeatChoice.entries.none { button(activity, activity.getString(it.button)).isSelected })
+    }
+
+    @Test fun aNewTaskIsWrittenWithItsRepeat() {
+        val controller = create()
+        fields(controller.get())[0].setText("Вынести мусор")
+        button(controller.get(), "Год").performClick()
+        controller.pause()
+        assertTrue(Fixtures.read(context, "Дом").startsWith("# Дом\n- [ ] Вынести мусор 🔁 every year 📅 2026-11-24\n"))
+    }
+
     @Test fun anotherDateComesFromTheCalendar() {
         val activity = edit(milk).get()
         button(activity, "Другая дата…").performClick()

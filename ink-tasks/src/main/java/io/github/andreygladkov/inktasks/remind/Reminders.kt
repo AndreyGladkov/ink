@@ -44,7 +44,8 @@ object Reminders {
     fun inFile(list: String, file: TaskFile): List<Reminder> =
         file.open.mapNotNull { task -> task.reminder?.let { Reminder(list, task.ref, task.title, it) } }
 
-    fun update(context: Context) {
+    /** [silent] are reminders to take as already notified if they are due. */
+    fun update(context: Context, silent: Set<String> = emptySet()) {
         val lists = TaskLists.of(context)
         val inFolder = Storage(context).chosen != null
         scanInBackground(context, inFolder)
@@ -57,7 +58,7 @@ object Reminders {
         val (due, coming) = reminders.partition { !it.instant(clock.zone).isAfter(now) }
         val dueKeys = due.map { it.key }.toSet()
         val prefs = context.inkPrefs()
-        val dueBefore = prefs.getStringSet(PREF_DUE_AT_LAST_CHECK, null) ?: dueKeys
+        val dueBefore = (prefs.getStringSet(PREF_DUE_AT_LAST_CHECK, null) ?: dueKeys) + silent
         due.filter { it.key !in dueBefore }.forEach { ReminderNotifications.show(context, it) }
         ReminderNotifications.keepOnly(context, dueKeys)
         prefs.edit { putStringSet(PREF_DUE_AT_LAST_CHECK, dueKeys) }

@@ -16,6 +16,9 @@ data class Task(
     val due: LocalDate?,
     val doneOn: LocalDate?,
     val reminder: LocalDateTime?,
+    val repeat: String?,
+    val repeats: Boolean,
+    val repeatsFrom: LocalDate?,
     val notes: String,
     val subtasks: List<Task>,
 )
