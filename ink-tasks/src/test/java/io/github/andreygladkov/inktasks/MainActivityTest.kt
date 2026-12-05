@@ -2,6 +2,7 @@ package io.github.andreygladkov.inktasks
 
 import android.app.Application
 import android.content.Intent
+import android.os.Looper
 import android.view.View
 import androidx.test.core.app.ApplicationProvider
 import io.github.andreygladkov.ink.A9_QUALIFIERS
@@ -19,6 +20,7 @@ import io.github.andreygladkov.inktasks.store.TaskLists
 import io.github.andreygladkov.inktasks.store.TestDocumentsProvider
 import io.github.andreygladkov.inktasks.task.TaskActivity
 import io.github.andreygladkov.inktasks.ui.ListDots
+import io.github.andreygladkov.inktasks.ui.MarkPause
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -31,6 +33,7 @@ import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
+import java.time.Duration
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -71,11 +74,17 @@ class MainActivityTest {
         assertEquals(View.VISIBLE, empty.visibility)
     }
 
-    @Test fun aTapOnTheBoxCompletesTheTask() {
+    @Test fun aTapOnTheBoxCompletesTheTaskAndShowsTheMarkBeforeTheTaskLeaves() {
         Fixtures.write(context, "Дом", home)
         val activity = open().get()
-        box(activity, "Отметить «Полить цветы»").performClick()
+        val box = box(activity, "Отметить «Полить цветы»")
+        val width = box.minWidth
+        box.performClick()
         assertTrue("- [x] Полить цветы ✅ 2026-11-24" in Fixtures.read(context, "Дом"))
+        assertEquals(R.drawable.ic_check_box, box.icon)
+        assertEquals(width, box.minWidth)
+        assertTrue("Полить цветы" in titles(activity))
+        afterMark()
         assertEquals(listOf("Купить молоко\n2,5%\nЗавтра", "Заодно хлеб", "Починить кран\n 20 нояб. "), titles(activity))
         assertTrue(buttons(activity).any { it.text.toString() == "Выполнено (2)" })
     }
@@ -85,8 +94,21 @@ class MainActivityTest {
         val activity = open().get()
         box(activity, "Отметить «Заодно хлеб»").performClick()
         assertTrue("\t- [x] Заодно хлеб ✅ 2026-11-24" in Fixtures.read(context, "Дом"))
+        afterMark()
         box(activity, "Снять отметку с «Заодно хлеб»").performClick()
         assertEquals(home, Fixtures.read(context, "Дом"))
+    }
+
+    @Test fun tapsWhileAMarkIsShownAreIgnored() {
+        Fixtures.write(context, "Дом", home)
+        val activity = open().get()
+        box(activity, "Отметить «Полить цветы»").performClick()
+        val other = box(activity, "Отметить «Починить кран»")
+        other.performClick()
+        assertEquals(R.drawable.ic_check_box_outline, other.icon)
+        assertTrue("- [ ] Починить кран 📅 2026-11-20" in Fixtures.read(context, "Дом"))
+        buttons(activity).first { it.text.startsWith("Починить кран") }.performClick()
+        assertEquals(null, shadowOf(activity).nextStartedActivity)
     }
 
     @Test fun sortingByDateShowsTheNearestFirstWithoutChangingTheFile() {
@@ -215,6 +237,8 @@ class MainActivityTest {
     private fun switch(activity: MainActivity, description: String) = contentRoot(activity).find<InkButton>().single { it.contentDescription == description }
 
     private fun dots(activity: MainActivity) = contentRoot(activity).find<ListDots>().filter { it.visibility == View.VISIBLE && it.contentDescription != null }.map { it.contentDescription.toString() }
+
+    private fun afterMark() = shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(MarkPause.SHOWN_MS))
 
     private fun box(activity: MainActivity, description: String) = contentRoot(activity).firstOnPages<InkButton> { it.contentDescription == description }
 }

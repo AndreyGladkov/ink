@@ -19,7 +19,7 @@ import kotlin.math.roundToInt
 class TaskRows(
     private val context: Context,
     private val labels: DueLabels,
-    private val onCheck: (Task) -> Unit,
+    private val onCheck: (Task) -> Boolean,
     private val onOpen: (Task) -> Unit,
 ) {
     private val style = InkStyle.of(context)
@@ -39,13 +39,19 @@ class TaskRows(
         }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
     }
 
+    /** [onCheck] answers whether the tap was taken, so the box shows its new state only then. */
     private fun box(task: Task, isSubtask: Boolean) = InkButton(context).apply {
-        icon = if (task.isDone) R.drawable.ic_check_box else R.drawable.ic_check_box_outline
         iconSizeDp = if (isSubtask) SUBTASK_BOX_DP else BOX_DP
+        showBox(task.isDone)
         isBordered = false
-        minWidth = dp(InkButton.MIN_HEIGHT_DP)
         contentDescription = context.getString(if (task.isDone) R.string.uncheck else R.string.check, task.title)
-        setOnClickListener { onCheck(task) }
+        setOnClickListener { if (onCheck(task)) showBox(!task.isDone) }
+    }
+
+    /** InkButton narrows itself to the icon whenever the icon changes, which would shift the title beside a ticked box. */
+    private fun InkButton.showBox(isDone: Boolean) {
+        icon = if (isDone) R.drawable.ic_check_box else R.drawable.ic_check_box_outline
+        minWidth = dp(InkButton.MIN_HEIGHT_DP)
     }
 
     /** Overdue is the one thing that must stand out on a page of tasks, so its date is drawn white on black. */

@@ -294,6 +294,7 @@ class TaskActivity : Activity() {
             saveFields()
             lists.change(list) { it.setDone(sub.ref, !sub.isDone, labels.today) }
             reload()
+            true
         }, onOpen = { sub ->
             saveFields()
             startActivity(edit(this, list, sub.ref))
