@@ -7,6 +7,7 @@ import android.graphics.drawable.BitmapDrawable
 import android.os.Looper
 import android.widget.ImageView
 import androidx.core.graphics.createBitmap
+import androidx.test.core.app.ApplicationProvider
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
@@ -19,6 +20,7 @@ import io.github.andreygladkov.ink.render
 import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkTextView
 import io.github.andreygladkov.inkmusic.TestPlayer
+import io.github.andreygladkov.inkmusic.books.Book
 import java.io.ByteArrayOutputStream
 import java.time.Duration
 import org.junit.After
@@ -163,6 +165,49 @@ class PlayerActivityTest {
         player.tags.clear()
         player.load("b")
         idleUntil { !cover.isShown }
+    }
+
+    @Test fun aBookHasChapterJumpSpeedAndSleepControlsInPlaceOfShuffleAndRepeat() {
+        player.load("Глава 1", "Глава 2", "Глава 3", at = 1, ids = (1..3).map { Book.chapterId("Дюна", "Дюна/$it.mp3") })
+        player.positionMs = 20_000
+        val activity = Robolectric.buildActivity(PlayerActivity::class.java).setup().get()
+        idleUntil { "Глава 2 из 3" in texts(activity) }
+        assertTrue(contentRoot(activity).find<InkButton>().none { it.isShown && it.text.toString() == "Перемешать" })
+        assertPureBlackAndWhite(render(contentRoot(activity)))
+
+        described(activity, "Назад на 30 секунд").performClick()
+        assertEquals(0, player.positionMs)
+        described(activity, "Вперёд на 30 секунд").performClick()
+        assertEquals(30_000, player.positionMs)
+        player.positionMs = 190_000
+        described(activity, "Вперёд на 30 секунд").performClick()
+        assertEquals(200_000, player.positionMs)
+        described(activity, "Следующая глава").performClick()
+        idleUntil { "Глава 3 из 3" in texts(activity) }
+
+        labelled(activity, "Скорость 1×").performClick()
+        assertEquals(1.25f, player.speed)
+        idleUntil { labelled(activity, "Скорость 1,25×").isSelected }
+
+        labelled(activity, "Сон: выкл").performClick()
+        assertEquals(15, (SleepTimer.current(activity) as SleepTimer.Choice.Minutes).minutes)
+        assertTrue(labelled(activity, "Сон: 15 мин").isSelected)
+        repeat(4) { contentRoot(activity).find<InkButton>().first { it.text.startsWith("Сон") }.performClick() }
+        assertTrue(labelled(activity, "Сон: конец главы").isShown)
+    }
+
+    @Test fun theSleepTimerCountsDownWhileTheBookIsPausedToo() {
+        player.load("Глава 1", ids = listOf(Book.chapterId("Дюна", "Дюна/1.mp3")))
+        SleepTimer.next(ApplicationProvider.getApplicationContext())
+        val activity = Robolectric.buildActivity(PlayerActivity::class.java).setup().get()
+        idleUntil { labelled(activity, "Сон: 15 мин").isShown }
+        assertTrue(texts(activity).none { it.startsWith("Глава 1 из") })
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(61))
+        assertTrue(labelled(activity, "Сон: 14 мин").isShown)
+    }
+
+    @Test fun theSpeedGoesUpToTwiceAndBack() {
+        assertEquals(listOf(1.25f, 1.5f, 1.75f, 2f, 1f, 1.5f), listOf(1f, 1.25f, 1.5f, 1.75f, 2f, 1.3f).map(PlayerActivity::nextSpeed))
     }
 
     private fun texts(activity: Activity) = contentRoot(activity).find<InkTextView>().filter { it.isShown }.map { it.text.toString() }

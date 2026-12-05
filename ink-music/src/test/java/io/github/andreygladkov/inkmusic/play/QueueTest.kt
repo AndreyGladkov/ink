@@ -2,10 +2,12 @@ package io.github.andreygladkov.inkmusic.play
 
 import android.app.Application
 import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.test.core.app.ApplicationProvider
 import io.github.andreygladkov.inkmusic.TestMusic
 import io.github.andreygladkov.inkmusic.TestPlayer
+import io.github.andreygladkov.inkmusic.books.Book
 import io.github.andreygladkov.inkmusic.library.Catalog
 import io.github.andreygladkov.inkmusic.library.Library
 import io.github.andreygladkov.inkmusic.library.Tags
@@ -59,15 +61,76 @@ class QueueTest {
     @Test fun playingStartsWhereAskedAndShuffleIsSetOnlyWhenGiven() {
         val player = TestPlayer().apply { load("x") }
         val items = TestPlayer().apply { load("a", "b", "c") }.items
-        Queue.play(player, items, 2)
+        Queue.play(context, player, items, 2)
         assertEquals(2, player.index)
         assertTrue(player.playing && player.prepared)
-        Queue.play(player, items, 0, shuffle = true)
+        Queue.play(context, player, items, 0, shuffle = true)
         assertTrue(player.shuffle)
-        Queue.play(player, items, 1)
+        Queue.play(context, player, items, 1)
         assertTrue(player.shuffle)
-        Queue.play(player, items, 0, shuffle = false)
+        Queue.play(context, player, items, 0, shuffle = false)
         assertFalse(player.shuffle)
+    }
+
+    @Test fun chaptersAreQueuedUnderTheirBookNamedAfterIt() {
+        val tree = TestMusic(temp.root).treeOf(context)
+        val tracks = listOf(Track("Дюна/1.mp3", "a"), Track("Дюна/2.mp3", "b"))
+        val book = Book.all(Library("Books", listOf("Дюна"), tracks)).single()
+        val items = Queue.chapters(tree, Catalog(Library("Books", listOf("Дюна"), tracks), emptyMap()), book)
+        assertEquals(listOf("Дюна/1.mp3", "Дюна/2.mp3"), items.map { Book.chapterOf(it.mediaId) })
+        assertEquals("Дюна", items.first().mediaMetadata.albumTitle)
+        assertEquals(MediaMetadata.MEDIA_TYPE_AUDIO_BOOK_CHAPTER, items.first().mediaMetadata.mediaType)
+    }
+
+    @Test fun aBookPlaysInOrderFromItsPlace() {
+        val player = TestPlayer().apply { load("x") }
+        player.shuffleModeEnabled = true
+        player.repeatMode = Player.REPEAT_MODE_ALL
+        val chapters = TestPlayer().apply { load("1", "2", "3", ids = (1..3).map { Book.chapterId("Дюна", "Дюна/$it.mp3") }) }.items
+        Queue.playBook(context, player, chapters, 1, 42_000)
+        assertEquals(1, player.index)
+        assertEquals(42_000, player.positionMs)
+        assertFalse(player.shuffle)
+        assertEquals(Player.REPEAT_MODE_OFF, player.repeat)
+        assertTrue(player.playing && Queue.isBook(player))
+
+        Queue.play(context, player, TestPlayer().apply { load("a") }.items, 0)
+        assertFalse(Queue.isBook(player))
+    }
+
+    @Test fun theMusicGetsItsShuffleAndRepeatBackAfterABook() {
+        val player = TestPlayer().apply { load("x") }
+        player.shuffleModeEnabled = true
+        player.repeatMode = Player.REPEAT_MODE_ALL
+        val chapters = TestPlayer().apply { load("1", "2", ids = (1..2).map { Book.chapterId("Дюна", "Дюна/$it.mp3") }) }.items
+        Queue.playBook(context, player, chapters, 0, 0)
+        Queue.playBook(context, player, chapters, 1, 0)
+        assertFalse(player.shuffle)
+        Queue.play(context, player, TestPlayer().apply { load("a", "b") }.items, 0)
+        assertTrue(player.shuffle)
+        assertEquals(Player.REPEAT_MODE_ALL, player.repeat)
+
+        Queue.playBook(context, player, chapters, 0, 0)
+        Queue.play(context, player, TestPlayer().apply { load("a", "b") }.items, 0, shuffle = false)
+        assertFalse(player.shuffle)
+        assertEquals(Player.REPEAT_MODE_ALL, player.repeat)
+    }
+
+    @Test fun playAfterTheEndOfABookStartsItOverAndAfterMusicReplaysTheLastTrack() {
+        val player = TestPlayer()
+        player.load("1", "2", at = 1, ids = (1..2).map { Book.chapterId("Дюна", "Дюна/$it.mp3") })
+        player.positionMs = 200_000
+        player.ended = true
+        player.update()
+        Queue.togglePlay(player)
+        assertEquals(0, player.index)
+        assertEquals(0, player.positionMs)
+
+        player.load("a", "b", at = 1)
+        player.positionMs = 200_000
+        Queue.togglePlay(player)
+        assertEquals(1, player.index)
+        assertEquals(0, player.positionMs)
     }
 
     @Test fun theToggleRestartsARestoredQueueAndPausesAPlayingOne() {

@@ -29,7 +29,7 @@
     <string name="folder_hint">Скопируйте музыку в эту папку или синхронизируйте её через Syncthing. Вложенные папки тоже читаются.</string>
 
     <string name="about_license">Ink Music — свободная программа под лицензией GNU General Public License v3.</string>
-    <string name="about_privacy">Ink Music не ходит в интернет. Приложение играет музыку только из папки, которую вы выберете.</string>
+    <string name="about_privacy">Ink Music не ходит в интернет. Приложение играет музыку и аудиокниги только из папок, которые вы выберете.</string>
     <string name="tab_folders">Папки</string>
     <string name="tab_artists">Исполнители</string>
     <string name="tab_albums">Альбомы</string>
@@ -38,4 +38,24 @@
     <string name="reading_tags">Читаю теги… %1$d / %2$d</string>
     <string name="no_artists">Ни у одного трека не указан исполнитель</string>
     <string name="various_artists">Разные исполнители</string>
+    <string name="tab_books">Книги</string>
+    <string name="books_needed">Выберите папку с аудиокнигами, чтобы их слушать. Каждая вложенная папка — книга.</string>
+    <string name="books_unavailable">Папка с книгами недоступна. Выберите её снова.</string>
+    <string name="reading_books">Читаю книги…</string>
+    <string name="no_books">Здесь нет книг</string>
+    <string name="book_new">не начата</string>
+    <string name="book_finished">прослушана</string>
+    <string name="book_chapter">гл. %1$d из %2$d</string>
+    <string name="book_percent">%1$d %%</string>
+    <string name="settings_books">Папка с книгами</string>
+    <string name="books_hint">Положите каждую книгу в свою папку, а её файлы назовите по порядку. Один файл, например .m4b, тоже книга.</string>
+    <string name="chapter_previous">Предыдущая глава</string>
+    <string name="chapter_next">Следующая глава</string>
+    <string name="back_30_description">Назад на 30 секунд</string>
+    <string name="forward_30_description">Вперёд на 30 секунд</string>
+    <string name="chapter_of">Глава %1$d из %2$d</string>
+    <string name="speed">Скорость %1$s×</string>
+    <string name="sleep_off">Сон: выкл</string>
+    <string name="sleep_minutes">Сон: %1$d мин</string>
+    <string name="sleep_chapter_end">Сон: конец главы</string>
 </resources>

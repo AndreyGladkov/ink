@@ -24,7 +24,7 @@ class ShelfActivity : Activity() {
     private val kind by lazy { intent.getStringExtra(EXTRA_KIND).orEmpty() }
     private val name by lazy { intent.getStringExtra(EXTRA_NAME).orEmpty() }
     private val link = PlayerLink(this) { bar.show(it) }
-    private val onTags: () -> Unit = { if (TagIndex.progress == null || kind == KIND_ARTIST || kind == KIND_ALBUM) library?.let(::show) }
+    private val onTags: () -> Unit = { if (TagIndex.music.progress == null || kind == KIND_ARTIST || kind == KIND_ALBUM) library?.let(::show) }
     private lateinit var header: View
     private lateinit var shelf: ShelfView
     private lateinit var bar: NowPlayingBar
@@ -47,15 +47,15 @@ class ShelfActivity : Activity() {
     override fun onStart() {
         super.onStart()
         link.start()
-        TagIndex.observe(onTags)
+        TagIndex.music.observe(onTags)
         val tree = MusicFolder(this).tree ?: return finish()
         this.tree = tree
-        Libraries.cached(tree)?.let(::show)
-        Libraries.refresh(tree) { found -> if (!isDestroyed) if (found == null) finish() else show(found) }
+        Libraries.music.cached(tree)?.let(::show)
+        Libraries.music.refresh(tree) { found -> if (!isDestroyed) if (found == null) finish() else show(found) }
     }
 
     override fun onStop() {
-        TagIndex.forget(onTags)
+        TagIndex.music.forget(onTags)
         link.stop()
         super.onStop()
     }
@@ -64,7 +64,7 @@ class ShelfActivity : Activity() {
     private fun show(library: Library) {
         this.library = library
         val tree = tree ?: return
-        val context = Shelf.Context(this, link, tree, Catalog.of(library, TagIndex.tags))
+        val context = Shelf.Context(this, link, tree, Catalog.of(library, TagIndex.music.tags))
         val content = when (kind) {
             KIND_FOLDER -> name.takeIf(library::hasFolder)?.let { Shelf.folder(context, it) }
             KIND_PLAYLIST -> library.playlist(name)?.let { readText(tree, it.documentId) }?.let { Shelf.playlist(context, name, it) }
@@ -73,7 +73,7 @@ class ShelfActivity : Activity() {
             else -> null
         }
         if (content == null) {
-            if (TagIndex.isComplete || kind == KIND_FOLDER || kind == KIND_PLAYLIST) finish()
+            if (TagIndex.music.isComplete || kind == KIND_FOLDER || kind == KIND_PLAYLIST) finish()
             return
         }
         InkHeader.setTitle(header, content.title)

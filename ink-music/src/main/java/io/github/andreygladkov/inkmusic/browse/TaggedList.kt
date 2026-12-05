@@ -31,7 +31,7 @@ class TaggedList(private val activity: Activity, @StringRes empty: Int) {
     }
 
     fun show(list: () -> List<EntryList.Entry>) {
-        val reading = TagIndex.progress
+        val reading = TagIndex.music.progress
         progress.text = reading?.let { activity.getString(R.string.reading_tags, it.done, it.total) }.orEmpty()
         progress.visibility = if (reading == null) View.GONE else View.VISIBLE
         if (reading != null && isFilled) return

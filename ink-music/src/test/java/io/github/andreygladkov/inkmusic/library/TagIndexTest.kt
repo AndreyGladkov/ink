@@ -27,16 +27,16 @@ class TagIndexTest {
         music.choose(context)
         val tree = music.treeOf(context)
         index(tree)
-        assertEquals(Tags(title = "Утро", artist = "Шишкин", trackNumber = 3), TagIndex.tags["a.mp3"])
-        assertEquals("Вечер", TagIndex.tags["b.mp3"]?.title)
-        assertNull(TagIndex.progress)
+        assertEquals(Tags(title = "Утро", artist = "Шишкин", trackNumber = 3), TagIndex.music.tags["a.mp3"])
+        assertEquals("Вечер", TagIndex.music.tags["b.mp3"]?.title)
+        assertNull(TagIndex.music.progress)
 
         music.tag(context, "a.mp3", Tags(title = "Ночь"))
         music.tag(context, "b.mp3", Tags(title = "Полдень"))
         music.write("b.mp3", "longer audio")
         index(tree)
-        assertEquals("Утро", TagIndex.tags["a.mp3"]?.title)
-        assertEquals("Полдень", TagIndex.tags["b.mp3"]?.title)
+        assertEquals("Утро", TagIndex.music.tags["a.mp3"]?.title)
+        assertEquals("Полдень", TagIndex.music.tags["b.mp3"]?.title)
     }
 
     @Test fun anotherFolderStartsAfresh() {
@@ -49,12 +49,12 @@ class TagIndexTest {
         second.write("z.mp3")
         second.choose(context)
         index(second.treeOf(context))
-        assertEquals(setOf("z.mp3"), TagIndex.tags.keys)
+        assertEquals(setOf("z.mp3"), TagIndex.music.tags.keys)
     }
 
     private fun index(tree: DocumentTree) {
         var found: Library? = null
-        Libraries.refresh(tree) { found = it }
-        idleUntil { found != null && !TagIndex.isUpdating }
+        Libraries.music.refresh(tree) { found = it }
+        idleUntil { found != null && !TagIndex.music.isUpdating }
     }
 }

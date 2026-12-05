@@ -16,14 +16,20 @@ import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
+import io.github.andreygladkov.inkmusic.books.Book
+import io.github.andreygladkov.inkmusic.books.BookPlaces
+import io.github.andreygladkov.inkmusic.books.BookSpeed
 
 class PlaybackService : MediaSessionService() {
     private var session: MediaSession? = null
     private val memory by lazy { PlaybackMemory(this) }
+    private val places by lazy { BookPlaces(this) }
+    private val speed by lazy { BookSpeed(places) }
+    private var sleep: SleepTimer.Watch? = null
     private val handler = Handler(Looper.getMainLooper())
     private val saveWhilePlaying = object : Runnable {
         override fun run() {
-            session?.player?.let(memory::save)
+            session?.player?.let(::save)
             handler.postDelayed(this, SAVE_INTERVAL_MS)
         }
     }
@@ -36,17 +42,21 @@ class PlaybackService : MediaSessionService() {
             .setWakeMode(C.WAKE_MODE_LOCAL)
             .build()
         memory.restore()?.applyTo(player)
+        speed.follow(player)
         player.addListener(listener)
+        sleep = SleepTimer.Watch(this, player).also { it.start() }
         val playerScreen = PendingIntent.getActivity(this, 0, Intent(this, PlayerActivity::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-        session = MediaSession.Builder(this, player).setSessionActivity(playerScreen).setCallback(callback).build()
+        session = MediaSession.Builder(this, QueueNamesPlayer(player)).setSessionActivity(playerScreen).setCallback(callback).build()
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = session
 
     override fun onDestroy() {
         handler.removeCallbacks(saveWhilePlaying)
+        sleep?.stop()
+        sleep = null
         session?.run {
-            memory.save(player)
+            save(player)
             player.release()
             release()
         }
@@ -56,12 +66,20 @@ class PlaybackService : MediaSessionService() {
 
     private val listener = object : Player.Listener {
         override fun onEvents(player: Player, events: Player.Events) {
+            if (events.containsAny(Player.EVENT_MEDIA_ITEM_TRANSITION, Player.EVENT_TIMELINE_CHANGED)) speed.follow(player)
             if (events.containsAny(Player.EVENT_MEDIA_ITEM_TRANSITION, Player.EVENT_IS_PLAYING_CHANGED, Player.EVENT_TIMELINE_CHANGED,
-                    Player.EVENT_SHUFFLE_MODE_ENABLED_CHANGED, Player.EVENT_REPEAT_MODE_CHANGED)) memory.save(player)
+                    Player.EVENT_SHUFFLE_MODE_ENABLED_CHANGED, Player.EVENT_REPEAT_MODE_CHANGED, Player.EVENT_PLAYBACK_STATE_CHANGED,
+                    Player.EVENT_PLAYBACK_PARAMETERS_CHANGED, Player.EVENT_POSITION_DISCONTINUITY)) save(player)
             if (events.contains(Player.EVENT_IS_PLAYING_CHANGED)) {
                 handler.removeCallbacks(saveWhilePlaying)
                 if (player.isPlaying) handler.postDelayed(saveWhilePlaying, SAVE_INTERVAL_MS)
             }
+        }
+
+        @OptIn(UnstableApi::class)
+        override fun onPositionDiscontinuity(oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int) {
+            val player = session?.player ?: return
+            if (Book.bookOf(oldPosition.mediaItem?.mediaId) != Book.bookOf(newPosition.mediaItem?.mediaId)) places.saveLeft(oldPosition, player.playbackParameters.speed)
         }
 
         /** A file that cannot be decoded, or was deleted by a sync, is skipped rather than stopping the queue. */
@@ -71,6 +89,11 @@ class PlaybackService : MediaSessionService() {
             player.seekToNextMediaItem()
             player.prepare()
         }
+    }
+
+    private fun save(player: Player) {
+        memory.save(player)
+        places.save(player)
     }
 
     private val callback = object : MediaSession.Callback {
