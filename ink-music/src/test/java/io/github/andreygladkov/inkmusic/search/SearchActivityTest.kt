@@ -86,8 +86,8 @@ class SearchActivityTest {
         music.tag(context, "Kino/02.mp3", Tags(title = "Закрой за мной дверь", artist = "Кино", album = "Группа крови", trackNumber = 2))
         music.choose(context)
         var found = false
-        Libraries.refresh(MusicFolder(context).tree!!) { found = it != null }
-        idleUntil { found && !TagIndex.isUpdating }
+        Libraries.music.refresh(MusicFolder(context).tree!!) { found = it != null }
+        idleUntil { found && !TagIndex.music.isUpdating }
     }
 
     private fun type(activity: Activity, text: String) {

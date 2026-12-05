@@ -107,7 +107,7 @@ class ShelfActivityTest {
 
     @Test fun anAlbumListsItsTracksInOrderAndATapPlaysFromThere() {
         tagged()
-        val catalog = Catalog.of(Libraries.cached(MusicFolder(context).tree!!)!!, TagIndex.tags)
+        val catalog = Catalog.of(Libraries.music.cached(MusicFolder(context).tree!!)!!, TagIndex.music.tags)
         val activity = open(ShelfActivity.albumIntent(context, catalog.albums.first().key))
         idleUntil { rows(activity).isNotEmpty() }
         assertEquals("Группа крови", header(activity))
@@ -132,8 +132,8 @@ class ShelfActivityTest {
         music.tag(context, "Kino/1989/01.mp3", Tags(title = "Звезда по имени Солнце", artist = "Кино", album = "Звезда по имени Солнце"))
         music.choose(context)
         var found = false
-        Libraries.refresh(MusicFolder(context).tree!!) { found = it != null }
-        idleUntil { found && !TagIndex.isUpdating }
+        Libraries.music.refresh(MusicFolder(context).tree!!) { found = it != null }
+        idleUntil { found && !TagIndex.music.isUpdating }
         return music
     }
 

@@ -57,6 +57,31 @@ class SettingsActivityTest {
         button(activity, "Выбрать папку…")
     }
 
+    @Test fun theBooksFolderIsChosenApartFromTheMusic() {
+        val music = TestMusic(temp.root, "Music")
+        music.choose(context)
+        val books = TestMusic(temp.root, "Books")
+        val activity = Robolectric.buildActivity(SettingsActivity::class.java).setup().get()
+        assertTrue("Выберите папку с аудиокнигами, чтобы их слушать. Каждая вложенная папка — книга." in texts(activity))
+
+        button(activity, "Выбрать папку…").performClick()
+        val asked = shadowOf(activity).nextStartedActivityForResult
+        shadowOf(activity).receiveResult(asked.intent, Activity.RESULT_OK, books.pickResult())
+
+        assertEquals(books.tree, MusicFolder(context, MusicFolder.Kind.BOOKS).tree?.uri)
+        assertEquals(music.tree, MusicFolder(context).tree?.uri)
+        assertTrue("Папка: Books" in texts(activity))
+        assertTrue(context.contentResolver.persistedUriPermissions.any { it.uri == music.tree })
+    }
+
+    @Test fun aFolderUsedForBothKeepsItsAccessWhenOneMovesOn() {
+        val shared = TestMusic(temp.root, "Shared")
+        shared.choose(context)
+        shared.choose(context, MusicFolder.Kind.BOOKS)
+        TestMusic(temp.root, "Books").choose(context, MusicFolder.Kind.BOOKS)
+        assertTrue(context.contentResolver.persistedUriPermissions.any { it.uri == shared.tree })
+    }
+
     @Test fun aboutListsMedia3WithItsLicense() {
         val about = Robolectric.buildActivity(AboutActivity::class.java).setup().get()
         assertTrue(contentRoot(about).findOnPages<InkTextView>().any { "не ходит в интернет" in it.text })

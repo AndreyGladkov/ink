@@ -9,15 +9,12 @@ import java.io.File
 import java.security.MessageDigest
 import java.util.concurrent.Executors
 
-/** State is read and written on the main thread only; files are read on the worker. */
+/** The tags of one folder's tracks. State is read and written on the main thread only; files are read on the worker. */
 @SuppressLint("StaticFieldLeak")
-object TagIndex {
+class TagIndex private constructor(private val directory: String) {
     class Progress(val done: Int, val total: Int)
 
-    private val worker = Executors.newSingleThreadExecutor()
-    private val main = Handler(Looper.getMainLooper())
     private val listeners = mutableListOf<() -> Unit>()
-    private var context: Context? = null
     private var tree: String? = null
     private var entries: Map<String, TagStore.Entry> = emptyMap()
     private var running: Any? = null
@@ -30,10 +27,6 @@ object TagIndex {
     var isComplete = false
         private set
     val isUpdating: Boolean get() = running != null
-
-    fun attach(context: Context) {
-        this.context = context.applicationContext
-    }
 
     fun observe(listener: () -> Unit) {
         listeners += listener
@@ -61,7 +54,7 @@ object TagIndex {
         val run = Any()
         running = run
         val known = entries
-        val store = TagStore(File(File(context.filesDir, "tags"), digest(key)))
+        val store = TagStore(File(File(context.filesDir, directory), digest(key)))
         worker.execute {
             val result = runCatching { refresh(context, tree, library, key, known.ifEmpty { store.load() }, store) }
             main.post {
@@ -114,5 +107,17 @@ object TagIndex {
 
     private fun digest(key: String) = MessageDigest.getInstance("SHA-1").digest(key.toByteArray()).joinToString("") { "%02x".format(it) }
 
-    private const val REPORT_EVERY = 25
+    companion object {
+        private const val REPORT_EVERY = 25
+        private val worker = Executors.newSingleThreadExecutor()
+        private val main = Handler(Looper.getMainLooper())
+        private var context: Context? = null
+
+        val music = TagIndex("tags")
+        val books = TagIndex("book_tags")
+
+        fun attach(context: Context) {
+            this.context = context.applicationContext
+        }
+    }
 }

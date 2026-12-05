@@ -89,7 +89,7 @@ class Shelf(val title: String, val entries: List<EntryList.Entry>, val tracks: L
 
         private fun playItems(context: Context, items: List<MediaItem>, index: Int) {
             val player = context.link.player ?: return
-            Queue.play(player, items, index)
+            Queue.play(context.activity, player, items, index)
             context.activity.startActivity(PlayerActivity.intent(context.activity))
         }
 

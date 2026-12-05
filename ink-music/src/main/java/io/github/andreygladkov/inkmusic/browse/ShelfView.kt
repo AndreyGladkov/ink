@@ -39,7 +39,7 @@ class ShelfView(private val activity: Activity, private val link: PlayerLink, @S
 
     private fun startQueue(shuffle: Boolean) {
         val player = link.player ?: return
-        Queue.play(player, queue(), 0, shuffle)
+        Queue.play(activity, player, queue(), 0, shuffle)
         activity.startActivity(PlayerActivity.intent(activity))
     }
 

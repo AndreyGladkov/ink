@@ -6,6 +6,7 @@ import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackException
+import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.SimpleBasePlayer
 import com.google.common.util.concurrent.Futures
@@ -29,12 +30,16 @@ class TestPlayer : SimpleBasePlayer(Looper.getMainLooper()) {
     var repeat = Player.REPEAT_MODE_OFF
         private set
     var error: PlaybackException? = null
+    var speed = 1f
+        private set
+    var ended = false
+    private var autoTransition = false
     val tags = mutableMapOf<Int, MediaMetadata>()
     private var generation = 0
 
-    fun load(vararg titles: String, at: Int = 0, artist: String? = null, artwork: String? = null) {
+    fun load(vararg titles: String, at: Int = 0, artist: String? = null, artwork: String? = null, ids: List<String>? = null) {
         items = titles.mapIndexed { i, title ->
-            MediaItem.Builder().setMediaId("$i/$title.mp3").setUri("content://test/$i")
+            MediaItem.Builder().setMediaId(ids?.get(i) ?: "$i/$title.mp3").setUri("content://test/$i")
                 .setMediaMetadata(MediaMetadata.Builder().setDisplayTitle(title).setArtist(artist).setArtworkUri(artwork?.toUri()).build()).build()
         }
         index = at
@@ -45,7 +50,17 @@ class TestPlayer : SimpleBasePlayer(Looper.getMainLooper()) {
 
     fun update() = invalidateState()
 
+    /** The current item played to its end and the next one began, as the player moves on by itself. */
+    fun advance() {
+        index++
+        positionMs = 0
+        autoTransition = true
+        invalidateState()
+    }
+
     override fun getState(): State = State.Builder()
+        .apply { if (autoTransition) setPositionDiscontinuity(Player.DISCONTINUITY_REASON_AUTO_TRANSITION, 0) }
+        .also { autoTransition = false }
         .setAvailableCommands(Player.Commands.Builder().addAllCommands().build())
         .setPlaylist(items.mapIndexed { i, item ->
             MediaItemData.Builder("$generation:$i").setMediaItem(item).setDurationUs(durationMs * 1000).apply { tags[i]?.let(::setMediaMetadata) }.build()
@@ -53,7 +68,12 @@ class TestPlayer : SimpleBasePlayer(Looper.getMainLooper()) {
         .setCurrentMediaItemIndex(index)
         .setContentPositionMs { positionMs }
         .setPlayWhenReady(playing, Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST)
-        .setPlaybackState(if (items.isEmpty() || !prepared || error != null) Player.STATE_IDLE else Player.STATE_READY)
+        .setPlaybackState(when {
+            items.isEmpty() || !prepared || error != null -> Player.STATE_IDLE
+            ended -> Player.STATE_ENDED
+            else -> Player.STATE_READY
+        })
+        .setPlaybackParameters(PlaybackParameters(speed))
         .setShuffleModeEnabled(shuffle)
         .setRepeatMode(repeat)
         .setPlayerError(error)
@@ -81,6 +101,11 @@ class TestPlayer : SimpleBasePlayer(Looper.getMainLooper()) {
     override fun handleSeek(mediaItemIndex: Int, positionMs: Long, seekCommand: Int): ListenableFuture<*> {
         if (mediaItemIndex != C.INDEX_UNSET) index = mediaItemIndex
         this.positionMs = if (positionMs == C.TIME_UNSET) 0 else positionMs
+        return Futures.immediateVoidFuture()
+    }
+
+    override fun handleSetPlaybackParameters(playbackParameters: PlaybackParameters): ListenableFuture<*> {
+        speed = playbackParameters.speed
         return Futures.immediateVoidFuture()
     }
 

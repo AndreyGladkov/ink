@@ -14,6 +14,7 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.media3.common.C
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import io.github.andreygladkov.ink.eink.InkStyle
@@ -23,6 +24,7 @@ import io.github.andreygladkov.ink.ui.InkHeader
 import io.github.andreygladkov.ink.ui.InkTextView
 import io.github.andreygladkov.ink.ui.InkWindow
 import io.github.andreygladkov.inkmusic.R
+import java.text.NumberFormat
 import kotlin.math.roundToInt
 
 /**
@@ -33,6 +35,7 @@ class PlayerActivity : Activity() {
     private val link = PlayerLink(this, ::show)
     private val handler = Handler(Looper.getMainLooper())
     private val tick = Runnable { link.player?.let(::showPosition) }
+    private val sleepTick = Runnable { showSleep() }
     private lateinit var coverLoader: CoverLoader
     private lateinit var cover: ImageView
     private lateinit var progress: ProgressLine
@@ -41,10 +44,15 @@ class PlayerActivity : Activity() {
     private lateinit var position: InkTextView
     private lateinit var problem: InkTextView
     private lateinit var nothing: InkTextView
+    private lateinit var chapter: InkTextView
     private lateinit var controls: LinearLayout
-    private lateinit var toggle: InkButton
+    private lateinit var musicControls: View
+    private lateinit var bookControls: View
+    private lateinit var toggles: List<InkButton>
     private lateinit var shuffle: InkButton
     private lateinit var repeat: InkButton
+    private lateinit var speed: InkButton
+    private lateinit var sleep: InkButton
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -66,6 +74,10 @@ class PlayerActivity : Activity() {
             maxLines = TITLE_LINES
         }
         detail = InkTextView(this).apply { gravity = Gravity.CENTER }
+        chapter = InkTextView(this).apply {
+            textScale = InkStyle.SECONDARY_SCALE
+            gravity = Gravity.CENTER
+        }
         position = InkTextView(this).apply {
             gravity = Gravity.CENTER
             setPadding(0, padding / 2, 0, padding)
@@ -80,24 +92,40 @@ class PlayerActivity : Activity() {
             gravity = Gravity.CENTER
             visibility = View.GONE
         }
-        toggle = control(R.drawable.ic_play, R.string.play) { link.player?.let(Queue::togglePlay) }
+        toggles = List(2) { control(R.drawable.ic_play, R.string.play) { link.player?.let(Queue::togglePlay) } }
         shuffle = InkButton(this).apply {
             setText(R.string.shuffle)
             setOnClickListener { link.player?.let { it.shuffleModeEnabled = !it.shuffleModeEnabled } }
         }
         repeat = InkButton(this).apply { setOnClickListener { link.player?.let { it.repeatMode = nextRepeat(it.repeatMode) } } }
+        speed = InkButton(this).apply { setOnClickListener { link.player?.let { it.setPlaybackSpeed(nextSpeed(it.playbackParameters.speed)) } } }
+        sleep = InkButton(this).apply {
+            setOnClickListener {
+                SleepTimer.next(this@PlayerActivity)
+                showSleep()
+            }
+        }
+        musicControls = controlRows(padding,
+            listOf(
+                control(R.drawable.ic_skip_previous, R.string.previous) { link.player?.seekToPrevious() },
+                toggles[0],
+                control(R.drawable.ic_skip_next, R.string.next) { link.player?.seekToNext() },
+            ),
+            listOf(shuffle, repeat))
+        bookControls = controlRows(padding,
+            listOf(
+                control(R.drawable.ic_skip_previous, R.string.chapter_previous) { link.player?.seekToPrevious() },
+                jump(R.string.back_30, R.string.back_30_description, -JUMP_MS),
+                toggles[1],
+                jump(R.string.forward_30, R.string.forward_30_description, JUMP_MS),
+                control(R.drawable.ic_skip_next, R.string.chapter_next) { link.player?.seekToNext() },
+            ),
+            listOf(speed, sleep))
         controls = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(padding, padding, padding, padding)
-            addView(InkButtonRow(this@PlayerActivity, padding, 1f).apply {
-                addButton(control(R.drawable.ic_skip_previous, R.string.previous) { link.player?.seekToPrevious() })
-                addButton(toggle)
-                addButton(control(R.drawable.ic_skip_next, R.string.next) { link.player?.seekToNext() })
-            })
-            addView(InkButtonRow(this@PlayerActivity, padding, 1f).apply {
-                addButton(shuffle)
-                addButton(repeat)
-            }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = padding })
+            addView(musicControls)
+            addView(bookControls)
         }
         InkWindow.setContent(this, LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -108,7 +136,7 @@ class PlayerActivity : Activity() {
                 gravity = Gravity.CENTER
                 setPadding(padding, padding, padding, padding)
                 addView(cover, LinearLayout.LayoutParams(MATCH_PARENT, dp(COVER_DP)).apply { bottomMargin = padding })
-                listOf(title, detail).forEach { addView(it, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT)) }
+                listOf(title, detail, chapter).forEach { addView(it, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT)) }
                 addView(progress, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = padding })
                 listOf(position, problem, nothing).forEach { addView(it, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT)) }
             }, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
@@ -123,6 +151,7 @@ class PlayerActivity : Activity() {
 
     override fun onStop() {
         handler.removeCallbacks(tick)
+        handler.removeCallbacks(sleepTick)
         link.stop()
         super.onStop()
     }
@@ -133,6 +162,7 @@ class PlayerActivity : Activity() {
         listOf(title, detail, progress, position, controls).forEach { it.visibility = if (hasQueue) View.VISIBLE else View.GONE }
         if (!hasQueue) {
             problem.visibility = View.GONE
+            chapter.visibility = View.GONE
             handler.removeCallbacks(tick)
             coverLoader.load(MediaMetadata.EMPTY)
             return
@@ -143,15 +173,51 @@ class PlayerActivity : Activity() {
         val about = listOfNotNull(metadata.artist ?: metadata.albumArtist, metadata.albumTitle).joinToString(" · ")
         detail.text = about
         detail.visibility = if (about.isEmpty()) View.GONE else View.VISIBLE
-        showPosition(player)
         problem.text = player.playerError?.let { getString(R.string.cannot_play, title.text) }
         problem.visibility = if (player.playerError != null) View.VISIBLE else View.GONE
         val isOn = Queue.isOn(player)
-        toggle.icon = if (isOn) R.drawable.ic_pause else R.drawable.ic_play
-        toggle.contentDescription = getString(if (isOn) R.string.pause else R.string.play)
+        toggles.forEach { toggle ->
+            toggle.icon = if (isOn) R.drawable.ic_pause else R.drawable.ic_play
+            toggle.contentDescription = getString(if (isOn) R.string.pause else R.string.play)
+        }
+        val isBook = Queue.isBook(player)
+        musicControls.visibility = if (isBook) View.GONE else View.VISIBLE
+        bookControls.visibility = if (isBook) View.VISIBLE else View.GONE
+        chapter.visibility = if (isBook && player.mediaItemCount > 1) View.VISIBLE else View.GONE
+        if (isBook) showBook(player) else showMusic(player)
+        showPosition(player)
+    }
+
+    private fun showMusic(player: Player) {
         shuffle.isSelected = player.shuffleModeEnabled
         repeat.setText(REPEAT_LABELS.getValue(player.repeatMode))
         repeat.isSelected = player.repeatMode != Player.REPEAT_MODE_OFF
+    }
+
+    private fun showBook(player: Player) {
+        chapter.text = getString(R.string.chapter_of, player.currentMediaItemIndex + 1, player.mediaItemCount)
+        val rate = player.playbackParameters.speed
+        val label = getString(R.string.speed, NumberFormat.getNumberInstance().apply { maximumFractionDigits = 2 }.format(rate))
+        if (speed.text.toString() != label) speed.text = label
+        speed.isSelected = rate != 1f
+        showSleep()
+    }
+
+    /**
+     * Set only when it changes: the minutes left are checked on every tick, and a new label costs a redraw. The timer
+     * runs in the service while the book is paused too, so the minutes are counted down without the position ticking.
+     */
+    private fun showSleep() {
+        val choice = SleepTimer.current(this)
+        val label = when (choice) {
+            SleepTimer.Choice.Off -> getString(R.string.sleep_off)
+            is SleepTimer.Choice.Minutes -> getString(R.string.sleep_minutes, SleepTimer.minutesLeft(choice))
+            SleepTimer.Choice.ChapterEnd -> getString(R.string.sleep_chapter_end)
+        }
+        if (sleep.text.toString() != label) sleep.text = label
+        sleep.isSelected = choice != SleepTimer.Choice.Off
+        handler.removeCallbacks(sleepTick)
+        if (choice is SleepTimer.Choice.Minutes && bookControls.visibility == View.VISIBLE) handler.postDelayed(sleepTick, SleepTimer.untilMinutesLeftChange(choice))
     }
 
     /** The next tick comes when the shown second changes, so the time never stands still for nearly two seconds. */
@@ -160,8 +226,34 @@ class PlayerActivity : Activity() {
         val duration = player.duration
         position.text = Durations.position(at, duration)
         progress.fraction = if (duration > 0) at.toFloat() / duration else 0f
+        if (bookControls.visibility == View.VISIBLE) showSleep()
         handler.removeCallbacks(tick)
         if (Queue.isOn(player) && player.playbackState == Player.STATE_READY) handler.postDelayed(tick, SECOND_MS - at % SECOND_MS)
+    }
+
+    private fun jump(@StringRes label: Int, @StringRes description: Int, byMs: Long) = InkButton(this).apply {
+        setText(label)
+        contentDescription = getString(description)
+        setOnClickListener {
+            val player = link.player ?: return@setOnClickListener
+            val end = player.duration.takeIf { it != C.TIME_UNSET } ?: Long.MAX_VALUE
+            player.seekTo((player.currentPosition + byMs).coerceIn(0, end))
+        }
+    }
+
+    private fun controlRows(padding: Int, top: List<InkButton>, bottom: List<InkButton>) = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        addView(joinedRow(top))
+        addView(joinedRow(bottom), LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = padding })
+    }
+
+    private fun joinedRow(buttons: List<InkButton>) = InkButtonRow(this, -dp(InkStyle.LINE_DP).coerceAtLeast(1), 1f).apply {
+        buttons.forEachIndexed { index, button ->
+            button.isJoinedStart = index > 0
+            button.isJoinedEnd = index < buttons.lastIndex
+            addButton(button)
+            if (button.icon == 0) button.layoutParams.height = MATCH_PARENT
+        }
     }
 
     private fun control(@DrawableRes icon: Int, @StringRes description: Int, onClick: () -> Unit) = InkButton(this).apply {
@@ -175,6 +267,8 @@ class PlayerActivity : Activity() {
 
     companion object {
         private const val SECOND_MS = 1000L
+        private const val JUMP_MS = 30_000L
+        private val SPEEDS = listOf(1f, 1.25f, 1.5f, 1.75f, 2f)
         private const val COVER_DP = 160f
         private const val PADDING_DP = 16f
         private const val CONTROL_ICON_DP = 36f
@@ -190,6 +284,8 @@ class PlayerActivity : Activity() {
             Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE
             else -> Player.REPEAT_MODE_OFF
         }
+
+        fun nextSpeed(speed: Float) = SPEEDS.firstOrNull { it > speed + 0.01f } ?: SPEEDS.first()
 
         fun intent(context: Context): Intent = Intent(context, PlayerActivity::class.java)
     }
