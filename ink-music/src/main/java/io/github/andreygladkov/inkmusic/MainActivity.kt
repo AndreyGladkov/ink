@@ -1,5 +1,6 @@
 package io.github.andreygladkov.inkmusic
 
+import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
@@ -10,55 +11,84 @@ import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import androidx.annotation.StringRes
+import androidx.core.content.edit
 import io.github.andreygladkov.ink.eink.InkStyle
 import io.github.andreygladkov.ink.files.DocumentTree
 import io.github.andreygladkov.ink.inkPrefs
+import io.github.andreygladkov.ink.ui.BackToStart
 import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkHeader
 import io.github.andreygladkov.ink.ui.InkPagedList
+import io.github.andreygladkov.ink.ui.InkTabBar
 import io.github.andreygladkov.ink.ui.InkTextView
 import io.github.andreygladkov.ink.ui.InkWindow
 import io.github.andreygladkov.inkmusic.browse.NowPlayingBar
 import io.github.andreygladkov.inkmusic.browse.Shelf
 import io.github.andreygladkov.inkmusic.browse.ShelfView
+import io.github.andreygladkov.inkmusic.browse.TaggedList
+import io.github.andreygladkov.inkmusic.library.Catalog
 import io.github.andreygladkov.inkmusic.library.Libraries
 import io.github.andreygladkov.inkmusic.library.Library
 import io.github.andreygladkov.inkmusic.library.MusicFolder
+import io.github.andreygladkov.inkmusic.library.TagIndex
 import io.github.andreygladkov.inkmusic.play.PlayerLink
+import io.github.andreygladkov.inkmusic.search.SearchActivity
 import io.github.andreygladkov.inkmusic.settings.FolderPicker
 import io.github.andreygladkov.inkmusic.settings.SettingsActivity
 import kotlin.math.roundToInt
 
 class MainActivity : Activity() {
     private val link = PlayerLink(this) { bar.show(it) }
+    private val onTags: () -> Unit = { shown?.let { (tree, library) -> show(tree, library) } }
     private lateinit var header: View
+    private lateinit var tabBar: InkTabBar<Tab>
+    private lateinit var lists: FrameLayout
     private lateinit var shelf: ShelfView
+    private lateinit var artists: TaggedList
+    private lateinit var albums: TaggedList
     private lateinit var bar: NowPlayingBar
     private lateinit var message: LinearLayout
     private lateinit var messageText: InkTextView
     private lateinit var chooseFolder: InkButton
     private var appearance: List<Any>? = null
+    private var shown: Pair<DocumentTree, Library>? = null
+    private var startTab = Tab.FOLDERS
+    private val backToStart = BackToStart(this) { tabBar.select(startTab) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         shelf = ShelfView(this, link, R.string.folder_empty)
+        artists = TaggedList(this, R.string.no_artists)
+        albums = TaggedList(this, R.string.folder_empty)
         bar = NowPlayingBar(this, link)
-        header = InkHeader.of(this, InkHeader.title(this, getString(R.string.app_name)), null, InkHeader.settings(this) { startActivity(SettingsActivity.intent(this)) })
+        header = InkHeader.of(this, InkHeader.title(this, getString(R.string.app_name)), null,
+            InkHeader.button(this, R.drawable.ic_search, getString(R.string.search)) { if (shown != null) startActivity(SearchActivity.intent(this)) },
+            InkHeader.settings(this) { startActivity(SettingsActivity.intent(this)) })
+        tabBar = InkTabBar(this, Tab.entries, inkPrefs().getBoolean(InkTabBar.PREF_LABELS, true), ::showTab)
+        lists = FrameLayout(this).apply {
+            addView(shelf.view)
+            addView(artists.view)
+            addView(albums.view)
+        }
         InkWindow.setContent(this, LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             addView(header, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
             addView(FrameLayout(this@MainActivity).apply {
-                addView(shelf.view)
+                addView(lists)
                 addView(message(), FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, Gravity.CENTER))
             }, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
             addView(bar.view, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+            addView(tabBar, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
         })
         appearance = currentAppearance()
+        startTab = inkPrefs().getString(PREF_LAST_TAB, null)?.let { name -> Tab.entries.find { it.name == name } } ?: Tab.FOLDERS
+        tabBar.select(startTab)
     }
 
     override fun onStart() {
         super.onStart()
         link.start()
+        TagIndex.observe(onTags)
         refresh()
     }
 
@@ -67,7 +97,14 @@ class MainActivity : Activity() {
         if (currentAppearance() != appearance) recreate()
     }
 
+    @SuppressLint("GestureBackNavigation")
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() {
+        if (!backToStart.onBackPressed()) @Suppress("DEPRECATION") super.onBackPressed()
+    }
+
     override fun onStop() {
+        TagIndex.forget(onTags)
         link.stop()
         super.onStop()
     }
@@ -90,19 +127,42 @@ class MainActivity : Activity() {
     }
 
     private fun show(tree: DocumentTree, library: Library) {
-        val content = Shelf.folder(this, link, tree, library, "")
+        val isNew = shown?.second !== library
+        shown = tree to library
+        val context = Shelf.Context(this, link, tree, Catalog.of(library, TagIndex.tags))
         message.visibility = View.GONE
-        shelf.view.visibility = View.VISIBLE
-        shelf.show(content, tree)
-        InkHeader.setTitle(header, content.title.ifEmpty { getString(R.string.app_name) })
+        lists.visibility = View.VISIBLE
+        tabBar.visibility = View.VISIBLE
+        backToStart.isAway = tabBar.selected != startTab
+        if (isNew || TagIndex.progress == null) shelf.show(Shelf.folder(context, ""), context)
+        artists.show { Shelf.artists(context).entries }
+        albums.show { Shelf.albums(context).entries }
+        tabBar.selected?.let(::updateTitle)
     }
 
     private fun showMessage(@StringRes text: Int, canChoose: Boolean) {
+        shown = null
         messageText.setText(text)
         chooseFolder.visibility = if (canChoose) View.VISIBLE else View.GONE
         message.visibility = View.VISIBLE
-        shelf.view.visibility = View.INVISIBLE
+        lists.visibility = View.INVISIBLE
+        tabBar.visibility = View.GONE
+        backToStart.isAway = false
         InkHeader.setTitle(header, getString(R.string.app_name))
+    }
+
+    private fun showTab(tab: Tab) {
+        inkPrefs().edit { putString(PREF_LAST_TAB, tab.name) }
+        backToStart.isAway = tab != startTab
+        shelf.view.visibility = if (tab == Tab.FOLDERS) View.VISIBLE else View.INVISIBLE
+        artists.view.visibility = if (tab == Tab.ARTISTS) View.VISIBLE else View.INVISIBLE
+        albums.view.visibility = if (tab == Tab.ALBUMS) View.VISIBLE else View.INVISIBLE
+        updateTitle(tab)
+    }
+
+    private fun updateTitle(tab: Tab) {
+        val name = shown?.second?.name?.takeIf { tab == Tab.FOLDERS && it.isNotEmpty() }
+        InkHeader.setTitle(header, name ?: getString(if (shown == null) R.string.app_name else tab.title))
     }
 
     private fun message() = LinearLayout(this).apply {
@@ -120,9 +180,14 @@ class MainActivity : Activity() {
         message = this
     }
 
-    private fun currentAppearance(): List<Any> = listOf(InkStyle.of(this), inkPrefs().getBoolean(InkPagedList.PREF_SCROLL, false))
+    private fun currentAppearance(): List<Any> = listOf(
+        InkStyle.of(this),
+        inkPrefs().getBoolean(InkTabBar.PREF_LABELS, true),
+        inkPrefs().getBoolean(InkPagedList.PREF_SCROLL, false),
+    )
 
     private companion object {
+        const val PREF_LAST_TAB = "last_tab"
         const val PADDING_DP = 16f
     }
 }

@@ -1,6 +1,7 @@
 package io.github.andreygladkov.inkmusic
 
 import android.os.Looper
+import androidx.core.net.toUri
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
@@ -31,10 +32,10 @@ class TestPlayer : SimpleBasePlayer(Looper.getMainLooper()) {
     val tags = mutableMapOf<Int, MediaMetadata>()
     private var generation = 0
 
-    fun load(vararg titles: String, at: Int = 0) {
+    fun load(vararg titles: String, at: Int = 0, artist: String? = null, artwork: String? = null) {
         items = titles.mapIndexed { i, title ->
             MediaItem.Builder().setMediaId("$i/$title.mp3").setUri("content://test/$i")
-                .setMediaMetadata(MediaMetadata.Builder().setDisplayTitle(title).build()).build()
+                .setMediaMetadata(MediaMetadata.Builder().setDisplayTitle(title).setArtist(artist).setArtworkUri(artwork?.toUri()).build()).build()
         }
         index = at
         prepared = true

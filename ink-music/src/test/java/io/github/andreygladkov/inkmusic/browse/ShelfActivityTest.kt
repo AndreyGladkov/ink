@@ -2,6 +2,7 @@ package io.github.andreygladkov.inkmusic.browse
 
 import android.app.Activity
 import android.app.Application
+import android.content.Intent
 import androidx.test.core.app.ApplicationProvider
 import io.github.andreygladkov.ink.A9_QUALIFIERS
 import io.github.andreygladkov.ink.assertPureBlackAndWhite
@@ -13,6 +14,11 @@ import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkTextView
 import io.github.andreygladkov.inkmusic.TestMusic
 import io.github.andreygladkov.inkmusic.TestPlayer
+import io.github.andreygladkov.inkmusic.library.Catalog
+import io.github.andreygladkov.inkmusic.library.Libraries
+import io.github.andreygladkov.inkmusic.library.MusicFolder
+import io.github.andreygladkov.inkmusic.library.TagIndex
+import io.github.andreygladkov.inkmusic.library.Tags
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -29,7 +35,7 @@ import kotlin.test.assertTrue
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = A9_QUALIFIERS)
-class FolderActivityTest {
+class ShelfActivityTest {
     @get:Rule val temp = TemporaryFolder()
     private val context = ApplicationProvider.getApplicationContext<Application>()
     private val player = TestPlayer()
@@ -42,7 +48,7 @@ class FolderActivityTest {
         val music = TestMusic(temp.root)
         listOf("Rock/Live/x.mp3", "Rock/01 a.mp3", "Rock/02 b.mp3").forEach { music.write(it) }
         music.choose(context)
-        val activity = open(FolderActivity.folderIntent(context, "Rock"))
+        val activity = open(ShelfActivity.folderIntent(context, "Rock"))
         idleUntil { rows(activity).isNotEmpty() }
         assertEquals("Rock", header(activity))
         assertEquals(listOf("Live ›", "01 a", "02 b"), rows(activity))
@@ -58,7 +64,7 @@ class FolderActivityTest {
         listOf("Rock/a.mp3", "Jazz/b.mp3").forEach { music.write(it) }
         music.write("Lists/Best.m3u8", "#EXTM3U\n../Jazz/b.mp3\n../Rock/a.mp3\n../Gone/c.mp3\n")
         music.choose(context)
-        val activity = open(FolderActivity.playlistIntent(context, "Lists/Best.m3u8"))
+        val activity = open(ShelfActivity.playlistIntent(context, "Lists/Best.m3u8"))
         idleUntil { rows(activity).isNotEmpty() }
         assertEquals("Best", header(activity))
         assertEquals(listOf("b", "a"), rows(activity))
@@ -73,7 +79,7 @@ class FolderActivityTest {
         music.write("a.mp3")
         music.write("Empty.m3u", "/sdcard/Elsewhere/z.mp3\n")
         music.choose(context)
-        val activity = open(FolderActivity.playlistIntent(context, "Empty.m3u"))
+        val activity = open(ShelfActivity.playlistIntent(context, "Empty.m3u"))
         idleUntil { "Ни одного трека из этого плейлиста нет в папке с музыкой" in texts(activity) }
         assertTrue(contentRoot(activity).find<InkButton>().none { it.isShown && it.text.toString() == "Играть" })
     }
@@ -82,11 +88,56 @@ class FolderActivityTest {
         val music = TestMusic(temp.root)
         music.write("a.mp3")
         music.choose(context)
-        val activity = open(FolderActivity.folderIntent(context, "Gone"))
+        val activity = open(ShelfActivity.folderIntent(context, "Gone"))
         idleUntil { activity.isFinishing }
     }
 
-    private fun open(intent: android.content.Intent) = Robolectric.buildActivity(FolderActivity::class.java, intent).setup().get()
+    @Test fun anArtistListsTheirAlbumsAndPlaysThemAll() {
+        tagged()
+        val activity = open(ShelfActivity.artistIntent(context, "Кино"))
+        idleUntil { rows(activity).isNotEmpty() }
+        assertEquals("Кино", header(activity))
+        assertEquals(listOf("Группа крови", "Звезда по имени Солнце"), rows(activity))
+        assertPureBlackAndWhite(render(contentRoot(activity)))
+
+        button(activity, "Играть").performClick()
+        assertEquals(listOf("Kino/1988/01.mp3", "Kino/1988/02.mp3", "Kino/1989/01.mp3"), player.items.map { it.mediaId })
+        assertEquals("Группа крови", player.items.first().mediaMetadata.title)
+    }
+
+    @Test fun anAlbumListsItsTracksInOrderAndATapPlaysFromThere() {
+        tagged()
+        val catalog = Catalog.of(Libraries.cached(MusicFolder(context).tree!!)!!, TagIndex.tags)
+        val activity = open(ShelfActivity.albumIntent(context, catalog.albums.first().key))
+        idleUntil { rows(activity).isNotEmpty() }
+        assertEquals("Группа крови", header(activity))
+        assertEquals(listOf("Группа крови", "Закрой за мной дверь"), rows(activity))
+
+        row(activity, "Закрой за мной дверь").performClick()
+        assertEquals(1, player.index)
+        assertEquals(listOf("Kino/1988/01.mp3", "Kino/1988/02.mp3"), player.items.map { it.mediaId })
+    }
+
+    @Test fun anArtistNoLongerInTheTagsClosesTheScreen() {
+        tagged()
+        val activity = open(ShelfActivity.artistIntent(context, "Аквариум"))
+        idleUntil { activity.isFinishing }
+    }
+
+    private fun tagged(): TestMusic {
+        val music = TestMusic(temp.root)
+        listOf("Kino/1988/02.mp3", "Kino/1988/01.mp3", "Kino/1989/01.mp3").forEach { music.write(it) }
+        music.tag(context, "Kino/1988/01.mp3", Tags(title = "Группа крови", artist = "Кино", album = "Группа крови", trackNumber = 1))
+        music.tag(context, "Kino/1988/02.mp3", Tags(title = "Закрой за мной дверь", artist = "Кино", album = "Группа крови", trackNumber = 2))
+        music.tag(context, "Kino/1989/01.mp3", Tags(title = "Звезда по имени Солнце", artist = "Кино", album = "Звезда по имени Солнце"))
+        music.choose(context)
+        var found = false
+        Libraries.refresh(MusicFolder(context).tree!!) { found = it != null }
+        idleUntil { found && !TagIndex.isUpdating }
+        return music
+    }
+
+    private fun open(intent: Intent) = Robolectric.buildActivity(ShelfActivity::class.java, intent).setup().get()
 
     private fun header(activity: Activity) = contentRoot(activity).find<InkTextView>().first { it.tag == "ink_header_title" }.text.toString()
 

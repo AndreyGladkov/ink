@@ -10,9 +10,11 @@ import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+import android.widget.ImageView
 import android.widget.LinearLayout
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import io.github.andreygladkov.ink.eink.InkStyle
 import io.github.andreygladkov.ink.ui.InkButton
@@ -24,18 +26,16 @@ import io.github.andreygladkov.inkmusic.R
 import kotlin.math.roundToInt
 
 /**
- * The position is redrawn only every [POSITION_REFRESH_MS] and on a tap, never as a moving bar: each redraw of an
- * e-ink panel flashes and leaves traces.
+ * The position ticks each second only while this screen shows and the music plays: every tick costs the e-ink panel
+ * a partial redraw and wakes the phone.
  */
 class PlayerActivity : Activity() {
     private val link = PlayerLink(this, ::show)
     private val handler = Handler(Looper.getMainLooper())
-    private val refreshPosition = object : Runnable {
-        override fun run() {
-            link.player?.let(::showPosition)
-            handler.postDelayed(this, POSITION_REFRESH_MS)
-        }
-    }
+    private val tick = Runnable { link.player?.let(::showPosition) }
+    private lateinit var coverLoader: CoverLoader
+    private lateinit var cover: ImageView
+    private lateinit var progress: ProgressLine
     private lateinit var title: InkTextView
     private lateinit var detail: InkTextView
     private lateinit var position: InkTextView
@@ -49,6 +49,16 @@ class PlayerActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val padding = dp(PADDING_DP)
+        cover = ImageView(this).apply {
+            scaleType = ImageView.ScaleType.CENTER
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            visibility = View.GONE
+        }
+        coverLoader = CoverLoader(this, dp(COVER_DP)) { bitmap ->
+            cover.setImageBitmap(bitmap)
+            cover.visibility = if (bitmap == null) View.GONE else View.VISIBLE
+        }
+        progress = ProgressLine(this).apply { setPadding(padding, 0, padding, 0) }
         title = InkTextView(this).apply {
             textScale = InkStyle.TITLE_SCALE
             isBold = true
@@ -58,7 +68,7 @@ class PlayerActivity : Activity() {
         detail = InkTextView(this).apply { gravity = Gravity.CENTER }
         position = InkTextView(this).apply {
             gravity = Gravity.CENTER
-            setPadding(0, padding, 0, padding)
+            setPadding(0, padding / 2, 0, padding)
             setOnClickListener { link.player?.let(::showPosition) }
         }
         problem = InkTextView(this).apply {
@@ -97,7 +107,10 @@ class PlayerActivity : Activity() {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
                 setPadding(padding, padding, padding, padding)
-                listOf(title, detail, position, problem, nothing).forEach { addView(it, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT)) }
+                addView(cover, LinearLayout.LayoutParams(MATCH_PARENT, dp(COVER_DP)).apply { bottomMargin = padding })
+                listOf(title, detail).forEach { addView(it, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT)) }
+                addView(progress, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = padding })
+                listOf(position, problem, nothing).forEach { addView(it, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT)) }
             }, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
             addView(controls, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
         })
@@ -106,11 +119,10 @@ class PlayerActivity : Activity() {
     override fun onStart() {
         super.onStart()
         link.start()
-        handler.postDelayed(refreshPosition, POSITION_REFRESH_MS)
     }
 
     override fun onStop() {
-        handler.removeCallbacks(refreshPosition)
+        handler.removeCallbacks(tick)
         link.stop()
         super.onStop()
     }
@@ -118,12 +130,15 @@ class PlayerActivity : Activity() {
     private fun show(player: Player) {
         val hasQueue = player.mediaItemCount > 0
         nothing.visibility = if (hasQueue) View.GONE else View.VISIBLE
-        listOf(title, detail, position, controls).forEach { it.visibility = if (hasQueue) View.VISIBLE else View.GONE }
+        listOf(title, detail, progress, position, controls).forEach { it.visibility = if (hasQueue) View.VISIBLE else View.GONE }
         if (!hasQueue) {
             problem.visibility = View.GONE
+            handler.removeCallbacks(tick)
+            coverLoader.load(MediaMetadata.EMPTY)
             return
         }
         val metadata = player.mediaMetadata
+        coverLoader.load(metadata)
         title.text = Queue.title(player.currentMediaItem, metadata)
         val about = listOfNotNull(metadata.artist ?: metadata.albumArtist, metadata.albumTitle).joinToString(" · ")
         detail.text = about
@@ -139,8 +154,14 @@ class PlayerActivity : Activity() {
         repeat.isSelected = player.repeatMode != Player.REPEAT_MODE_OFF
     }
 
+    /** The next tick comes when the shown second changes, so the time never stands still for nearly two seconds. */
     private fun showPosition(player: Player) {
-        position.text = Durations.position(player.currentPosition, player.duration)
+        val at = player.currentPosition
+        val duration = player.duration
+        position.text = Durations.position(at, duration)
+        progress.fraction = if (duration > 0) at.toFloat() / duration else 0f
+        handler.removeCallbacks(tick)
+        if (Queue.isOn(player) && player.playbackState == Player.STATE_READY) handler.postDelayed(tick, SECOND_MS - at % SECOND_MS)
     }
 
     private fun control(@DrawableRes icon: Int, @StringRes description: Int, onClick: () -> Unit) = InkButton(this).apply {
@@ -153,7 +174,8 @@ class PlayerActivity : Activity() {
     private fun dp(value: Float) = (value * resources.displayMetrics.density).roundToInt()
 
     companion object {
-        private const val POSITION_REFRESH_MS = 15_000L
+        private const val SECOND_MS = 1000L
+        private const val COVER_DP = 160f
         private const val PADDING_DP = 16f
         private const val CONTROL_ICON_DP = 36f
         private const val TITLE_LINES = 4

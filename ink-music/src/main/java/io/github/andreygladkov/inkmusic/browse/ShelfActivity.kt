@@ -1,0 +1,111 @@
+package io.github.andreygladkov.inkmusic.browse
+
+import android.app.Activity
+import android.content.Context
+import android.content.Intent
+import android.os.Bundle
+import android.view.View
+import android.view.ViewGroup.LayoutParams.MATCH_PARENT
+import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+import android.widget.LinearLayout
+import io.github.andreygladkov.ink.files.DocumentTree
+import io.github.andreygladkov.ink.ui.InkHeader
+import io.github.andreygladkov.ink.ui.InkWindow
+import io.github.andreygladkov.inkmusic.R
+import io.github.andreygladkov.inkmusic.library.Catalog
+import io.github.andreygladkov.inkmusic.library.Libraries
+import io.github.andreygladkov.inkmusic.library.Library
+import io.github.andreygladkov.inkmusic.library.MusicFolder
+import io.github.andreygladkov.inkmusic.library.TagIndex
+import io.github.andreygladkov.inkmusic.play.PlayerLink
+
+/** A subfolder of the music folder, a playlist in it, an artist's albums or an album's tracks. */
+class ShelfActivity : Activity() {
+    private val kind by lazy { intent.getStringExtra(EXTRA_KIND).orEmpty() }
+    private val name by lazy { intent.getStringExtra(EXTRA_NAME).orEmpty() }
+    private val link = PlayerLink(this) { bar.show(it) }
+    private val onTags: () -> Unit = { if (TagIndex.progress == null || kind == KIND_ARTIST || kind == KIND_ALBUM) library?.let(::show) }
+    private lateinit var header: View
+    private lateinit var shelf: ShelfView
+    private lateinit var bar: NowPlayingBar
+    private var tree: DocumentTree? = null
+    private var library: Library? = null
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        shelf = ShelfView(this, link, if (kind == KIND_PLAYLIST) R.string.playlist_empty else R.string.folder_empty)
+        bar = NowPlayingBar(this, link)
+        header = InkHeader.of(this, title(), ::finish)
+        InkWindow.setContent(this, LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(header)
+            addView(shelf.view, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
+            addView(bar.view, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+        })
+    }
+
+    override fun onStart() {
+        super.onStart()
+        link.start()
+        TagIndex.observe(onTags)
+        val tree = MusicFolder(this).tree ?: return finish()
+        this.tree = tree
+        Libraries.cached(tree)?.let(::show)
+        Libraries.refresh(tree) { found -> if (!isDestroyed) if (found == null) finish() else show(found) }
+    }
+
+    override fun onStop() {
+        TagIndex.forget(onTags)
+        link.stop()
+        super.onStop()
+    }
+
+    /** An artist or an album not found while tags are still being read may only be not read yet. */
+    private fun show(library: Library) {
+        this.library = library
+        val tree = tree ?: return
+        val context = Shelf.Context(this, link, tree, Catalog.of(library, TagIndex.tags))
+        val content = when (kind) {
+            KIND_FOLDER -> name.takeIf(library::hasFolder)?.let { Shelf.folder(context, it) }
+            KIND_PLAYLIST -> library.playlist(name)?.let { readText(tree, it.documentId) }?.let { Shelf.playlist(context, name, it) }
+            KIND_ARTIST -> context.catalog.artist(name)?.let { Shelf.artist(context, it) }
+            KIND_ALBUM -> context.catalog.album(name)?.let { Shelf.album(context, it) }
+            else -> null
+        }
+        if (content == null) {
+            if (TagIndex.isComplete || kind == KIND_FOLDER || kind == KIND_PLAYLIST) finish()
+            return
+        }
+        InkHeader.setTitle(header, content.title)
+        shelf.show(content, context)
+    }
+
+    private fun title(): String = when (kind) {
+        KIND_PLAYLIST -> Library.nameOf(name).substringBeforeLast('.')
+        KIND_FOLDER, KIND_ARTIST -> Library.nameOf(name)
+        else -> ""
+    }
+
+    private fun readText(tree: DocumentTree, documentId: String): String? =
+        runCatching { contentResolver.openInputStream(tree.documentUri(documentId))?.use { it.readBytes().toString(Charsets.UTF_8) } }.getOrNull()
+
+    companion object {
+        private const val EXTRA_KIND = "kind"
+        private const val EXTRA_NAME = "name"
+        private const val KIND_FOLDER = "folder"
+        private const val KIND_PLAYLIST = "playlist"
+        private const val KIND_ARTIST = "artist"
+        private const val KIND_ALBUM = "album"
+
+        fun folderIntent(context: Context, folder: String) = intent(context, KIND_FOLDER, folder)
+
+        fun playlistIntent(context: Context, playlist: String) = intent(context, KIND_PLAYLIST, playlist)
+
+        fun artistIntent(context: Context, artist: String) = intent(context, KIND_ARTIST, artist)
+
+        fun albumIntent(context: Context, albumKey: String) = intent(context, KIND_ALBUM, albumKey)
+
+        private fun intent(context: Context, kind: String, name: String): Intent =
+            Intent(context, ShelfActivity::class.java).putExtra(EXTRA_KIND, kind).putExtra(EXTRA_NAME, name)
+    }
+}
