@@ -24,8 +24,13 @@
             </intent-filter>
         </activity>
         <activity
-            android:name=".browse.FolderActivity"
+            android:name=".browse.ShelfActivity"
             android:screenOrientation="portrait"
+            android:exported="false" />
+        <activity
+            android:name=".search.SearchActivity"
+            android:screenOrientation="portrait"
+            android:windowSoftInputMode="stateVisible|adjustResize"
             android:exported="false" />
         <activity
             android:name=".play.PlayerActivity"

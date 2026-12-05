@@ -2,7 +2,7 @@ package io.github.andreygladkov.inkmusic.library
 
 import io.github.andreygladkov.ink.files.NaturalOrder
 
-data class Track(val path: String, val documentId: String) {
+data class Track(val path: String, val documentId: String, val modified: Long = 0, val size: Long = 0) {
     val name: String get() = fileName(path)
     val folder: String get() = Library.parentOf(path)
 }
@@ -15,7 +15,13 @@ data class Playlist(val path: String, val documentId: String) {
 private fun fileName(path: String) = path.substringAfterLast('/').substringBeforeLast('.')
 
 /** Folders that hold no music, even deep down, such as one with only covers, are left out of the listing. */
-data class Library(val name: String, val folders: List<String>, val tracks: List<Track>, val playlists: List<Playlist> = emptyList()) {
+data class Library(
+    val name: String,
+    val folders: List<String>,
+    val tracks: List<Track>,
+    val playlists: List<Playlist> = emptyList(),
+    val covers: Map<String, String> = emptyMap(),
+) {
     private val order = NaturalOrder()
     private val shownFolders: Set<String> by lazy {
         (tracks.map { it.folder } + playlists.map { it.folder }).flatMap(::withParents).toSet()
@@ -37,6 +43,9 @@ data class Library(val name: String, val folders: List<String>, val tracks: List
     fun playlist(path: String): Playlist? = playlists.find { it.path == path }
 
     fun track(path: String): Track? = tracksByPath[path.lowercase()]
+
+    /** A disc folder such as `CD2` usually keeps its album's cover one level up. */
+    fun cover(folder: String): String? = covers[folder] ?: covers[parentOf(folder)].takeIf { folder.isNotEmpty() }
 
     companion object {
         fun nameOf(folder: String) = folder.substringAfterLast('/')

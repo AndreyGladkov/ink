@@ -19,7 +19,7 @@ class PlaybackMemoryTest {
     @Test fun aSavedQueueComesBackWhereItStoodWithoutPlaying() {
         val memory = PlaybackMemory(context)
         assertNull(memory.restore())
-        val before = TestPlayer().apply { load("One", "Two", "Three", at = 1) }
+        val before = TestPlayer().apply { load("One", "Two", "Three", at = 1, artist = "Шишкин", artwork = "content://test/cover") }
         before.positionMs = 61_000
         before.shuffleModeEnabled = true
         before.repeatMode = Player.REPEAT_MODE_ONE
@@ -30,6 +30,8 @@ class PlaybackMemoryTest {
         assertEquals(before.items.map { it.mediaId }, after.items.map { it.mediaId })
         assertEquals(before.items.map { it.localConfiguration?.uri }, after.items.map { it.requestMetadata.mediaUri })
         assertEquals("Two", Queue.title(after.currentMediaItem, null))
+        assertEquals("Шишкин", after.currentMediaItem?.mediaMetadata?.artist)
+        assertEquals("content://test/cover", after.currentMediaItem?.mediaMetadata?.artworkUri.toString())
         assertEquals(61_000, after.currentPosition)
         assertTrue(after.shuffleModeEnabled)
         assertEquals(Player.REPEAT_MODE_ONE, after.repeatMode)

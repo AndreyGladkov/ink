@@ -22,7 +22,7 @@ class SettingsActivity : InkPagedActivity() {
         val activity = this@SettingsActivity
         addFolder()
         section(getString(InkR.string.settings_display))
-        listOf(InkSettings::textSize, InkSettings::weight, InkSettings::lists, InkSettings::cornerRadius, InkSettings::colors)
+        listOf(InkSettings::textSize, InkSettings::weight, InkSettings::lists, InkSettings::cornerRadius, InkSettings::colors, InkSettings::tabLabels)
             .forEach { item { it(activity) } }
         InkSettings.addHaptics(activity, this, listOf(HapticChannel.BUTTONS to getString(InkR.string.settings_haptic_buttons)))
         InkSettings.addA9(activity, this)

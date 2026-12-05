@@ -1,7 +1,12 @@
 package io.github.andreygladkov.inkmusic.play
 
 import android.app.Activity
+import android.graphics.Bitmap
+import android.graphics.Color
+import android.graphics.drawable.BitmapDrawable
 import android.os.Looper
+import android.widget.ImageView
+import androidx.core.graphics.createBitmap
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
@@ -14,6 +19,8 @@ import io.github.andreygladkov.ink.render
 import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkTextView
 import io.github.andreygladkov.inkmusic.TestPlayer
+import java.io.ByteArrayOutputStream
+import java.time.Duration
 import org.junit.After
 import org.junit.Before
 import org.junit.runner.RunWith
@@ -26,6 +33,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlin.math.abs
+import kotlin.math.roundToInt
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -112,6 +121,48 @@ class PlayerActivityTest {
         player.update()
         val activity = Robolectric.buildActivity(PlayerActivity::class.java).setup().get()
         idleUntil { "«Битый» не воспроизводится" in texts(activity) }
+    }
+
+    @Test fun whilePlayingTheTimeAndTheBarMoveEachSecondAndStopOnPause() {
+        player.load("a")
+        player.positionMs = 10_000
+        player.play()
+        val activity = Robolectric.buildActivity(PlayerActivity::class.java).setup().get()
+        idleUntil { "0:10 / 3:20" in texts(activity) }
+        val bar = contentRoot(activity).find<ProgressLine>().single()
+        assertEquals(0.05f, bar.fraction, 0.001f)
+
+        player.positionMs = 11_000
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1))
+        assertTrue("0:11 / 3:20" in texts(activity))
+        assertEquals(0.055f, bar.fraction, 0.001f)
+        assertPureBlackAndWhite(render(contentRoot(activity)))
+
+        described(activity, "Пауза").performClick()
+        idleUntil { contentRoot(activity).find<InkButton>().any { it.contentDescription == "Играть" } }
+        player.positionMs = 15_000
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(3))
+        assertTrue("0:11 / 3:20" in texts(activity))
+    }
+
+    @Test fun anEmbeddedPictureIsShownInBlackAndWhite() {
+        val picture = createBitmap(300, 200).apply { eraseColor(Color.rgb(120, 160, 200)) }
+        val png = ByteArrayOutputStream().also { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
+        player.load("a")
+        player.tags[0] = MediaMetadata.Builder().setArtworkData(png, MediaMetadata.PICTURE_TYPE_FRONT_COVER).build()
+        player.update()
+        val activity = Robolectric.buildActivity(PlayerActivity::class.java).setup().get()
+        val cover = contentRoot(activity).find<ImageView>().single()
+        idleUntil { cover.isShown && cover.drawable != null }
+        val shown = (cover.drawable as BitmapDrawable).bitmap
+        val side = (160 * activity.resources.displayMetrics.density).roundToInt()
+        assertEquals(side, shown.width)
+        assertTrue(abs(side * 2 / 3 - shown.height) <= 1)
+        assertPureBlackAndWhite(shown)
+
+        player.tags.clear()
+        player.load("b")
+        idleUntil { !cover.isShown }
     }
 
     private fun texts(activity: Activity) = contentRoot(activity).find<InkTextView>().filter { it.isShown }.map { it.text.toString() }
