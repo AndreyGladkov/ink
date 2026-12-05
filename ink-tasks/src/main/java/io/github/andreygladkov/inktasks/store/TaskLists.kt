@@ -46,7 +46,8 @@ class TaskLists(private val context: Context, private val folder: Folder) {
         val changed = change(before) ?: return null
         attempt { folder.write(name, changed.file.toText()) } ?: return null
         if (Reminders.inFile(name, before) != Reminders.inFile(name, changed.file) || DueTask.inFile(name, before) != DueTask.inFile(name, changed.file)) {
-            Reminders.update(context)
+            val silent = Reminders.inFile(name, changed.file).filter { it.ref in changed.silent }.map { it.key }.toSet()
+            Reminders.update(context, silent)
         }
         return changed
     }

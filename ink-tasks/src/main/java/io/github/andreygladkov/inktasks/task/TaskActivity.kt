@@ -50,12 +50,16 @@ class TaskActivity : Activity() {
     private var task: Task? = null
     private var newDue: LocalDate? = null
     private var newTime: LocalTime? = null
+    private var newRepeat: String? = null
     private var isClosed = false
     private lateinit var labels: DueLabels
     private lateinit var titleField: InkEditText
     private lateinit var notesField: InkEditText
     private lateinit var dueLabel: InkTextView
     private lateinit var quickDue: List<Pair<LocalDate, InkButton>>
+    private lateinit var repeatLabel: InkTextView
+    private lateinit var repeatChoices: List<Pair<RepeatChoice, InkButton>>
+    private lateinit var removeRepeatButton: InkButton
     private lateinit var reminderSection: View
     private lateinit var reminderLabel: InkTextView
     private lateinit var timeButton: InkButton
@@ -153,6 +157,10 @@ class TaskActivity : Activity() {
         dueLabel = InkTextView(this@TaskActivity).apply { setPadding(0, dp(GAP_DP), 0, dp(GAP_DP)) }
         addView(dueLabel, wide())
         addView(dueButtons(), wide())
+        addSection(getString(R.string.repeat))
+        repeatLabel = InkTextView(this@TaskActivity).apply { setPadding(0, dp(GAP_DP), 0, dp(GAP_DP)) }
+        addView(repeatLabel, wide())
+        addView(repeatButtons(), wide())
         reminderSection = reminderSection()
         addView(reminderSection, wide())
         subtaskSection = LinearLayout(this@TaskActivity).apply {
@@ -195,6 +203,28 @@ class TaskActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             addView(quick, wide())
             addView(other, wide().apply { topMargin = gap })
+        }
+    }
+
+    private fun repeatButtons(): View {
+        repeatChoices = RepeatChoice.entries.map { choice ->
+            choice to InkButton(this).apply {
+                setText(choice.button)
+                setOnClickListener { setRepeat(choice.rule) }
+            }
+        }
+        removeRepeatButton = InkButton(this).apply {
+            setText(R.string.remove_repeat)
+            setOnClickListener { setRepeat(null) }
+        }
+        val gap = dp(BUTTON_GAP_DP)
+        val buttons = repeatChoices.map { it.second } + removeRepeatButton
+        return LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            buttons.chunked(REPEAT_BUTTONS_PER_ROW).forEachIndexed { index, row ->
+                addView(InkButtonRow(this@TaskActivity, gap, InkStyle.SECONDARY_SCALE).apply { row.forEach(::addButton) },
+                    wide().apply { if (index > 0) topMargin = gap })
+            }
         }
     }
 
@@ -251,6 +281,7 @@ class TaskActivity : Activity() {
         val due = task?.due ?: newDue.takeIf { task == null }
         dueLabel.text = due?.let(labels::withDate) ?: getString(R.string.no_due)
         quickDue.forEach { (date, button) -> button.isSelected = date == due }
+        showRepeat(task?.repeat ?: newRepeat.takeIf { task == null })
         showReminder(due, task?.reminder ?: newReminder().takeIf { task == null })
         val file = lists.read(list)
         val isTop = task == null && parent == null || file.tasks.any { it.ref == ref }
@@ -261,6 +292,13 @@ class TaskActivity : Activity() {
         doneButton.icon = if (task?.isDone == true) R.drawable.ic_check_box_outline else R.drawable.ic_check_box
         moveButton.visibility = if (task != null && canMove(task, file)) View.VISIBLE else View.GONE
         deleteButton.visibility = doneButton.visibility
+    }
+
+    private fun showRepeat(rule: String?) {
+        val choice = RepeatChoice.of(rule)
+        repeatLabel.text = choice?.let { getString(it.label) } ?: rule ?: getString(R.string.no_repeat)
+        repeatChoices.forEach { (each, button) -> button.isSelected = each == choice }
+        removeRepeatButton.visibility = if (rule != null) View.VISIBLE else View.GONE
     }
 
     private fun showReminder(due: LocalDate?, reminder: LocalDateTime?) {
@@ -311,7 +349,7 @@ class TaskActivity : Activity() {
             if (title.isEmpty()) return
             val parent = parent
             val reminder = newReminder()
-            apply { file -> if (parent != null) file.addSubtask(parent, title, newDue, notes, reminder) else file.add(title, newDue, notes, reminder) }
+            apply { file -> if (parent != null) file.addSubtask(parent, title, newDue, notes, reminder, newRepeat) else file.add(title, newDue, notes, reminder, newRepeat) }
             return
         }
         val shown = task ?: return
@@ -326,14 +364,35 @@ class TaskActivity : Activity() {
         task = changed.ref?.let(changed.file::find)
     }
 
+    /** A repeat counts from the due date, else the scheduled or start date, so a task left without any loses its repeat. */
     private fun setDue(date: LocalDate?) {
         saveFields()
         val current = ref
         if (current == null) {
             newDue = date
-            if (date == null) newTime = null
+            if (date == null) {
+                newTime = null
+                newRepeat = null
+            }
         } else {
             apply { it.setDue(current, date) }
+            val now = ref
+            if (date == null && now != null && task?.repeat != null && task?.repeatsFrom == null) apply { it.setRepeat(now, null) }
+        }
+        show()
+    }
+
+    /** A repeat counts from the due date, else the scheduled or start date, so a task without any gets due on its reminder's day, else today. */
+    private fun setRepeat(rule: String?) {
+        saveFields()
+        val current = ref
+        if (current == null) {
+            newRepeat = rule
+            if (rule != null && newDue == null) newDue = labels.today
+        } else {
+            if (rule != null && task?.repeatsFrom == null) apply { it.setDue(current, task?.reminder?.toLocalDate() ?: labels.today) }
+            val now = ref ?: return show()
+            apply { it.setRepeat(now, rule) }
         }
         show()
     }
@@ -419,6 +478,7 @@ class TaskActivity : Activity() {
         private const val GAP_DP = 8f
         private const val BUTTON_GAP_DP = 4f
         private const val SECTION_GAP_DP = 24f
+        private const val REPEAT_BUTTONS_PER_ROW = 3
         private const val NOTES_MIN_LINES = 3
 
         fun create(context: Context, list: String): Intent = Intent(context, TaskActivity::class.java).putExtra(EXTRA_LIST, list)

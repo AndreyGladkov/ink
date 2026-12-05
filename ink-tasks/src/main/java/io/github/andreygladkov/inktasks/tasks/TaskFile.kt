@@ -11,7 +11,11 @@ import java.time.LocalDateTime
  * subtasks, whatever their depth, and the rest are notes of the nearest task above them that they are indented under.
  */
 class TaskFile private constructor(private val bom: String, private val newline: String, private val lines: List<Line>) {
-    class Change(val file: TaskFile, val ref: TaskRef?)
+    /**
+     * [silent] are the tasks whose reminder must not ring for a time already past: the copy a repeat makes moves the
+     * reminder with the dates, which leaves it in the past when the task was done late.
+     */
+    class Change(val file: TaskFile, val ref: TaskRef?, val silent: Set<TaskRef> = emptySet())
 
     private data class Line(val text: String, val end: String)
 
@@ -29,18 +33,57 @@ class TaskFile private constructor(private val bom: String, private val newline:
 
     fun toText(): String = bom + lines.joinToString("") { it.text + it.end }
 
-    fun add(title: String, due: LocalDate?, notes: String = "", reminder: LocalDateTime? = null): Change {
+    fun add(title: String, due: LocalDate?, notes: String = "", reminder: LocalDateTime? = null, repeat: String? = null): Change {
         val at = nodes.firstOrNull()?.index ?: lines.size
-        return insert(at, listOf(TaskLine.create("", title, due, reminder).toString()) + noteLines("", notes)).changed(at)
+        return insert(at, listOf(TaskLine.create("", title, due, reminder, repeat).toString()) + noteLines("", notes)).changed(at)
     }
 
-    fun addSubtask(parent: TaskRef, title: String, due: LocalDate?, notes: String = "", reminder: LocalDateTime? = null): Change? {
+    fun addSubtask(parent: TaskRef, title: String, due: LocalDate?, notes: String = "", reminder: LocalDateTime? = null, repeat: String? = null): Change? {
         val node = nodes.firstOrNull { it.index == indexOf(parent) } ?: return null
         val indent = node.children.firstOrNull()?.line?.indent ?: unit
-        return insert(node.end, listOf(TaskLine.create(indent, title, due, reminder).toString()) + noteLines(indent, notes)).changed(node.end)
+        return insert(node.end, listOf(TaskLine.create(indent, title, due, reminder, repeat).toString()) + noteLines(indent, notes)).changed(node.end)
     }
 
-    fun setDone(ref: TaskRef, done: Boolean, today: LocalDate): Change? = replace(ref) { it.withDone(done, today) }
+    /**
+     * Completing a repeating task puts its next occurrence on the line above, where the Tasks plugin puts it by default.
+     * Unlike the plugin, the copy takes the task's notes and subtasks too, the subtasks open again. Reopening the task
+     * takes that copy back while it is as it was made, since the Done page is where a mistaken tick is undone.
+     */
+    fun setDone(ref: TaskRef, done: Boolean, today: LocalDate): Change? {
+        val node = node(ref) ?: return null
+        val marked = replace(ref) { it.withDone(done, today) } ?: return null
+        if (done == node.line.isDone) return marked
+        if (!done) return takeBackNext(node, marked, today)
+        val days = node.line.daysToNext(today) ?: return marked
+        val next = nextBlock(node, node.line, days, today)
+        val file = marked.file.insert(node.index, next)
+        val copy = (node.index until node.index + next.size).filter { TaskLine.parse(file.lines[it].text) != null }.map(file::refAt).toSet()
+        return Change(file, file.refAt(node.index + next.size), copy)
+    }
+
+    private fun takeBackNext(node: Node, reopened: Change, today: LocalDate): Change {
+        val line = node.line.withDone(false, today)
+        val doneOn = node.line.doneOn ?: return reopened
+        val days = line.daysToNext(doneOn) ?: return reopened
+        val next = nextBlock(node, line, days, doneOn)
+        val from = node.index - next.size
+        if (from < 0 || next.indices.any { lines[from + it].text != next[it] }) return reopened
+        return reopened.file.remove(from, node.index).changed(from)
+    }
+
+    /**
+     * Obsidian block ids must be unique in a note, so the copy goes without them. A repeating subtask done earlier left
+     * its open copy beside it, so only that one goes on.
+     */
+    private fun nextBlock(node: Node, line: TaskLine, days: Long, today: LocalDate): List<String> {
+        val past = node.children.filter { it.line.isDone && it.line.repeats }.flatMap { it.index until it.end }.toSet()
+        return (node.index until node.end).filter { it !in past }.map { index ->
+            val task = if (index == node.index) line else TaskLine.parse(lines[index].text)
+            (task?.nextOccurrence(days, today)?.toString() ?: lines[index].text).replace(TaskLine.BLOCK_ID, "")
+        }
+    }
+
+    fun setRepeat(ref: TaskRef, rule: String?): Change? = replace(ref) { it.withRepeat(rule) }
 
     fun setTitle(ref: TaskRef, title: String): Change? = replace(ref) { it.withTitle(title) }
 
@@ -105,6 +148,9 @@ class TaskFile private constructor(private val bom: String, private val newline:
         due = node.line.due,
         doneOn = node.line.doneOn,
         reminder = node.line.reminder,
+        repeat = node.line.repeat,
+        repeats = node.line.repeats,
+        repeatsFrom = node.line.repeatsFrom,
         notes = node.notes.joinToString("\n") { dropIndent(lines[it].text, columns(node.line.indent) + columns(unit)) }.trimEnd(),
         subtasks = node.children.map(::task),
     )

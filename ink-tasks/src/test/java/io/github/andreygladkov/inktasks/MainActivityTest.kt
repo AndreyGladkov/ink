@@ -89,6 +89,22 @@ class MainActivityTest {
         assertTrue(buttons(activity).any { it.text.toString() == "Выполнено (2)" })
     }
 
+    @Test fun aCheckedRepeatingTaskComesBackWithItsNextDate() {
+        Fixtures.write(context, "Дом", "- [ ] Вынести мусор 🔁 every week 📅 2026-11-24\n")
+        val activity = open().get()
+        assertEquals(listOf("Вынести мусор\nСегодня 🔁"), titles(activity))
+        box(activity, "Отметить «Вынести мусор»").performClick()
+        afterMark()
+        assertEquals("- [ ] Вынести мусор 🔁 every week 📅 2026-12-01\n- [x] Вынести мусор 🔁 every week 📅 2026-11-24 ✅ 2026-11-24\n", Fixtures.read(context, "Дом"))
+        assertEquals(listOf("Вынести мусор\n1 дек. 🔁"), titles(activity))
+        assertTrue(buttons(activity).any { it.text.toString() == "Выполнено (1)" })
+    }
+
+    @Test fun aRuleTheAppCannotFollowHasNoRepeatMark() {
+        Fixtures.write(context, "Дом", "- [ ] Аренда 🔁 every month on the last Friday 📅 2026-11-27\n")
+        assertEquals(listOf("Аренда\n27 нояб."), titles(open().get()))
+    }
+
     @Test fun aSubtaskIsCompletedInPlace() {
         Fixtures.write(context, "Дом", home)
         val activity = open().get()

@@ -88,6 +88,158 @@ class TaskFileTest {
         assertEquals(sample.replace("\t- [ ] Заодно хлеб", "\t- [x] Заодно хлеб ✅ 2026-11-24"), changed.file.toText())
     }
 
+    @Test fun theRepeatRuleIsNotPartOfTheTitle() {
+        val task = TaskFile.parse("- [ ] Вынести мусор 🔁 every week on Sunday 📅 2026-12-06 ⏫\n").tasks.single()
+        assertEquals("Вынести мусор ⏫", task.title)
+        assertEquals("every week on Sunday", task.repeat)
+        assertNull(TaskFile.parse("- [ ] Просто задача\n").tasks.single().repeat)
+    }
+
+    @Test fun completingARepeatingTaskPutsTheNextOneAboveWithItsNotesAndOpenSubtasks() {
+        val text = """
+            - [ ] Уборка ⏰ 2026-12-06 10:00 🔁 every week 📅 2026-12-06
+            	пылесос
+            	- [x] Ванная 📅 2026-12-06 ✅ 2026-12-05
+            	- [ ] Кухня
+            - [ ] Другое
+        """.trimIndent() + "\n"
+        val parsed = TaskFile.parse(text)
+        val changed = parsed.setDone(parsed.tasks[0].ref, true, LocalDate.of(2026, 12, 5))!!
+        val expected = """
+            - [ ] Уборка ⏰ 2026-12-13 10:00 🔁 every week 📅 2026-12-13
+            	пылесос
+            	- [ ] Ванная 📅 2026-12-13
+            	- [ ] Кухня
+            - [x] Уборка ⏰ 2026-12-06 10:00 🔁 every week 📅 2026-12-06 ✅ 2026-12-05
+            	пылесос
+            	- [x] Ванная 📅 2026-12-06 ✅ 2026-12-05
+            	- [ ] Кухня
+            - [ ] Другое
+        """.trimIndent() + "\n"
+        assertEquals(expected, changed.file.toText())
+        assertTrue(changed.file.find(changed.ref!!)!!.isDone)
+    }
+
+    @Test fun theNextDateFollowsTheDueDateOrTheDayItWasDone() {
+        fun next(line: String) = TaskFile.parse("$line\n").let { it.setDone(it.tasks[0].ref, true, LocalDate.of(2026, 12, 5))!!.file.tasks[0] }
+        assertEquals(LocalDate.of(2026, 12, 2), next("- [ ] a 🔁 every week 📅 2026-11-25").due)
+        assertEquals(LocalDate.of(2026, 12, 15), next("- [ ] a 🔁 every 10 days when done 📅 2026-11-25").due)
+    }
+
+    @Test fun theOtherPluginDatesMoveWithTheDueDateAndItsLinksAreDropped() {
+        val parsed = TaskFile.parse("- [ ] a 🔁 every 2 weeks ➕ 2026-10-01 🛫 2026-10-26 ⏳ 2026-10-28 📅 2026-10-30 🆔 abc ⛔ xyz\n")
+        val text = parsed.setDone(parsed.tasks[0].ref, true, today)!!.file.toText()
+        assertEquals("- [ ] a 🔁 every 2 weeks ➕ 2026-11-24 🛫 2026-11-09 ⏳ 2026-11-11 📅 2026-11-13", text.lines()[0])
+    }
+
+    @Test fun theScheduledDateLeadsWhenThereIsNoDueDate() {
+        val parsed = TaskFile.parse("- [ ] a 🔁 every week ⏳ 2026-11-20\n")
+        assertEquals("- [ ] a 🔁 every week ⏳ 2026-11-27", parsed.setDone(parsed.tasks[0].ref, true, today)!!.file.toText().lines()[0])
+    }
+
+    @Test fun aRepeatingTaskWithoutDatesComesBackAsItWas() {
+        val parsed = TaskFile.parse("- [ ] a 🔁 every day\n")
+        assertEquals("- [ ] a 🔁 every day\n- [x] a 🔁 every day ✅ 2026-11-24\n", parsed.setDone(parsed.tasks[0].ref, true, today)!!.file.toText())
+    }
+
+    @Test fun aRuleItCannotFollowOnlyMarksTheTaskDone() {
+        val text = "- [ ] a 🔁 every month on the last Friday 📅 2026-11-27\n"
+        val parsed = TaskFile.parse(text)
+        assertEquals(text.replace("- [ ]", "- [x]").trimEnd() + " ✅ 2026-11-24\n", parsed.setDone(parsed.tasks[0].ref, true, today)!!.file.toText())
+    }
+
+    @Test fun reopeningARepeatedTaskLeavesANextOneThatWasChanged() {
+        val parsed = TaskFile.parse("- [ ] a 🔁 every day 📅 2026-11-24\n")
+        val done = parsed.setDone(parsed.tasks[0].ref, true, today)!!
+        val changed = done.file.setTitle(done.file.tasks[0].ref, "a!")!!
+        val reopened = changed.file.setDone(changed.file.tasks[1].ref, false, today)!!
+        assertEquals("- [ ] a! 🔁 every day 📅 2026-11-25\n- [ ] a 🔁 every day 📅 2026-11-24\n", reopened.file.toText())
+    }
+
+    @Test fun aRepeatGoesBeforeThePluginDatesAndAfterTheReminder() {
+        val parsed = TaskFile.parse("- [ ] a ⏰ 2026-11-25 09:00 ⏫ 📅 2026-11-25 ✅ 2026-11-24\n")
+        val set = parsed.setRepeat(parsed.tasks[0].ref, "every week")!!
+        assertEquals("- [ ] a ⏰ 2026-11-25 09:00 ⏫ 🔁 every week 📅 2026-11-25 ✅ 2026-11-24\n", set.file.toText())
+        val changed = set.file.setRepeat(set.ref!!, "every day")!!
+        assertEquals("- [ ] a ⏰ 2026-11-25 09:00 ⏫ 🔁 every day 📅 2026-11-25 ✅ 2026-11-24\n", changed.file.toText())
+        assertEquals("- [ ] a ⏰ 2026-11-25 09:00 ⏫ 📅 2026-11-25 ✅ 2026-11-24\n", changed.file.setRepeat(changed.ref!!, null)!!.file.toText())
+        assertEquals("- [ ] b 🔁 every year\n", TaskFile.parse("- [ ] b\n").let { it.setRepeat(it.tasks[0].ref, "every year")!!.file.toText() })
+    }
+
+    @Test fun aNewTitleKeepsTheRepeat() {
+        val parsed = TaskFile.parse("- [ ] a 🔁 every day 📅 2026-11-25\n")
+        assertEquals("- [ ] b 🔁 every day 📅 2026-11-25\n", parsed.setTitle(parsed.tasks[0].ref, "b")!!.file.toText())
+    }
+
+    @Test fun aNewTaskCanRepeat() {
+        assertEquals("- [ ] a 🔁 every day 📅 2026-11-25\n", TaskFile.parse("").add("a", LocalDate.of(2026, 11, 25), repeat = "every day").file.toText())
+    }
+
+    @Test fun aTagAfterTheRuleStaysInTheTitleAndTheTaskStillRepeats() {
+        val parsed = TaskFile.parse("- [ ] Water plants 🔁 every day #home\n")
+        assertEquals("Water plants #home", parsed.tasks[0].title)
+        assertEquals("every day", parsed.tasks[0].repeat)
+        assertEquals("- [ ] Water plants 🔁 every day #home", parsed.setDone(parsed.tasks[0].ref, true, today)!!.file.toText().lines()[0])
+    }
+
+    @Test fun aRepeatingTaskWithOnlyAReminderMovesTheReminder() {
+        val parsed = TaskFile.parse("- [ ] Stretch ⏰ 2026-11-24 09:00 🔁 every day\n")
+        assertEquals("- [ ] Stretch ⏰ 2026-11-25 09:00 🔁 every day", parsed.setDone(parsed.tasks[0].ref, true, today)!!.file.toText().lines()[0])
+    }
+
+    @Test fun aRuleWithNoNextDateOnlyMarksTheTaskDone() {
+        val parsed = TaskFile.parse("- [ ] Rent 🔁 every 12 months on the 31st 📅 2026-04-30\n")
+        val text = parsed.setDone(parsed.tasks[0].ref, true, today)!!.file.toText()
+        assertEquals("- [x] Rent 🔁 every 12 months on the 31st 📅 2026-04-30 ✅ 2026-11-24\n", text)
+    }
+
+    @Test fun theNextOccurrenceLeavesTheDoneRunsOfARepeatingSubtaskBehind() {
+        val parsed = TaskFile.parse("- [ ] Week 🔁 every week 📅 2026-11-24\n\t- [ ] Pills 🔁 every day 📅 2026-11-24\n\t- [x] Pills 🔁 every day 📅 2026-11-23 ✅ 2026-11-23\n\t\ttaken late\n\t- [x] Shop ✅ 2026-11-22\n")
+        val lines = parsed.setDone(parsed.tasks[0].ref, true, today)!!.file.toText().lines()
+        assertEquals(listOf("- [ ] Week 🔁 every week 📅 2026-12-01", "\t- [ ] Pills 🔁 every day 📅 2026-12-01", "\t- [ ] Shop", "- [x] Week 🔁 every week 📅 2026-11-24 ✅ 2026-11-24"), lines.take(4))
+    }
+
+    @Test fun aCopyNamesItsTasksSoTheirPastRemindersStayQuiet() {
+        val parsed = TaskFile.parse("- [ ] Pills ⏰ 2026-11-20 09:00 🔁 every day 📅 2026-11-20\n\t- [ ] Water ⏰ 2026-11-20 09:05\n")
+        val change = parsed.setDone(parsed.tasks[0].ref, true, today)!!
+        val copy = change.file.tasks[0]
+        assertEquals(setOf(copy.ref, copy.subtasks[0].ref), change.silent)
+        assertEquals(emptySet(), parsed.setTitle(parsed.tasks[0].ref, "Vitamins")!!.silent)
+    }
+
+    @Test fun newFieldsGoBeforeABlockIdAndTheTitleLeavesItOut() {
+        val parsed = TaskFile.parse("- [ ] Pay rent ^rent\n")
+        assertEquals("Pay rent", parsed.tasks[0].title)
+        val due = parsed.setDue(parsed.tasks[0].ref, today)!!
+        val repeat = due.file.setRepeat(due.ref!!, "every month")!!
+        val reminder = repeat.file.setReminder(repeat.ref!!, today.atTime(10, 0))!!
+        assertEquals("- [ ] Pay rent ⏰ 2026-11-24 10:00 🔁 every month 📅 2026-11-24 ^rent\n", reminder.file.toText())
+        val titled = reminder.file.setTitle(reminder.ref!!, "Pay the rent")!!
+        assertEquals("- [ ] Pay the rent ⏰ 2026-11-24 10:00 🔁 every month 📅 2026-11-24 ^rent\n", titled.file.toText())
+    }
+
+    @Test fun theNextOccurrenceDropsBlockIds() {
+        val parsed = TaskFile.parse("- [ ] Review 🔁 every week 📅 2026-11-24 ^weekly\n\tnote ^n1\n\t- [ ] sub ^s1\n")
+        val lines = parsed.setDone(parsed.tasks[0].ref, true, today)!!.file.toText().lines()
+        assertEquals(listOf("- [ ] Review 🔁 every week 📅 2026-12-01", "\tnote", "\t- [ ] sub", "- [x] Review 🔁 every week 📅 2026-11-24 ✅ 2026-11-24 ^weekly"), lines.take(4))
+    }
+
+    @Test fun reopeningARepeatedTaskTakesBackItsUntouchedNextOne() {
+        val text = "- [ ] a 🔁 every day 📅 2026-11-24\n\tnote\n\t- [x] sub ✅ 2026-11-24\n- [ ] b\n"
+        val parsed = TaskFile.parse(text)
+        val done = parsed.setDone(parsed.tasks[0].ref, true, today)!!
+        val later = LocalDate.of(2026, 11, 26)
+        val reopened = done.file.setDone(done.ref!!, false, later)!!
+        assertEquals(text, reopened.file.toText())
+        assertEquals("a", reopened.file.find(reopened.ref!!)!!.title)
+    }
+
+    @Test fun aRuleItCanFollowIsTold() {
+        assertTrue(TaskFile.parse("- [ ] a 🔁 every week\n").tasks[0].repeats)
+        assertTrue(!TaskFile.parse("- [ ] a 🔁 every month on the last Friday\n").tasks[0].repeats)
+        assertTrue(!TaskFile.parse("- [ ] a\n").tasks[0].repeats)
+    }
+
     @Test fun aNewTaskGoesBeforeTheFirstTask() {
         val changed = file.add("Вынести мусор", LocalDate.of(2026, 11, 26))
         assertEquals(sample.replace("- [ ] Купить молоко", "- [ ] Вынести мусор 📅 2026-11-26\n- [ ] Купить молоко"), changed.file.toText())

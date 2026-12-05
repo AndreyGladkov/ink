@@ -11,6 +11,7 @@ import android.view.Gravity
 import android.view.View
 import android.widget.LinearLayout
 import io.github.andreygladkov.ink.eink.InkStyle
+import io.github.andreygladkov.ink.ui.IconSpan
 import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.inktasks.R
 import io.github.andreygladkov.inktasks.tasks.Task
@@ -59,13 +60,14 @@ class TaskRows(
         val text = SpannableStringBuilder(task.title)
         val note = task.notes.lineSequence().firstOrNull { it.isNotBlank() }?.trim()
         val due = task.due?.takeIf { !task.isDone }
+        val repeats = task.repeats && !task.isDone
         val small = listOfNotNull(note, detail)
-        if (small.isEmpty() && due == null) return text
+        if (small.isEmpty() && due == null && !repeats) return text
         text.append('\n')
         val start = text.length
         text.append(small.joinToString("\n"))
+        if (small.isNotEmpty() && (due != null || repeats)) text.append('\n')
         if (due != null) {
-            if (small.isNotEmpty()) text.append('\n')
             val overdue = labels.isOverdue(due)
             val from = text.length
             val day = task.reminder?.takeIf { it.toLocalDate() == due }?.let { "${labels.day(due)}, ${labels.time(it.toLocalTime())}" } ?: labels.day(due)
@@ -74,6 +76,12 @@ class TaskRows(
                 text.setSpan(BackgroundColorSpan(style.foreground), from, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                 text.setSpan(ForegroundColorSpan(style.background), from, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             }
+            if (repeats) text.append(' ')
+        }
+        if (repeats) {
+            val from = text.length
+            text.append(REPEAT_MARK)
+            text.setSpan(IconSpan(context, R.drawable.ic_repeat), from, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         }
         text.setSpan(RelativeSizeSpan(InkStyle.SECONDARY_SCALE), start, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         return text
@@ -86,5 +94,6 @@ class TaskRows(
         const val SUBTASK_BOX_DP = 24f
         const val SUBTASK_INDENT_DP = 40f
         const val MAX_LINES = 5
+        const val REPEAT_MARK = "🔁"
     }
 }
