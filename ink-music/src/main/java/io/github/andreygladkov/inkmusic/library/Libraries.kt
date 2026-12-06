@@ -24,7 +24,10 @@ object Libraries {
         walker.execute {
             val library = if (tree.isGranted) runCatching { LibraryScan.scan(tree) }.getOrNull() else null
             main.post {
-                if (library != null) last = tree.uri to library
+                if (library != null) {
+                    last = tree.uri to library
+                    TagIndex.update(tree, library)
+                }
                 waiting.remove(tree.uri).orEmpty().forEach { it(library) }
             }
         }

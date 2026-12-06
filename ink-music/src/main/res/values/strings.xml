@@ -33,4 +33,12 @@
     <string name="about_license">Ink Music is free software under the GNU General Public License v3.</string>
     <string name="about_media3" translatable="false">AndroidX Media3 — Apache License 2.0</string>
     <string name="about_privacy">Ink Music does not use the internet. It plays music only from the folder you choose.</string>
+    <string name="tab_folders">Folders</string>
+    <string name="tab_artists">Artists</string>
+    <string name="tab_albums">Albums</string>
+    <string name="search">Search</string>
+    <string name="search_nothing">Nothing found</string>
+    <string name="reading_tags">Reading tags… %1$d / %2$d</string>
+    <string name="no_artists">No track names its artist</string>
+    <string name="various_artists">Various artists</string>
 </resources>

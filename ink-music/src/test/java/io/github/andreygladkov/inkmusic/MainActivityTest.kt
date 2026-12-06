@@ -12,8 +12,11 @@ import io.github.andreygladkov.ink.idleUntil
 import io.github.andreygladkov.ink.render
 import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkTextView
-import io.github.andreygladkov.inkmusic.browse.FolderActivity
+import io.github.andreygladkov.inkmusic.browse.ShelfActivity
+import io.github.andreygladkov.inkmusic.library.TagIndex
+import io.github.andreygladkov.inkmusic.library.Tags
 import io.github.andreygladkov.inkmusic.play.PlayerActivity
+import io.github.andreygladkov.inkmusic.search.SearchActivity
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -67,9 +70,9 @@ class MainActivityTest {
         assertPureBlackAndWhite(render(contentRoot(activity)))
 
         row(activity, "Rock ›").performClick()
-        assertEquals(FolderActivity::class.java.name, shadowOf(activity).nextStartedActivity.component?.className)
+        assertEquals(ShelfActivity::class.java.name, shadowOf(activity).nextStartedActivity.component?.className)
         row(activity, "› Mix").performClick()
-        assertEquals(FolderActivity::class.java.name, shadowOf(activity).nextStartedActivity.component?.className)
+        assertEquals(ShelfActivity::class.java.name, shadowOf(activity).nextStartedActivity.component?.className)
     }
 
     @Test fun playQueuesTheWholeFolderInItsOrderAndShuffleShufflesIt() {
@@ -128,6 +131,44 @@ class MainActivityTest {
         idleUntil { "Папка с музыкой недоступна. Выберите её снова." in visibleTexts(activity) }
         assertTrue(button(activity, "Выбрать папку…").isShown)
     }
+
+    @Test fun artistsAndAlbumsComeFromTheTagsAndTheLastTabIsRemembered() {
+        val music = TestMusic(temp.root)
+        listOf("Kino/01.mp3", "Kino/02.mp3", "Mix/a.mp3", "Mix/b.mp3").forEach { music.write(it) }
+        music.tag(context, "Kino/01.mp3", Tags(title = "Группа крови", artist = "Кино", album = "Группа крови"))
+        music.tag(context, "Kino/02.mp3", Tags(title = "Закрой за мной дверь", artist = "Кино", album = "Группа крови"))
+        music.tag(context, "Mix/a.mp3", Tags(artist = "Sting", album = "Сборник"))
+        music.tag(context, "Mix/b.mp3", Tags(artist = "Adele", album = "Сборник"))
+        music.choose(context)
+        val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        idleUntil { rows(activity).isNotEmpty() && !TagIndex.isUpdating }
+
+        tab(activity, "Исполнители").performClick()
+        idleUntil { header(activity) == "Исполнители" }
+        assertEquals(listOf("Кино ›"), rows(activity))
+        assertPureBlackAndWhite(render(contentRoot(activity)))
+        row(activity, "Кино ›").performClick()
+        assertEquals(ShelfActivity::class.java.name, shadowOf(activity).nextStartedActivity.component?.className)
+
+        tab(activity, "Альбомы").performClick()
+        idleUntil { header(activity) == "Альбомы" }
+        assertEquals(listOf("Группа крови\nКино", "Сборник\nРазные исполнители"), rows(activity))
+
+        val again = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        idleUntil { header(again) == "Альбомы" }
+    }
+
+    @Test fun theSearchButtonOpensSearch() {
+        val music = TestMusic(temp.root)
+        music.write("Song.mp3")
+        music.choose(context)
+        val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        idleUntil { rows(activity).isNotEmpty() }
+        contentRoot(activity).find<InkButton>().first { it.contentDescription == "Поиск" }.performClick()
+        assertEquals(SearchActivity::class.java.name, shadowOf(activity).nextStartedActivity.component?.className)
+    }
+
+    private fun tab(activity: Activity, label: String) = contentRoot(activity).find<InkButton>().first { it.text.toString() == label && it.icon != 0 }
 
     private fun header(activity: Activity) = contentRoot(activity).find<InkTextView>().first { it.tag == "ink_header_title" }.text.toString()
 

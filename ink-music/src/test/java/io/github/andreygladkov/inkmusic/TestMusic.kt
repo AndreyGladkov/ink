@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.pm.ProviderInfo
 import android.database.Cursor
 import android.database.MatrixCursor
+import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.CancellationSignal
 import android.os.ParcelFileDescriptor
@@ -14,7 +15,10 @@ import android.provider.DocumentsContract.Document
 import android.provider.DocumentsProvider
 import io.github.andreygladkov.ink.files.DocumentTree
 import io.github.andreygladkov.inkmusic.library.MusicFolder
+import io.github.andreygladkov.inkmusic.library.Tags
 import org.robolectric.Robolectric
+import org.robolectric.shadows.ShadowMediaMetadataRetriever
+import org.robolectric.shadows.util.DataSource
 import java.io.File
 import java.io.FileNotFoundException
 
@@ -72,7 +76,8 @@ class TestDocumentsProvider : DocumentsProvider() {
 /** A music folder on disk, served as a tree from the system folder picker. */
 class TestMusic(dir: File, name: String = "Music") {
     val root = File(dir, name).apply { mkdirs() }
-    val tree: Uri = DocumentsContract.buildTreeDocumentUri(TestDocumentsProvider.AUTHORITY, "${dir.name}/$name")
+    private val documentRoot = "${dir.name}/$name"
+    val tree: Uri = DocumentsContract.buildTreeDocumentUri(TestDocumentsProvider.AUTHORITY, documentRoot)
 
     init {
         TestDocumentsProvider.base = dir.parentFile!!
@@ -89,4 +94,18 @@ class TestMusic(dir: File, name: String = "Music") {
     fun treeOf(context: Context) = DocumentTree(context.contentResolver, tree)
 
     fun pickResult(): Intent = Intent().setData(tree)
+
+    /** What the media framework reads from [path]'s tags; untagged files read as having none. */
+    fun tag(context: Context, path: String, tags: Tags) {
+        val source = DataSource.toDataSource(context, treeOf(context).documentUri("$documentRoot/$path"))
+        listOf(
+            MediaMetadataRetriever.METADATA_KEY_TITLE to tags.title,
+            MediaMetadataRetriever.METADATA_KEY_ARTIST to tags.artist,
+            MediaMetadataRetriever.METADATA_KEY_ALBUMARTIST to tags.albumArtist,
+            MediaMetadataRetriever.METADATA_KEY_ALBUM to tags.album,
+            MediaMetadataRetriever.METADATA_KEY_CD_TRACK_NUMBER to tags.trackNumber?.toString(),
+            MediaMetadataRetriever.METADATA_KEY_DISC_NUMBER to tags.discNumber?.toString(),
+            MediaMetadataRetriever.METADATA_KEY_DURATION to tags.durationMs?.toString(),
+        ).forEach { (key, value) -> value?.let { ShadowMediaMetadataRetriever.addMetadata(source, key, it) } }
+    }
 }

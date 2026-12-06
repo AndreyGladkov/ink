@@ -7,7 +7,6 @@ import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.LinearLayout
 import androidx.annotation.StringRes
 import androidx.media3.common.MediaItem
-import io.github.andreygladkov.ink.files.DocumentTree
 import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkButtonRow
 import io.github.andreygladkov.inkmusic.R
@@ -32,9 +31,9 @@ class ShelfView(private val activity: Activity, private val link: PlayerLink, @S
         addView(entries.view, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
     }
 
-    fun show(shelf: Shelf, tree: DocumentTree) {
+    fun show(shelf: Shelf, context: Shelf.Context) {
         actions.visibility = if (shelf.tracks.isEmpty()) View.GONE else View.VISIBLE
-        queue = { Queue.items(tree, shelf.tracks) }
+        queue = { Queue.items(context.tree, context.catalog, shelf.tracks) }
         entries.show(shelf.entries)
     }
 

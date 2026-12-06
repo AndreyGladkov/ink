@@ -25,7 +25,7 @@ class PlaybackMemory(private val context: Context) {
         for (index in 0 until player.mediaItemCount) {
             val item = player.getMediaItemAt(index)
             val uri = item.localConfiguration?.uri ?: item.requestMetadata.mediaUri ?: continue
-            queue.put(JSONObject().put(KEY_ID, item.mediaId).put(KEY_URI, uri.toString()).put(KEY_TITLE, item.mediaMetadata.displayTitle?.toString().orEmpty()))
+            queue.put(JSONObject().put(KEY_ID, item.mediaId).put(KEY_URI, uri.toString()).put(KEY_ABOUT, about(item.mediaMetadata)))
         }
         context.inkPrefs().edit {
             putString(PREF_QUEUE, queue.toString())
@@ -46,12 +46,33 @@ class PlaybackMemory(private val context: Context) {
                 .setMediaId(saved.getString(KEY_ID))
                 .setUri(uri)
                 .setRequestMetadata(MediaItem.RequestMetadata.Builder().setMediaUri(uri).build())
-                .setMediaMetadata(MediaMetadata.Builder().setDisplayTitle(saved.optString(KEY_TITLE)).build())
+                .setMediaMetadata(metadata(saved.optJSONObject(KEY_ABOUT)))
                 .build()
         }
         if (items.isEmpty()) return null
         val index = prefs.getInt(PREF_INDEX, 0).coerceIn(items.indices)
         return Saved(items, index, prefs.getLong(PREF_POSITION, 0).coerceAtLeast(0), prefs.getBoolean(PREF_SHUFFLE, false), prefs.getInt(PREF_REPEAT, Player.REPEAT_MODE_OFF))
+    }
+
+    private fun about(metadata: MediaMetadata) = JSONObject().apply {
+        metadata.displayTitle?.let { put(KEY_DISPLAY_TITLE, it.toString()) }
+        metadata.title?.let { put(KEY_TITLE, it.toString()) }
+        metadata.artist?.let { put(KEY_ARTIST, it.toString()) }
+        metadata.albumArtist?.let { put(KEY_ALBUM_ARTIST, it.toString()) }
+        metadata.albumTitle?.let { put(KEY_ALBUM, it.toString()) }
+        metadata.artworkUri?.let { put(KEY_ARTWORK, it.toString()) }
+    }
+
+    private fun metadata(about: JSONObject?): MediaMetadata {
+        fun text(key: String) = about?.optString(key)?.takeIf { about.has(key) }
+        return MediaMetadata.Builder()
+            .setDisplayTitle(text(KEY_DISPLAY_TITLE))
+            .setTitle(text(KEY_TITLE))
+            .setArtist(text(KEY_ARTIST))
+            .setAlbumArtist(text(KEY_ALBUM_ARTIST))
+            .setAlbumTitle(text(KEY_ALBUM))
+            .setArtworkUri(text(KEY_ARTWORK)?.toUri())
+            .build()
     }
 
     private companion object {
@@ -62,6 +83,12 @@ class PlaybackMemory(private val context: Context) {
         const val PREF_REPEAT = "playback_repeat"
         const val KEY_ID = "id"
         const val KEY_URI = "uri"
+        const val KEY_ABOUT = "about"
+        const val KEY_DISPLAY_TITLE = "display_title"
         const val KEY_TITLE = "title"
+        const val KEY_ARTIST = "artist"
+        const val KEY_ALBUM_ARTIST = "album_artist"
+        const val KEY_ALBUM = "album"
+        const val KEY_ARTWORK = "artwork"
     }
 }

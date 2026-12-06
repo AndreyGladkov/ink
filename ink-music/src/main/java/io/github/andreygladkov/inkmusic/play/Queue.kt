@@ -5,6 +5,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import io.github.andreygladkov.ink.files.DocumentTree
+import io.github.andreygladkov.inkmusic.library.Catalog
 import io.github.andreygladkov.inkmusic.library.Track
 
 object Queue {
@@ -12,13 +13,23 @@ object Queue {
      * A controller hands items to the session without their uri, so it also travels as the request's media uri,
      * from which [PlaybackService] puts it back.
      */
-    fun items(tree: DocumentTree, tracks: List<Track>): List<MediaItem> = tracks.map { track ->
+    fun items(tree: DocumentTree, catalog: Catalog, tracks: List<Track>): List<MediaItem> = tracks.map { track ->
         val uri = tree.documentUri(track.documentId)
+        val tags = catalog.tags(track)
         MediaItem.Builder()
             .setMediaId(track.path)
             .setUri(uri)
             .setRequestMetadata(MediaItem.RequestMetadata.Builder().setMediaUri(uri).build())
-            .setMediaMetadata(MediaMetadata.Builder().setDisplayTitle(track.name).build())
+            .setMediaMetadata(
+                MediaMetadata.Builder()
+                    .setDisplayTitle(catalog.title(track))
+                    .setTitle(tags?.title)
+                    .setArtist(tags?.artist)
+                    .setAlbumArtist(tags?.albumArtist)
+                    .setAlbumTitle(tags?.album)
+                    .setArtworkUri(catalog.library.cover(track.folder)?.let(tree::documentUri))
+                    .build(),
+            )
             .build()
     }
 
@@ -42,8 +53,10 @@ object Queue {
     /** Playing, or about to once it has buffered: the moment to offer a pause. */
     fun isOn(player: Player) = player.playWhenReady && player.playbackState != Player.STATE_IDLE && player.playbackState != Player.STATE_ENDED
 
+    /** An item restored without a name, such as one saved by an older version, falls back to its file's name. */
     fun title(item: MediaItem?, metadata: MediaMetadata?): String =
-        (metadata?.title ?: item?.mediaMetadata?.title ?: item?.mediaMetadata?.displayTitle)?.toString().orEmpty()
+        (metadata?.title ?: item?.mediaMetadata?.title ?: item?.mediaMetadata?.displayTitle)?.toString()?.takeIf { it.isNotBlank() }
+            ?: item?.mediaId?.substringAfterLast('/')?.substringBeforeLast('.').orEmpty()
 
     /** The queue in the order it plays, shuffled or not. */
     fun inPlayOrder(player: Player): List<Int> {
