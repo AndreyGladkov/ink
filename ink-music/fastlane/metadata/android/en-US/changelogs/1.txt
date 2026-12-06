@@ -1,0 +1,1 @@
+First release: music from your folders by folder, artist and album with search and covers, and audiobooks that remember their place and speed, with a sleep timer.

@@ -117,12 +117,24 @@ class PlayerActivityTest {
         assertPureBlackAndWhite(render(contentRoot(activity)))
     }
 
+    @Test fun aQueueBroughtBackAfterARestartIsPreparedButNotPlayed() {
+        player.load("Утро")
+        player.prepared = false
+        player.update()
+        val activity = Robolectric.buildActivity(PlayerActivity::class.java).setup().get()
+        idleUntil { "Утро" in texts(activity) }
+        assertTrue(player.prepared)
+        assertFalse(player.playing)
+    }
+
     @Test fun aTrackThatCannotBePlayedIsNamed() {
         player.load("Битый")
+        player.prepared = false
         player.error = PlaybackException("bad", null, PlaybackException.ERROR_CODE_DECODING_FAILED)
         player.update()
         val activity = Robolectric.buildActivity(PlayerActivity::class.java).setup().get()
         idleUntil { "«Битый» не воспроизводится" in texts(activity) }
+        assertFalse(player.prepared)
     }
 
     @Test fun whilePlayingTheTimeAndTheBarMoveEachSecondAndStopOnPause() {

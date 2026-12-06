@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="launcher_label">Musik</string>
+
+    <string name="folder_needed">Wähle den Ordner mit deiner Musik, um sie abzuspielen.</string>
+    <string name="folder_unavailable">Der Musikordner lässt sich nicht öffnen. Wähle ihn erneut.</string>
+    <string name="choose_folder">Ordner wählen…</string>
+    <string name="choose_other_folder">Anderen Ordner wählen…</string>
+    <string name="no_picker">Auf diesem Telefon gibt es keine Ordnerauswahl, daher kann kein Ordner gewählt werden.</string>
+    <string name="reading_library">Musik wird gelesen…</string>
+    <string name="folder_empty">Keine Musik hier</string>
+    <string name="playlist_empty">Keiner der Titel dieser Playlist liegt im Musikordner</string>
+
+    <string name="play">Abspielen</string>
+    <string name="shuffle">Zufällig</string>
+    <string name="pause">Pause</string>
+    <string name="previous">Zurück</string>
+    <string name="next">Weiter</string>
+    <string name="now_playing">Läuft gerade</string>
+    <string name="nothing_playing">Es läuft nichts</string>
+    <string name="repeat_off">Wiederholen: aus</string>
+    <string name="repeat_all">Wiederholen: alle</string>
+    <string name="repeat_one">Wiederholen: einen</string>
+    <string name="queue">Warteschlange</string>
+    <string name="cannot_play">„%1$s“ kann nicht abgespielt werden</string>
+
+    <string name="settings_folder">Musikordner</string>
+    <string name="folder_name">Ordner: %1$s</string>
+    <string name="folder_hint">Kopiere Musik in diesen Ordner oder synchronisiere ihn mit Syncthing. Unterordner werden mitgelesen.</string>
+
+    <string name="about_license">Ink Music ist freie Software unter der GNU General Public License v3.</string>
+    <string name="about_privacy">Ink Music nutzt das Internet nicht. Die App spielt Musik und Hörbücher nur aus den gewählten Ordnern.</string>
+    <string name="tab_folders">Ordner</string>
+    <string name="tab_artists">Interpreten</string>
+    <string name="tab_albums">Alben</string>
+    <string name="search">Suche</string>
+    <string name="search_nothing">Nichts gefunden</string>
+    <string name="reading_tags">Tags werden gelesen… %1$d / %2$d</string>
+    <string name="no_artists">Kein Titel nennt seinen Interpreten</string>
+    <string name="various_artists">Verschiedene Interpreten</string>
+    <string name="tab_books">Bücher</string>
+    <string name="books_needed">Wähle den Ordner mit deinen Hörbüchern, um sie zu hören. Jeder Unterordner ist ein Buch.</string>
+    <string name="books_unavailable">Der Hörbuchordner lässt sich nicht öffnen. Wähle ihn erneut.</string>
+    <string name="reading_books">Bücher werden gelesen…</string>
+    <string name="no_books">Keine Bücher hier</string>
+    <string name="book_new">nicht begonnen</string>
+    <string name="book_finished">gehört</string>
+    <string name="book_chapter">Kap. %1$d von %2$d</string>
+    <string name="book_percent">%1$d %%</string>
+    <string name="settings_books">Hörbuchordner</string>
+    <string name="books_hint">Lege jedes Buch in einen eigenen Unterordner, die Dateien in der Reihenfolge benannt, in der sie laufen. Eine einzelne Datei wie .m4b ist auch ein Buch.</string>
+    <string name="chapter_previous">Vorheriges Kapitel</string>
+    <string name="chapter_next">Nächstes Kapitel</string>
+    <string name="back_30_description">30 Sekunden zurück</string>
+    <string name="forward_30_description">30 Sekunden vor</string>
+    <string name="chapter_of">Kapitel %1$d von %2$d</string>
+    <string name="speed">Tempo %1$s×</string>
+    <string name="sleep_off">Schlaf: aus</string>
+    <string name="sleep_minutes">Schlaf: %1$d Min.</string>
+    <string name="sleep_chapter_end">Schlaf: Kapitelende</string>
+</resources>

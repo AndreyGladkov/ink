@@ -16,6 +16,7 @@ class InkEditText(context: Context) : EditText(context) {
     private val style = InkStyle.of(context)
     private val density = resources.displayMetrics.density
     private val fill = Paint().apply { isAntiAlias = false }
+    private val line = Rect()
 
     var isBordered = false
         set(value) {
@@ -33,7 +34,8 @@ class InkEditText(context: Context) : EditText(context) {
         typeface = StemFit.typeface(textSize, style.weight)
         setTextColor(style.foreground)
         setHintTextColor(style.foreground)
-        // A blinking cursor repaints the panel twice a second for as long as the field has focus.
+        // The system cursor blinks, repainting the panel twice a second while the field has focus, and cannot be
+        // told to stop; a steady caret is drawn in onDraw instead.
         isCursorVisible = false
         // Selection would be drawn as a foreground-colored block over foreground-colored text.
         isLongClickable = false
@@ -51,12 +53,28 @@ class InkEditText(context: Context) : EditText(context) {
         invalidate()
     }
 
+    override fun onSelectionChanged(selStart: Int, selEnd: Int) {
+        super.onSelectionChanged(selStart, selEnd)
+        invalidate()
+    }
+
     override fun onDraw(canvas: Canvas) {
         if (isBordered) drawBorder(canvas)
         super.onDraw(canvas)
+        drawCaret(canvas)
     }
 
-    // Without a cursor the only sign of the field being typed into is a heavier frame.
+    private fun drawCaret(canvas: Canvas) {
+        val layout = layout ?: return
+        val at = selectionEnd
+        if (!isFocused || at < 0 || selectionStart != at) return
+        val width = (CARET_DP * density).roundToInt().coerceAtLeast(1)
+        getLineBounds(layout.getLineForOffset(at), line)
+        val x = (compoundPaddingLeft + layout.getPrimaryHorizontal(at)).roundToInt().coerceAtMost(compoundPaddingLeft + layout.width - width)
+        fill.color = style.foreground
+        canvas.drawRect(x.toFloat(), line.top.toFloat(), (x + width).toFloat(), line.bottom.toFloat(), fill)
+    }
+
     private fun drawBorder(canvas: Canvas) {
         val border = ((if (isFocused) FOCUSED_BORDER_DP else BORDER_DP) * density).roundToInt().coerceAtLeast(1).toFloat()
         val radius = style.cornerRadiusDp * density
@@ -75,5 +93,6 @@ class InkEditText(context: Context) : EditText(context) {
         const val BORDER_DP = 1f
         const val FOCUSED_BORDER_DP = 3f
         const val FIELD_PADDING_DP = 12f
+        const val CARET_DP = 2f
     }
 }

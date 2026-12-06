@@ -6,6 +6,7 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.util.AttributeSet
 import android.view.Gravity
+import android.view.ViewGroup
 import androidx.annotation.DrawableRes
 import io.github.andreygladkov.ink.eink.InkStyle
 import io.github.andreygladkov.ink.eink.MonochromeIcons
@@ -119,6 +120,7 @@ open class InkButton @JvmOverloads constructor(
         super.drawableStateChanged()
         refreshTextColor()
         invalidate()
+        joinedNeighbour(1)?.invalidate()
     }
 
     override fun onDraw(canvas: Canvas) {
@@ -128,6 +130,7 @@ open class InkButton @JvmOverloads constructor(
         fill.color = style.foreground
         if (isInverted) {
             drawShape(canvas, 0f, 0f, w, h, radius)
+            if (joinedNeighbour(-1)?.isInverted == true) drawJoinLine(canvas, w, h)
         } else if (isBordered) {
             val b = borderPx.toFloat()
             drawShape(canvas, 0f, 0f, w, h, radius)
@@ -136,6 +139,21 @@ open class InkButton @JvmOverloads constructor(
         }
         if (icon != 0) drawIcon(canvas)
         super.onDraw(canvas)
+    }
+
+    /** Two inverted neighbours would otherwise merge into one filled strip. */
+    private fun drawJoinLine(canvas: Canvas, w: Float, h: Float) {
+        val b = borderPx.toFloat()
+        val left = if (layoutDirection == LAYOUT_DIRECTION_RTL) w - b else 0f
+        fill.color = style.background
+        canvas.drawRect(left, b, left + b, h - b, fill)
+        fill.color = style.foreground
+    }
+
+    private fun joinedNeighbour(step: Int): InkButton? {
+        if (!(if (step < 0) isJoinedStart else isJoinedEnd)) return null
+        val row = parent as? ViewGroup ?: return null
+        return row.getChildAt(row.indexOfChild(this) + step) as? InkButton
     }
 
     private fun drawShape(canvas: Canvas, left: Float, top: Float, right: Float, bottom: Float, radius: Float) {

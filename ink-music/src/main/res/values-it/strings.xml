@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="launcher_label">Musica</string>
+
+    <string name="folder_needed">Scegli la cartella con la tua musica per ascoltarla.</string>
+    <string name="folder_unavailable">Non si può aprire la cartella della musica. Sceglila di nuovo.</string>
+    <string name="choose_folder">Scegli cartella…</string>
+    <string name="choose_other_folder">Scegli un\'altra cartella…</string>
+    <string name="no_picker">Questo telefono non ha un selettore di cartelle, quindi non si può scegliere una cartella.</string>
+    <string name="reading_library">Lettura della musica…</string>
+    <string name="folder_empty">Nessuna musica qui</string>
+    <string name="playlist_empty">Nessun brano di questa playlist è nella cartella della musica</string>
+
+    <string name="play">Riproduci</string>
+    <string name="shuffle">Casuale</string>
+    <string name="pause">Pausa</string>
+    <string name="previous">Precedente</string>
+    <string name="next">Successivo</string>
+    <string name="now_playing">In riproduzione</string>
+    <string name="nothing_playing">Niente in riproduzione</string>
+    <string name="repeat_off">Ripeti: no</string>
+    <string name="repeat_all">Ripeti: tutti</string>
+    <string name="repeat_one">Ripeti: uno</string>
+    <string name="queue">Coda</string>
+    <string name="cannot_play">Impossibile riprodurre «%1$s»</string>
+
+    <string name="settings_folder">Cartella della musica</string>
+    <string name="folder_name">Cartella: %1$s</string>
+    <string name="folder_hint">Copia la musica in questa cartella o sincronizzala con Syncthing. Anche le sottocartelle vengono lette.</string>
+
+    <string name="about_license">Ink Music è software libero con licenza GNU General Public License v3.</string>
+    <string name="about_privacy">Ink Music non usa Internet. Riproduce musica e audiolibri solo dalle cartelle che scegli.</string>
+    <string name="tab_folders">Cartelle</string>
+    <string name="tab_artists">Artisti</string>
+    <string name="tab_albums">Album</string>
+    <string name="search">Cerca</string>
+    <string name="search_nothing">Nessun risultato</string>
+    <string name="reading_tags">Lettura dei tag… %1$d / %2$d</string>
+    <string name="no_artists">Nessun brano indica il suo artista</string>
+    <string name="various_artists">Artisti vari</string>
+    <string name="tab_books">Libri</string>
+    <string name="books_needed">Scegli la cartella con i tuoi audiolibri per ascoltarli. Ogni sottocartella è un libro.</string>
+    <string name="books_unavailable">Non si può aprire la cartella dei libri. Sceglila di nuovo.</string>
+    <string name="reading_books">Lettura dei libri…</string>
+    <string name="no_books">Nessun libro qui</string>
+    <string name="book_new">non iniziato</string>
+    <string name="book_finished">ascoltato</string>
+    <string name="book_chapter">cap. %1$d di %2$d</string>
+    <string name="book_percent">%1$d%%</string>
+    <string name="settings_books">Cartella dei libri</string>
+    <string name="books_hint">Metti ogni libro in una sua sottocartella, con i file nominati nell\'ordine di ascolto. Anche un singolo file come .m4b è un libro.</string>
+    <string name="chapter_previous">Capitolo precedente</string>
+    <string name="chapter_next">Capitolo successivo</string>
+    <string name="back_30_description">Indietro di 30 secondi</string>
+    <string name="forward_30_description">Avanti di 30 secondi</string>
+    <string name="chapter_of">Capitolo %1$d di %2$d</string>
+    <string name="speed">Velocità %1$s×</string>
+    <string name="sleep_off">Timer: no</string>
+    <string name="sleep_minutes">Timer: %1$d min</string>
+    <string name="sleep_chapter_end">Timer: fine capitolo</string>
+</resources>
