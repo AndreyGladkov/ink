@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ink_prefs_file" translatable="false">ink_music</string>
+    <string name="app_name" translatable="false">Ink Music</string>
+    <string name="launcher_label">Music</string>
+
+    <string name="folder_needed">Choose the folder with your music to play it.</string>
+    <string name="folder_unavailable">The music folder cannot be opened. Choose it again.</string>
+    <string name="choose_folder">Choose folder…</string>
+    <string name="choose_other_folder">Choose another folder…</string>
+    <string name="no_picker">This phone has no folder picker, so a folder cannot be chosen.</string>
+    <string name="reading_library">Reading the music…</string>
+    <string name="folder_empty">No music here</string>
+    <string name="playlist_empty">None of this playlist\'s tracks are in the music folder</string>
+
+    <string name="play">Play</string>
+    <string name="shuffle">Shuffle</string>
+    <string name="pause">Pause</string>
+    <string name="previous">Previous</string>
+    <string name="next">Next</string>
+    <string name="now_playing">Now playing</string>
+    <string name="nothing_playing">Nothing is playing</string>
+    <string name="repeat_off">Repeat: off</string>
+    <string name="repeat_all">Repeat: all</string>
+    <string name="repeat_one">Repeat: one</string>
+    <string name="queue">Queue</string>
+    <string name="cannot_play">“%1$s” cannot be played</string>
+
+    <string name="settings_folder">Music folder</string>
+    <string name="folder_name">Folder: %1$s</string>
+    <string name="folder_hint">Copy music into this folder or sync it with Syncthing. Subfolders are read too.</string>
+
+    <string name="about_license">Ink Music is free software under the GNU General Public License v3.</string>
+    <string name="about_media3" translatable="false">AndroidX Media3 — Apache License 2.0</string>
+    <string name="about_privacy">Ink Music does not use the internet. It plays music only from the folder you choose.</string>
+</resources>

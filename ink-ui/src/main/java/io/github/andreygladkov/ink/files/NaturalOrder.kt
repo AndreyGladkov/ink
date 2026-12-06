@@ -1,4 +1,4 @@
-package io.github.andreygladkov.inknotes.vault
+package io.github.andreygladkov.ink.files
 
 import java.text.Collator
 
