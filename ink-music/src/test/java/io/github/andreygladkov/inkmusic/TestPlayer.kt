@@ -24,7 +24,6 @@ class TestPlayer : SimpleBasePlayer(Looper.getMainLooper()) {
     var playing = false
         private set
     var prepared = false
-        private set
     var shuffle = false
         private set
     var repeat = Player.REPEAT_MODE_OFF

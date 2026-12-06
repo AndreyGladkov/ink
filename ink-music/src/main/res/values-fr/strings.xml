@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="launcher_label">Musique</string>
+
+    <string name="folder_needed">Choisissez le dossier de votre musique pour l\'écouter.</string>
+    <string name="folder_unavailable">Le dossier de musique ne peut pas être ouvert. Choisissez-le à nouveau.</string>
+    <string name="choose_folder">Choisir le dossier…</string>
+    <string name="choose_other_folder">Choisir un autre dossier…</string>
+    <string name="no_picker">Ce téléphone n\'a pas de sélecteur de dossiers, donc aucun dossier ne peut être choisi.</string>
+    <string name="reading_library">Lecture de la musique…</string>
+    <string name="folder_empty">Aucune musique ici</string>
+    <string name="playlist_empty">Aucun titre de cette playlist n\'est dans le dossier de musique</string>
+
+    <string name="play">Lire</string>
+    <string name="shuffle">Aléatoire</string>
+    <string name="pause">Pause</string>
+    <string name="previous">Précédent</string>
+    <string name="next">Suivant</string>
+    <string name="now_playing">En cours de lecture</string>
+    <string name="nothing_playing">Aucune lecture en cours</string>
+    <string name="repeat_off">Répéter : non</string>
+    <string name="repeat_all">Répéter : tout</string>
+    <string name="repeat_one">Répéter : un</string>
+    <string name="queue">File d\'attente</string>
+    <string name="cannot_play">« %1$s » ne peut pas être lu</string>
+
+    <string name="settings_folder">Dossier de musique</string>
+    <string name="folder_name">Dossier : %1$s</string>
+    <string name="folder_hint">Copiez la musique dans ce dossier ou synchronisez-le avec Syncthing. Les sous-dossiers sont lus aussi.</string>
+
+    <string name="about_license">Ink Music est un logiciel libre sous licence GNU General Public License v3.</string>
+    <string name="about_privacy">Ink Music n\'utilise pas Internet. Il lit la musique et les livres audio uniquement depuis les dossiers que vous choisissez.</string>
+    <string name="tab_folders">Dossiers</string>
+    <string name="tab_artists">Artistes</string>
+    <string name="tab_albums">Albums</string>
+    <string name="search">Rechercher</string>
+    <string name="search_nothing">Aucun résultat</string>
+    <string name="reading_tags">Lecture des tags… %1$d / %2$d</string>
+    <string name="no_artists">Aucun titre n\'indique son artiste</string>
+    <string name="various_artists">Artistes divers</string>
+    <string name="tab_books">Livres</string>
+    <string name="books_needed">Choisissez le dossier de vos livres audio pour les écouter. Chaque sous-dossier est un livre.</string>
+    <string name="books_unavailable">Le dossier des livres ne peut pas être ouvert. Choisissez-le à nouveau.</string>
+    <string name="reading_books">Lecture des livres…</string>
+    <string name="no_books">Aucun livre ici</string>
+    <string name="book_new">pas commencé</string>
+    <string name="book_finished">écouté</string>
+    <string name="book_chapter">ch. %1$d sur %2$d</string>
+    <string name="book_percent">%1$d %%</string>
+    <string name="settings_books">Dossier des livres</string>
+    <string name="books_hint">Mettez chaque livre dans son propre sous-dossier, ses fichiers nommés dans l\'ordre de lecture. Un fichier seul comme .m4b est aussi un livre.</string>
+    <string name="chapter_previous">Chapitre précédent</string>
+    <string name="chapter_next">Chapitre suivant</string>
+    <string name="back_30_description">Reculer de 30 secondes</string>
+    <string name="forward_30_description">Avancer de 30 secondes</string>
+    <string name="chapter_of">Chapitre %1$d sur %2$d</string>
+    <string name="speed">Vitesse %1$s×</string>
+    <string name="sleep_off">Veille : non</string>
+    <string name="sleep_minutes">Veille : %1$d min</string>
+    <string name="sleep_chapter_end">Veille : fin du chapitre</string>
+</resources>

@@ -1,0 +1,14 @@
+Ink Music is a music and audiobook player for Android phones with e-ink screens, built for the Hisense A9 as a companion to the other Ink apps. It plays the files in the folders you choose, so whatever Syncthing or a USB cable brings to the phone is there.
+
+Every pixel is pure black or white, with no antialiasing and no animations.
+
+<ul>
+<li>Folders, Artists and Albums from the files' tags, with search across tracks, albums and artists.</li>
+<li>A tap on a track plays its folder from it; Play and Shuffle on top; .m3u playlists play too.</li>
+<li>Playback goes on with the screen off, from the notification, the lock screen and headset buttons, and pauses when headphones are pulled out.</li>
+<li>The player shows the cover in black and white, the time and a thin bar that move only while it is on screen.</li>
+<li>Audiobooks: each subfolder is a book that opens where it was left, at its own speed, with 30-second jumps and a sleep timer that can stop at the end of a chapter.</li>
+<li>The queue and the place in it survive a reboot.</li>
+</ul>
+
+The app does not use the internet, asks for no permissions and never writes to your folders.

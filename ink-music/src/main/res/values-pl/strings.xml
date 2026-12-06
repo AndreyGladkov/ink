@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="launcher_label">Muzyka</string>
+
+    <string name="folder_needed">Wybierz folder z muzyką, aby jej słuchać.</string>
+    <string name="folder_unavailable">Nie można otworzyć folderu z muzyką. Wybierz go ponownie.</string>
+    <string name="choose_folder">Wybierz folder…</string>
+    <string name="choose_other_folder">Wybierz inny folder…</string>
+    <string name="no_picker">Ten telefon nie ma systemowego wyboru folderów, więc nie można wybrać folderu.</string>
+    <string name="reading_library">Wczytywanie muzyki…</string>
+    <string name="folder_empty">Brak muzyki</string>
+    <string name="playlist_empty">Żadnego utworu z tej playlisty nie ma w folderze z muzyką</string>
+
+    <string name="play">Odtwórz</string>
+    <string name="shuffle">Losowo</string>
+    <string name="pause">Pauza</string>
+    <string name="previous">Poprzedni</string>
+    <string name="next">Następny</string>
+    <string name="now_playing">Teraz gra</string>
+    <string name="nothing_playing">Nic nie gra</string>
+    <string name="repeat_off">Powtarzaj: nie</string>
+    <string name="repeat_all">Powtarzaj: wszystkie</string>
+    <string name="repeat_one">Powtarzaj: jeden</string>
+    <string name="queue">Kolejka</string>
+    <string name="cannot_play">Nie można odtworzyć „%1$s”</string>
+
+    <string name="settings_folder">Folder z muzyką</string>
+    <string name="folder_name">Folder: %1$s</string>
+    <string name="folder_hint">Skopiuj muzykę do tego folderu albo synchronizuj go przez Syncthing. Podfoldery też są wczytywane.</string>
+
+    <string name="about_license">Ink Music to wolne oprogramowanie na licencji GNU General Public License v3.</string>
+    <string name="about_privacy">Ink Music nie korzysta z internetu. Odtwarza muzykę i audiobooki tylko z wybranych folderów.</string>
+    <string name="tab_folders">Foldery</string>
+    <string name="tab_artists">Wykonawcy</string>
+    <string name="tab_albums">Albumy</string>
+    <string name="search">Szukaj</string>
+    <string name="search_nothing">Nic nie znaleziono</string>
+    <string name="reading_tags">Wczytywanie tagów… %1$d / %2$d</string>
+    <string name="no_artists">Żaden utwór nie podaje wykonawcy</string>
+    <string name="various_artists">Różni wykonawcy</string>
+    <string name="tab_books">Książki</string>
+    <string name="books_needed">Wybierz folder z audiobookami, aby ich słuchać. Każdy podfolder to jedna książka.</string>
+    <string name="books_unavailable">Nie można otworzyć folderu z książkami. Wybierz go ponownie.</string>
+    <string name="reading_books">Wczytywanie książek…</string>
+    <string name="no_books">Brak książek</string>
+    <string name="book_new">nierozpoczęta</string>
+    <string name="book_finished">wysłuchana</string>
+    <string name="book_chapter">rozdz. %1$d z %2$d</string>
+    <string name="book_percent">%1$d%%</string>
+    <string name="settings_books">Folder z książkami</string>
+    <string name="books_hint">Umieść każdą książkę w osobnym podfolderze, a pliki nazwij w kolejności odtwarzania. Pojedynczy plik, np. .m4b, też jest książką.</string>
+    <string name="chapter_previous">Poprzedni rozdział</string>
+    <string name="chapter_next">Następny rozdział</string>
+    <string name="back_30_description">30 sekund wstecz</string>
+    <string name="forward_30_description">30 sekund do przodu</string>
+    <string name="chapter_of">Rozdział %1$d z %2$d</string>
+    <string name="speed">Prędkość %1$s×</string>
+    <string name="sleep_off">Uśpienie: wył.</string>
+    <string name="sleep_minutes">Uśpienie: %1$d min</string>
+    <string name="sleep_chapter_end">Uśpienie: koniec rozdziału</string>
+</resources>

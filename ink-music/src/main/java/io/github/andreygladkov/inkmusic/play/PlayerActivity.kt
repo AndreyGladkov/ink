@@ -14,6 +14,7 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.core.view.isVisible
 import androidx.media3.common.C
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
@@ -167,6 +168,7 @@ class PlayerActivity : Activity() {
             coverLoader.load(MediaMetadata.EMPTY)
             return
         }
+        prepareRestoredQueue(player)
         val metadata = player.mediaMetadata
         coverLoader.load(metadata)
         title.text = Queue.title(player.currentMediaItem, metadata)
@@ -186,6 +188,14 @@ class PlayerActivity : Activity() {
         chapter.visibility = if (isBook && player.mediaItemCount > 1) View.VISIBLE else View.GONE
         if (isBook) showBook(player) else showMusic(player)
         showPosition(player)
+    }
+
+    /**
+     * A queue brought back after a restart knows neither its cover nor its length until it is prepared. The service
+     * leaves that to this screen, since a prepared player posts its notification even while paused.
+     */
+    private fun prepareRestoredQueue(player: Player) {
+        if (player.playbackState == Player.STATE_IDLE && player.playerError == null) player.prepare()
     }
 
     private fun showMusic(player: Player) {
@@ -217,7 +227,7 @@ class PlayerActivity : Activity() {
         if (sleep.text.toString() != label) sleep.text = label
         sleep.isSelected = choice != SleepTimer.Choice.Off
         handler.removeCallbacks(sleepTick)
-        if (choice is SleepTimer.Choice.Minutes && bookControls.visibility == View.VISIBLE) handler.postDelayed(sleepTick, SleepTimer.untilMinutesLeftChange(choice))
+        if (choice is SleepTimer.Choice.Minutes && bookControls.isVisible) handler.postDelayed(sleepTick, SleepTimer.untilMinutesLeftChange(choice))
     }
 
     /** The next tick comes when the shown second changes, so the time never stands still for nearly two seconds. */
@@ -226,7 +236,7 @@ class PlayerActivity : Activity() {
         val duration = player.duration
         position.text = Durations.position(at, duration)
         progress.fraction = if (duration > 0) at.toFloat() / duration else 0f
-        if (bookControls.visibility == View.VISIBLE) showSleep()
+        if (bookControls.isVisible) showSleep()
         handler.removeCallbacks(tick)
         if (Queue.isOn(player) && player.playbackState == Player.STATE_READY) handler.postDelayed(tick, SECOND_MS - at % SECOND_MS)
     }

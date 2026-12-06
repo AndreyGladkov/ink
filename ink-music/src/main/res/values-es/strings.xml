@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="launcher_label">Música</string>
+
+    <string name="folder_needed">Elige la carpeta con tu música para escucharla.</string>
+    <string name="folder_unavailable">No se puede abrir la carpeta de música. Elígela de nuevo.</string>
+    <string name="choose_folder">Elegir carpeta…</string>
+    <string name="choose_other_folder">Elegir otra carpeta…</string>
+    <string name="no_picker">Este teléfono no tiene selector de carpetas, así que no se puede elegir una carpeta.</string>
+    <string name="reading_library">Leyendo la música…</string>
+    <string name="folder_empty">No hay música aquí</string>
+    <string name="playlist_empty">Ninguna canción de esta lista está en la carpeta de música</string>
+
+    <string name="play">Reproducir</string>
+    <string name="shuffle">Aleatorio</string>
+    <string name="pause">Pausa</string>
+    <string name="previous">Anterior</string>
+    <string name="next">Siguiente</string>
+    <string name="now_playing">Reproduciendo</string>
+    <string name="nothing_playing">No se reproduce nada</string>
+    <string name="repeat_off">Repetir: no</string>
+    <string name="repeat_all">Repetir: todo</string>
+    <string name="repeat_one">Repetir: una</string>
+    <string name="queue">Cola</string>
+    <string name="cannot_play">No se puede reproducir «%1$s»</string>
+
+    <string name="settings_folder">Carpeta de música</string>
+    <string name="folder_name">Carpeta: %1$s</string>
+    <string name="folder_hint">Copia la música en esta carpeta o sincronízala con Syncthing. También se leen las subcarpetas.</string>
+
+    <string name="about_license">Ink Music es software libre bajo la GNU General Public License v3.</string>
+    <string name="about_privacy">Ink Music no usa internet. Solo reproduce música y audiolibros de las carpetas que elijas.</string>
+    <string name="tab_folders">Carpetas</string>
+    <string name="tab_artists">Artistas</string>
+    <string name="tab_albums">Álbumes</string>
+    <string name="search">Buscar</string>
+    <string name="search_nothing">No se encontró nada</string>
+    <string name="reading_tags">Leyendo etiquetas… %1$d / %2$d</string>
+    <string name="no_artists">Ninguna canción indica su artista</string>
+    <string name="various_artists">Varios artistas</string>
+    <string name="tab_books">Libros</string>
+    <string name="books_needed">Elige la carpeta con tus audiolibros para escucharlos. Cada subcarpeta es un libro.</string>
+    <string name="books_unavailable">No se puede abrir la carpeta de libros. Elígela de nuevo.</string>
+    <string name="reading_books">Leyendo los libros…</string>
+    <string name="no_books">No hay libros aquí</string>
+    <string name="book_new">sin empezar</string>
+    <string name="book_finished">escuchado</string>
+    <string name="book_chapter">cap. %1$d de %2$d</string>
+    <string name="book_percent">%1$d %%</string>
+    <string name="settings_books">Carpeta de libros</string>
+    <string name="books_hint">Pon cada libro en su propia subcarpeta, con los archivos nombrados en el orden en que suenan. Un solo archivo como .m4b también es un libro.</string>
+    <string name="chapter_previous">Capítulo anterior</string>
+    <string name="chapter_next">Capítulo siguiente</string>
+    <string name="back_30_description">Retroceder 30 segundos</string>
+    <string name="forward_30_description">Avanzar 30 segundos</string>
+    <string name="chapter_of">Capítulo %1$d de %2$d</string>
+    <string name="speed">Velocidad %1$s×</string>
+    <string name="sleep_off">Dormir: no</string>
+    <string name="sleep_minutes">Dormir: %1$d min</string>
+    <string name="sleep_chapter_end">Dormir: fin del capítulo</string>
+</resources>
