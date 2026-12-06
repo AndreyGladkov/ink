@@ -89,7 +89,7 @@ class TestMusic(dir: File, name: String = "Music") {
         writeText(text)
     }
 
-    fun choose(context: Context) = MusicFolder(context).choose(tree)
+    fun choose(context: Context, kind: MusicFolder.Kind = MusicFolder.Kind.MUSIC) = MusicFolder(context, kind).choose(tree)
 
     fun treeOf(context: Context) = DocumentTree(context.contentResolver, tree)
 

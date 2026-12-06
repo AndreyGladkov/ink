@@ -6,10 +6,8 @@ import android.os.Looper
 import io.github.andreygladkov.ink.files.DocumentTree
 import java.util.concurrent.Executors
 
-/** Read and written on the main thread only. */
-object Libraries {
-    private val walker = Executors.newSingleThreadExecutor()
-    private val main = Handler(Looper.getMainLooper())
+/** The last walk of one folder, and its tags. Read and written on the main thread only. */
+class Libraries private constructor(val tags: TagIndex) {
     private var last: Pair<Uri, Library>? = null
     private val waiting = HashMap<Uri, MutableList<(Library?) -> Unit>>()
 
@@ -26,10 +24,18 @@ object Libraries {
             main.post {
                 if (library != null) {
                     last = tree.uri to library
-                    TagIndex.update(tree, library)
+                    tags.update(tree, library)
                 }
                 waiting.remove(tree.uri).orEmpty().forEach { it(library) }
             }
         }
+    }
+
+    companion object {
+        private val walker = Executors.newSingleThreadExecutor()
+        private val main = Handler(Looper.getMainLooper())
+
+        val music = Libraries(TagIndex.music)
+        val books = Libraries(TagIndex.books)
     }
 }

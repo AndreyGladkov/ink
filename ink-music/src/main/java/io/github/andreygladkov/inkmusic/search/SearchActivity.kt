@@ -84,16 +84,16 @@ class SearchActivity : Activity() {
     override fun onStart() {
         super.onStart()
         link.start()
-        TagIndex.observe(onTags)
+        TagIndex.music.observe(onTags)
         showReading()
         val tree = MusicFolder(this).tree ?: return finish()
         this.tree = tree
-        Libraries.cached(tree)?.let(::load)
-        Libraries.refresh(tree) { found -> if (!isDestroyed && found != null) load(found) }
+        Libraries.music.cached(tree)?.let(::load)
+        Libraries.music.refresh(tree) { found -> if (!isDestroyed && found != null) load(found) }
     }
 
     override fun onStop() {
-        TagIndex.forget(onTags)
+        TagIndex.music.forget(onTags)
         link.stop()
         main.removeCallbacks(update)
         super.onStop()
@@ -105,7 +105,7 @@ class SearchActivity : Activity() {
     }
 
     private fun showReading() {
-        val progress = TagIndex.progress
+        val progress = TagIndex.music.progress
         reading.text = progress?.let { getString(R.string.reading_tags, it.done, it.total) }.orEmpty()
         reading.visibility = if (progress == null) View.GONE else View.VISIBLE
     }
@@ -114,7 +114,7 @@ class SearchActivity : Activity() {
         val tree = tree ?: return
         val library = library ?: return
         val query = field.text.toString()
-        val context = Shelf.Context(this, link, tree, Catalog.of(library, TagIndex.tags))
+        val context = Shelf.Context(this, link, tree, Catalog.of(library, TagIndex.music.tags))
         val found = MusicSearch.find(query, context.catalog)
         val tracks = found.tracks.map { track ->
             val title = context.catalog.title(track)

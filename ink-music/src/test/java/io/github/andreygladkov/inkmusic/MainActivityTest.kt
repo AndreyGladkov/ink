@@ -141,7 +141,7 @@ class MainActivityTest {
         music.tag(context, "Mix/b.mp3", Tags(artist = "Adele", album = "Сборник"))
         music.choose(context)
         val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
-        idleUntil { rows(activity).isNotEmpty() && !TagIndex.isUpdating }
+        idleUntil { rows(activity).isNotEmpty() && !TagIndex.music.isUpdating }
 
         tab(activity, "Исполнители").performClick()
         idleUntil { header(activity) == "Исполнители" }
