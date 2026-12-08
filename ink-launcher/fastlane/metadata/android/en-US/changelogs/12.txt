@@ -1,0 +1,1 @@
+Ink Launcher built into the firmware no longer keeps the Home button from opening the launcher chosen in settings. Text fields show a steady caret.
