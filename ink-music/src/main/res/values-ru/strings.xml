@@ -16,7 +16,6 @@
     <string name="pause">Пауза</string>
     <string name="previous">Предыдущий</string>
     <string name="next">Следующий</string>
-    <string name="now_playing">Сейчас играет</string>
     <string name="nothing_playing">Ничего не играет</string>
     <string name="repeat_off">Повтор: нет</string>
     <string name="repeat_all">Повтор: все</string>
@@ -58,4 +57,25 @@
     <string name="sleep_off">Сон: выкл</string>
     <string name="sleep_minutes">Сон: %1$d мин</string>
     <string name="sleep_chapter_end">Сон: конец главы</string>
+    <string name="equalizer">Эквалайзер</string>
+    <string name="equalizer_unsupported">На этом телефоне нет эквалайзера.</string>
+    <string name="equalizer_books">Аудиокниги всегда играют без эквалайзера.</string>
+    <string name="equalizer_custom">Свой</string>
+    <string name="equalizer_preset">Пресет</string>
+    <string name="preset_previous">Предыдущий пресет</string>
+    <string name="preset_next">Следующий пресет</string>
+    <string name="bass_boost">Усиление баса</string>
+    <string name="hertz">%1$s Гц</string>
+    <string name="kilohertz">%1$s кГц</string>
+    <string name="decibels">%1$s дБ</string>
+    <string name="preset_normal">Обычный</string>
+    <string name="preset_classical">Классика</string>
+    <string name="preset_dance">Танцевальный</string>
+    <string name="preset_flat">Ровный</string>
+    <string name="preset_folk">Фолк</string>
+    <string name="preset_heavy_metal">Хеви-метал</string>
+    <string name="preset_hip_hop">Хип-хоп</string>
+    <string name="preset_jazz">Джаз</string>
+    <string name="preset_pop">Поп</string>
+    <string name="preset_rock">Рок</string>
 </resources>

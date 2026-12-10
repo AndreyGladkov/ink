@@ -16,7 +16,6 @@
     <string name="pause">Pausa</string>
     <string name="previous">Anterior</string>
     <string name="next">Siguiente</string>
-    <string name="now_playing">Reproduciendo</string>
     <string name="nothing_playing">No se reproduce nada</string>
     <string name="repeat_off">Repetir: no</string>
     <string name="repeat_all">Repetir: todo</string>
@@ -58,4 +57,25 @@
     <string name="sleep_off">Dormir: no</string>
     <string name="sleep_minutes">Dormir: %1$d min</string>
     <string name="sleep_chapter_end">Dormir: fin del capítulo</string>
+    <string name="equalizer">Ecualizador</string>
+    <string name="equalizer_unsupported">Este teléfono no tiene ecualizador.</string>
+    <string name="equalizer_books">Los audiolibros siempre suenan sin ecualizador.</string>
+    <string name="equalizer_custom">Personalizado</string>
+    <string name="equalizer_preset">Preajuste</string>
+    <string name="preset_previous">Preajuste anterior</string>
+    <string name="preset_next">Preajuste siguiente</string>
+    <string name="bass_boost">Refuerzo de graves</string>
+    <string name="hertz">%1$s Hz</string>
+    <string name="kilohertz">%1$s kHz</string>
+    <string name="decibels">%1$s dB</string>
+    <string name="preset_normal">Normal</string>
+    <string name="preset_classical">Clásica</string>
+    <string name="preset_dance">Dance</string>
+    <string name="preset_flat">Plano</string>
+    <string name="preset_folk">Folk</string>
+    <string name="preset_heavy_metal">Heavy metal</string>
+    <string name="preset_hip_hop">Hip hop</string>
+    <string name="preset_jazz">Jazz</string>
+    <string name="preset_pop">Pop</string>
+    <string name="preset_rock">Rock</string>
 </resources>

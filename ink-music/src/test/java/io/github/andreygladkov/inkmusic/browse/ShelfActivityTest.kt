@@ -30,6 +30,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
@@ -54,9 +55,14 @@ class ShelfActivityTest {
         assertEquals(listOf("Live ›", "01 a", "02 b"), rows(activity))
         assertPureBlackAndWhite(render(contentRoot(activity)))
 
-        button(activity, "Играть").performClick()
+        assertTrue(contentRoot(activity).find<InkButton>().none { it.isShown && it.text.toString() in setOf("Играть", "Перемешать") })
+        headerButton(activity, "Играть").performClick()
         assertEquals(listOf("Rock/Live/x.mp3", "Rock/01 a.mp3", "Rock/02 b.mp3"), player.items.map { it.mediaId })
         assertTrue(player.playing)
+        assertFalse(player.shuffle)
+
+        headerButton(activity, "Перемешать").performClick()
+        assertTrue(player.shuffle)
     }
 
     @Test fun aPlaylistPlaysTheTracksItNamesInItsOrder() {
@@ -81,7 +87,7 @@ class ShelfActivityTest {
         music.choose(context)
         val activity = open(ShelfActivity.playlistIntent(context, "Empty.m3u"))
         idleUntil { "Ни одного трека из этого плейлиста нет в папке с музыкой" in texts(activity) }
-        assertTrue(contentRoot(activity).find<InkButton>().none { it.isShown && it.text.toString() == "Играть" })
+        assertTrue(contentRoot(activity).find<InkButton>().none { it.isShown && it.contentDescription in setOf("Играть", "Перемешать") })
     }
 
     @Test fun aFolderThatIsGoneClosesTheScreen() {
@@ -100,7 +106,7 @@ class ShelfActivityTest {
         assertEquals(listOf("Группа крови", "Звезда по имени Солнце"), rows(activity))
         assertPureBlackAndWhite(render(contentRoot(activity)))
 
-        button(activity, "Играть").performClick()
+        headerButton(activity, "Играть").performClick()
         assertEquals(listOf("Kino/1988/01.mp3", "Kino/1988/02.mp3", "Kino/1989/01.mp3"), player.items.map { it.mediaId })
         assertEquals("Группа крови", player.items.first().mediaMetadata.title)
     }
@@ -148,5 +154,5 @@ class ShelfActivityTest {
 
     private fun row(activity: Activity, text: String) = contentRoot(activity).find<InkButton>().first { it.isShown && it.text.toString() == text }
 
-    private fun button(activity: Activity, label: String) = contentRoot(activity).find<InkButton>().first { it.text.toString() == label }
+    private fun headerButton(activity: Activity, description: String) = contentRoot(activity).find<InkButton>().first { it.isShown && it.contentDescription == description }
 }

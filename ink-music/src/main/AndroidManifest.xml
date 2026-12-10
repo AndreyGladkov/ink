@@ -45,6 +45,10 @@
             android:screenOrientation="portrait"
             android:exported="false" />
         <activity
+            android:name=".sound.EqualizerActivity"
+            android:screenOrientation="portrait"
+            android:exported="false" />
+        <activity
             android:name=".settings.SettingsActivity"
             android:screenOrientation="portrait"
             android:exported="false" />
