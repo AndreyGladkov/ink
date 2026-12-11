@@ -1,41 +1,118 @@
 package io.github.andreygladkov.inkmusic.library
 
+import android.annotation.SuppressLint
+import android.content.Context
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
+import androidx.annotation.VisibleForTesting
 import io.github.andreygladkov.ink.files.DocumentTree
+import java.io.File
+import java.security.MessageDigest
 import java.util.concurrent.Executors
 
 /** The last walk of one folder, and its tags. Read and written on the main thread only. */
-class Libraries private constructor(val tags: TagIndex) {
+@SuppressLint("StaticFieldLeak")
+class Libraries private constructor(private val directory: String, val tags: TagIndex) {
+    private class Pending(val isForced: Boolean) {
+        val callbacks = mutableListOf<(Library?) -> Unit>()
+        val reindexAfter = mutableListOf<(Library?) -> Unit>()
+    }
+
     private var last: Pair<Uri, Library>? = null
-    private val waiting = HashMap<Uri, MutableList<(Library?) -> Unit>>()
+    private val pending = HashMap<Uri, Pending>()
+    private val listeners = mutableListOf<(Uri, Library) -> Unit>()
+
+    val isWalking: Boolean get() = pending.isNotEmpty()
+
+    val isReindexing: Boolean get() = pending.values.any { it.isForced || it.reindexAfter.isNotEmpty() }
 
     fun cached(tree: DocumentTree): Library? = last?.takeIf { it.first == tree.uri }?.second
 
-    fun refresh(tree: DocumentTree, onDone: (Library?) -> Unit) {
-        waiting[tree.uri]?.let { callbacks ->
-            callbacks += onDone
+    /** Told of every library handed over from now on, such as one a reindex found while a screen was open. */
+    fun observe(listener: (Uri, Library) -> Unit) {
+        listeners += listener
+    }
+
+    fun forget(listener: (Uri, Library) -> Unit) {
+        listeners -= listener
+    }
+
+    /**
+     * The library from memory, or else as saved last time; the folder is walked only when neither has it, since
+     * walking a large one takes minutes. Changes in the folder are found by [reindex].
+     */
+    fun refresh(tree: DocumentTree, onDone: (Library?) -> Unit) = load(tree, onDone, isForced = false)
+
+    fun reindex(tree: DocumentTree, onDone: (Library?) -> Unit) = load(tree, onDone, isForced = true)
+
+    private fun load(tree: DocumentTree, onDone: (Library?) -> Unit, isForced: Boolean) {
+        pending[tree.uri]?.let { running ->
+            if (isForced && !running.isForced) running.reindexAfter += onDone else running.callbacks += onDone
             return
         }
-        waiting[tree.uri] = mutableListOf(onDone)
+        val known = cached(tree)
+        if (known != null && !isForced) {
+            main.post { onDone(known) }
+            return
+        }
+        val running = Pending(isForced).apply { callbacks += onDone }
+        pending[tree.uri] = running
+        val store = context?.let { LibraryStore(File(File(it.filesDir, directory), digest(tree.uri.toString()))) }
         walker.execute {
-            val library = if (tree.isGranted) runCatching { LibraryScan.scan(tree) }.getOrNull() else null
+            val found = if (tree.isGranted) find(tree, known, isForced, store) else null
             main.post {
-                if (library != null) {
-                    last = tree.uri to library
-                    tags.update(tree, library)
+                pending.remove(tree.uri)
+                when {
+                    found == null -> running.callbacks.forEach { it(null) }
+                    found === cached(tree) -> running.callbacks.forEach { it(found) }
+                    else -> publish(tree, found, running.callbacks)
                 }
-                waiting.remove(tree.uri).orEmpty().forEach { it(library) }
+                running.reindexAfter.forEachIndexed { index, callback ->
+                    if (index == 0) load(tree, callback, isForced = true) else pending[tree.uri]?.callbacks?.add(callback)
+                }
             }
         }
     }
 
+    /**
+     * A saved library is handed over only while its folder can still be listed: a persisted grant outlives a removed
+     * memory card or a deleted folder, and their tracks would show without playing.
+     */
+    private fun find(tree: DocumentTree, known: Library?, isForced: Boolean, store: LibraryStore?): Library? {
+        val previous = known ?: store?.load()
+        if (previous != null && !isForced) return previous.takeIf { runCatching { tree.children(tree.rootId) }.isSuccess }
+        val walked = runCatching { LibraryScan.scan(tree) }.getOrNull() ?: return null
+        if (walked == previous) return previous
+        runCatching { store?.save(walked) }
+        return walked
+    }
+
+    /** As after a restart: what is in memory is gone, what was saved stays. */
+    @VisibleForTesting
+    fun dropMemory() {
+        last = null
+    }
+
+    private fun publish(tree: DocumentTree, library: Library, callbacks: List<(Library?) -> Unit>) {
+        last = tree.uri to library
+        tags.update(tree, library)
+        callbacks.toList().forEach { it(library) }
+        listeners.toList().forEach { it(tree.uri, library) }
+    }
+
+    private fun digest(key: String) = MessageDigest.getInstance("SHA-1").digest(key.toByteArray()).joinToString("") { "%02x".format(it) }
+
     companion object {
         private val walker = Executors.newSingleThreadExecutor()
         private val main = Handler(Looper.getMainLooper())
+        private var context: Context? = null
 
-        val music = Libraries(TagIndex.music)
-        val books = Libraries(TagIndex.books)
+        val music = Libraries("library", TagIndex.music)
+        val books = Libraries("book_library", TagIndex.books)
+
+        fun attach(context: Context) {
+            this.context = context.applicationContext
+        }
     }
 }

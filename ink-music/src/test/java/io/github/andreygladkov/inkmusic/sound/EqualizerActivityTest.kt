@@ -130,6 +130,12 @@ class EqualizerActivityTest {
         assertTrue(contentRoot(activity).find<OnOffSwitch>().isEmpty())
     }
 
+    @Test fun anEqualizerWithoutBandsCountsAsNone() {
+        EqualizerSpec.read = { spec.copy(bandsHz = emptyList(), presets = emptyList()) }
+        val activity = open()
+        assertTrue("На этом телефоне нет эквалайзера." in texts(activity))
+    }
+
     private fun open(): Activity = Robolectric.buildActivity(EqualizerActivity::class.java).setup().get()
 
     private fun panel(activity: Activity) = contentRoot(activity).find<EqualizerPanel>().single()

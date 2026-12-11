@@ -13,6 +13,7 @@ import io.github.andreygladkov.ink.render
 import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkTextView
 import io.github.andreygladkov.inkmusic.browse.ShelfActivity
+import io.github.andreygladkov.inkmusic.library.Libraries
 import io.github.andreygladkov.inkmusic.library.TagIndex
 import io.github.andreygladkov.inkmusic.library.Tags
 import io.github.andreygladkov.inkmusic.play.PlayerActivity
@@ -166,6 +167,27 @@ class MainActivityTest {
         idleUntil { rows(activity).isNotEmpty() }
         contentRoot(activity).find<InkButton>().first { it.contentDescription == "Поиск" }.performClick()
         assertEquals(SearchActivity::class.java.name, shadowOf(activity).nextStartedActivity.component?.className)
+    }
+
+    @Test fun aNewFileShowsOnlyAfterTheLibraryIsReadAgain() {
+        val music = TestMusic(temp.root)
+        music.write("a.mp3")
+        music.choose(context)
+        val first = Robolectric.buildActivity(MainActivity::class.java).setup()
+        idleUntil { rows(first.get()).isNotEmpty() }
+        first.pause().stop().destroy()
+        music.write("b.mp3")
+
+        val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        idleUntil { rows(activity).isNotEmpty() && !Libraries.music.isWalking }
+        assertEquals(listOf("a"), rows(activity))
+
+        val reindex = contentRoot(activity).find<InkButton>().first { it.contentDescription == "Перечитать библиотеку" }
+        reindex.performClick()
+        assertTrue(reindex.isSelected)
+        idleUntil { !Libraries.music.isWalking && !TagIndex.music.isUpdating }
+        assertEquals(listOf("a", "b"), rows(activity))
+        assertFalse(reindex.isSelected)
     }
 
     private fun tab(activity: Activity, label: String) = contentRoot(activity).find<InkButton>().first { it.text.toString() == label && it.icon != 0 }

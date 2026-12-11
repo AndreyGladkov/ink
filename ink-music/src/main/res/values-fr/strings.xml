@@ -32,6 +32,7 @@
     <string name="tab_folders">Dossiers</string>
     <string name="tab_artists">Artistes</string>
     <string name="tab_albums">Albums</string>
+    <string name="reindex">Relire la bibliothèque</string>
     <string name="search">Rechercher</string>
     <string name="search_nothing">Aucun résultat</string>
     <string name="reading_tags">Lecture des tags… %1$d / %2$d</string>

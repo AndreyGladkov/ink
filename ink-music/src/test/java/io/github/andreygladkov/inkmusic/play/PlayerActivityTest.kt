@@ -122,6 +122,16 @@ class PlayerActivityTest {
         idleUntil { "0:50 / 3:20" in texts(activity) }
     }
 
+    @Test fun aFingerSlidingOverTheBarDoesNotSeek() {
+        player.load("a")
+        val activity = Robolectric.buildActivity(PlayerActivity::class.java).setup().get()
+        idleUntil { "0:00 / 3:20" in texts(activity) }
+        val bar = contentRoot(activity).find<ProgressLine>().single()
+        bar.dispatchTouchEvent(MotionEvent.obtain(0, 0, MotionEvent.ACTION_DOWN, bar.paddingLeft.toFloat(), bar.height / 2f, 0))
+        bar.dispatchTouchEvent(MotionEvent.obtain(0, 0, MotionEvent.ACTION_UP, bar.width - bar.paddingRight.toFloat(), bar.height / 2f, 0))
+        assertEquals(0, player.positionMs)
+    }
+
     @Test fun theQueueButtonOpensTheQueue() {
         player.load("a")
         val activity = Robolectric.buildActivity(PlayerActivity::class.java).setup().get()

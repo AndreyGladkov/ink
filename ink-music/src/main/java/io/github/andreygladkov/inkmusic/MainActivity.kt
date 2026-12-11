@@ -43,6 +43,7 @@ class MainActivity : Activity() {
     private val onTags: () -> Unit = { shown?.let { (tree, library) -> show(tree, library) } }
     private lateinit var header: View
     private lateinit var search: View
+    private lateinit var reindex: InkButton
     private lateinit var tabBar: InkTabBar<Tab>
     private lateinit var lists: FrameLayout
     private lateinit var shelf: ShelfView
@@ -63,10 +64,11 @@ class MainActivity : Activity() {
         shelf = ShelfView(this, link, R.string.folder_empty)
         artists = TaggedList(this, R.string.no_artists)
         albums = TaggedList(this, R.string.folder_empty)
-        books = BooksView(this, link)
+        books = BooksView(this, link, ::showReindexing)
         bar = NowPlayingBar(this, link)
         search = InkHeader.button(this, R.drawable.ic_search, getString(R.string.search)) { if (shown != null) startActivity(SearchActivity.intent(this)) }
-        header = InkHeader.of(this, InkHeader.title(this, getString(R.string.app_name)), null, search,
+        reindex = InkHeader.button(this, R.drawable.ic_refresh, getString(R.string.reindex), ::reindex)
+        header = InkHeader.of(this, InkHeader.title(this, getString(R.string.app_name)), null, reindex, search,
             InkHeader.settings(this) { startActivity(SettingsActivity.intent(this)) })
         tabBar = InkTabBar(this, Tab.entries, inkPrefs().getBoolean(InkTabBar.PREF_LABELS, true), ::selectTab)
         lists = FrameLayout(this).apply {
@@ -96,6 +98,7 @@ class MainActivity : Activity() {
         TagIndex.music.observe(onTags)
         refresh()
         books.start()
+        showReindexing()
     }
 
     override fun onResume() {
@@ -132,8 +135,32 @@ class MainActivity : Activity() {
         if (cached != null) show(tree, cached) else showMessage(R.string.reading_library, canChoose = false)
         Libraries.music.refresh(tree) { found ->
             if (isDestroyed || MusicFolder(this).tree?.uri != tree.uri) return@refresh
-            if (found == null) showMessage(R.string.folder_unavailable, canChoose = true) else show(tree, found)
+            when {
+                found == null -> showMessage(R.string.folder_unavailable, canChoose = true)
+                found !== shown?.second -> show(tree, found)
+            }
         }
+    }
+
+    /** The icon stays inverted while the folders are walked, which can take minutes for a large library. */
+    private fun reindex() {
+        val tree = MusicFolder(this).tree ?: return
+        if (Libraries.music.isReindexing || Libraries.books.isReindexing) return
+        Libraries.music.reindex(tree) { found ->
+            if (isDestroyed) return@reindex
+            showReindexing()
+            if (MusicFolder(this).tree?.uri != tree.uri) return@reindex
+            when {
+                found == null -> showMessage(R.string.folder_unavailable, canChoose = true)
+                found !== shown?.second -> show(tree, found)
+            }
+        }
+        books.reindex()
+        showReindexing()
+    }
+
+    private fun showReindexing() {
+        reindex.isSelected = Libraries.music.isReindexing || Libraries.books.isReindexing
     }
 
     private fun show(tree: DocumentTree, library: Library) {
