@@ -1,0 +1,1 @@
+An equalizer with the phone's presets and a bass boost. A large library opens at once from the saved list, and ↻ reads the folders again. A tap on the progress bar seeks. Shuffle, repeat and the equalizer moved to the player's header.
