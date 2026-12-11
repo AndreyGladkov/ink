@@ -5,6 +5,8 @@ import android.net.Uri
 import android.os.Bundle
 import android.provider.DocumentsContract
 import java.io.FileNotFoundException
+import java.util.concurrent.ExecutionException
+import java.util.concurrent.ExecutorService
 
 /** A folder chosen in the system folder picker, read through its documents provider. */
 class DocumentTree(private val resolver: ContentResolver, val uri: Uri) {
@@ -27,22 +29,40 @@ class DocumentTree(private val resolver: ContentResolver, val uri: Uri) {
     /**
      * Every folder and file under the root, a folder before what is in it. Names that start with a dot are hidden
      * files on Android and in Obsidian (.obsidian, .trash, .thumbnails), so they and what they hold are left out.
+     * With [lister] the folders of one level are listed at once, each listing mostly waiting on the provider; the
+     * entries come in the same order either way.
      */
-    fun walk(): List<Entry> {
+    fun walk(lister: ExecutorService? = null): List<Entry> {
         val found = mutableListOf<Entry>()
-        val pending = ArrayDeque(listOf(rootId to ""))
-        while (pending.isNotEmpty()) {
-            val (id, path) = pending.removeFirst()
-            // A sync can remove a subfolder between listing its parent and listing it; only the root must be readable.
-            val listed = if (path.isEmpty()) children(id) else runCatching { children(id) }.getOrNull() ?: continue
-            for (child in listed) {
-                if (child.name.startsWith('.')) continue
-                val childPath = if (path.isEmpty()) child.name else "$path/${child.name}"
-                found += Entry(childPath, child)
-                if (child.isDirectory) pending += child.id to childPath
+        var level = listOf(rootId to "")
+        while (level.isNotEmpty()) {
+            val listings = if (lister == null) level.map { folder -> listing(folder) }
+            else level.map { folder -> lister.submit<List<Entry>?> { listing(folder) } }.map { listed ->
+                try {
+                    listed.get()
+                } catch (e: ExecutionException) {
+                    throw e.cause ?: e
+                }
             }
+            val next = mutableListOf<Pair<String, String>>()
+            listings.forEach { entries ->
+                entries.orEmpty().forEach { entry ->
+                    found += entry
+                    if (entry.document.isDirectory) next += entry.document.id to entry.path
+                }
+            }
+            level = next
         }
         return found
+    }
+
+    /** A sync can remove a subfolder between listing its parent and listing it; only the root must be readable. */
+    private fun listing(folder: Pair<String, String>): List<Entry>? {
+        val (id, path) = folder
+        val listed = if (path.isEmpty()) children(id) else runCatching { children(id) }.getOrNull() ?: return null
+        return listed.filterNot { it.name.startsWith('.') }.map { child ->
+            Entry(if (path.isEmpty()) child.name else "$path/${child.name}", child)
+        }
     }
 
     fun documentUri(documentId: String): Uri = DocumentsContract.buildDocumentUriUsingTree(uri, documentId)

@@ -32,6 +32,7 @@
     <string name="tab_folders">Carpetas</string>
     <string name="tab_artists">Artistas</string>
     <string name="tab_albums">Álbumes</string>
+    <string name="reindex">Volver a leer la biblioteca</string>
     <string name="search">Buscar</string>
     <string name="search_nothing">No se encontró nada</string>
     <string name="reading_tags">Leyendo etiquetas… %1$d / %2$d</string>

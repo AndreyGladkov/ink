@@ -50,8 +50,9 @@ class ShelfActivity : Activity() {
         TagIndex.music.observe(onTags)
         val tree = MusicFolder(this).tree ?: return finish()
         this.tree = tree
-        Libraries.music.cached(tree)?.let(::show)
-        Libraries.music.refresh(tree) { found -> if (!isDestroyed) if (found == null) finish() else show(found) }
+        Libraries.music.cached(tree)?.let(::show) ?: Libraries.music.refresh(tree) { found ->
+            if (!isDestroyed) if (found == null) finish() else if (found !== library) show(found)
+        }
     }
 
     override fun onStop() {

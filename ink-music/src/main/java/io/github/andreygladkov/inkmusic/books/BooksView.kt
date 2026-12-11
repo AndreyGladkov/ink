@@ -59,13 +59,23 @@ class BooksView(private val activity: Activity, private val link: PlayerLink) {
 
     fun stop() = TagIndex.books.forget(onTags)
 
+    fun reindex() {
+        val tree = folder().tree ?: return
+        Libraries.books.reindex(tree) { found -> onFound(tree, found) }
+    }
+
     fun refresh() {
         val tree = folder().tree ?: return showMessage(R.string.books_needed, canChoose = true)
         val cached = Libraries.books.cached(tree)
         if (cached != null) show(tree, cached) else showMessage(R.string.reading_books, canChoose = false)
-        Libraries.books.refresh(tree) { found ->
-            if (activity.isDestroyed || folder().tree?.uri != tree.uri) return@refresh
-            if (found == null) showMessage(R.string.books_unavailable, canChoose = true) else show(tree, found)
+        Libraries.books.refresh(tree) { found -> onFound(tree, found) }
+    }
+
+    private fun onFound(tree: DocumentTree, found: Library?) {
+        if (activity.isDestroyed || folder().tree?.uri != tree.uri) return
+        when {
+            found == null -> showMessage(R.string.books_unavailable, canChoose = true)
+            found !== shown?.second -> show(tree, found)
         }
     }
 

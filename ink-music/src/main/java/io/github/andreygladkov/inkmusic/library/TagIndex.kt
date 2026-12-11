@@ -4,10 +4,12 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import io.github.andreygladkov.ink.files.DocumentTree
 import java.io.File
 import java.security.MessageDigest
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicInteger
 
 /** The tags of one folder's tracks. State is read and written on the main thread only; files are read on the worker. */
 @SuppressLint("StaticFieldLeak")
@@ -72,7 +74,11 @@ class TagIndex private constructor(private val directory: String) {
         }
     }
 
-    /** A file is read again only when its date or size changed, so one that cannot be read is not retried each time. */
+    /**
+     * A file is read again only when its date or size changed, so one that cannot be read is not retried each time.
+     * Files are read a few at a time, since each read mostly waits on the documents provider. Progress is reported
+     * every few seconds: each report rebuilds the albums on the main thread and redraws the e-ink panel.
+     */
     private fun refresh(context: Context, tree: DocumentTree, library: Library, key: String, cached: Map<String, TagStore.Entry>, store: TagStore): Map<String, TagStore.Entry> {
         val result = HashMap<String, TagStore.Entry>(library.tracks.size)
         val changed = library.tracks.filter { track ->
@@ -85,11 +91,23 @@ class TagIndex private constructor(private val directory: String) {
             val initial = result.toMap()
             post(key) { report(initial, Progress(0, changed.size)) }
         }
-        changed.forEachIndexed { index, track ->
-            result[track.path] = TagStore.Entry(track.modified, track.size, Tags.read(context, tree.documentUri(track.documentId)))
-            if ((index + 1) % REPORT_EVERY == 0) {
-                val snapshot = result.toMap()
-                post(key) { report(snapshot, Progress(index + 1, changed.size)) }
+        val done = AtomicInteger()
+        var reported = SystemClock.elapsedRealtime()
+        val reads = changed.map { track ->
+            readers.submit {
+                val entry = TagStore.Entry(track.modified, track.size, Tags.read(context, tree.documentUri(track.documentId)))
+                synchronized(result) { result[track.path] = entry }
+                done.incrementAndGet()
+            }
+        }
+        for (read in reads) {
+            read.get()
+            val now = SystemClock.elapsedRealtime()
+            if (now - reported >= REPORT_EVERY_MS) {
+                reported = now
+                val snapshot = synchronized(result) { result.toMap() }
+                val progress = Progress(done.get(), changed.size)
+                post(key) { report(snapshot, progress) }
             }
         }
         if (result.keys != cached.keys || changed.isNotEmpty()) runCatching { store.save(result) }
@@ -108,8 +126,10 @@ class TagIndex private constructor(private val directory: String) {
     private fun digest(key: String) = MessageDigest.getInstance("SHA-1").digest(key.toByteArray()).joinToString("") { "%02x".format(it) }
 
     companion object {
-        private const val REPORT_EVERY = 25
+        private const val REPORT_EVERY_MS = 5_000L
+        private const val READERS = 4
         private val worker = Executors.newSingleThreadExecutor()
+        private val readers = Executors.newFixedThreadPool(READERS)
         private val main = Handler(Looper.getMainLooper())
         private var context: Context? = null
 

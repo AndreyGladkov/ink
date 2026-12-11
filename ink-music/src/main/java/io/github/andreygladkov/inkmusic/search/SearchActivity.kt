@@ -88,8 +88,7 @@ class SearchActivity : Activity() {
         showReading()
         val tree = MusicFolder(this).tree ?: return finish()
         this.tree = tree
-        Libraries.music.cached(tree)?.let(::load)
-        Libraries.music.refresh(tree) { found -> if (!isDestroyed && found != null) load(found) }
+        Libraries.music.cached(tree)?.let(::load) ?: Libraries.music.refresh(tree) { found -> if (!isDestroyed && found != null) load(found) }
     }
 
     override fun onStop() {

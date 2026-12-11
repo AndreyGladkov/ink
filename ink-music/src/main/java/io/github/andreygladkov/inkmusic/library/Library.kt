@@ -27,16 +27,25 @@ data class Library(
         (tracks.map { it.folder } + playlists.map { it.folder }).flatMap(::withParents).toSet()
     }
     private val tracksByPath by lazy { tracks.associateBy { it.path.lowercase() } }
+    private val subfoldersByParent by lazy {
+        folders.filter { it in shownFolders }.groupBy(::parentOf).mapValues { (_, list) -> list.sortedWith { a, b -> order.compare(nameOf(a), nameOf(b)) } }
+    }
+    private val tracksByFolder by lazy { tracks.groupBy { it.folder }.mapValues { (_, list) -> list.sortedWith { a, b -> order.compare(a.name, b.name) } } }
+    private val playlistsByFolder by lazy { playlists.groupBy { it.folder }.mapValues { (_, list) -> list.sortedWith { a, b -> order.compare(a.name, b.name) } } }
 
-    fun subfolders(folder: String): List<String> =
-        folders.filter { parentOf(it) == folder && it in shownFolders }.sortedWith { a, b -> order.compare(nameOf(a), nameOf(b)) }
+    fun subfolders(folder: String): List<String> = subfoldersByParent[folder].orEmpty()
 
-    fun tracksIn(folder: String): List<Track> = tracks.filter { it.folder == folder }.sortedWith { a, b -> order.compare(a.name, b.name) }
+    fun tracksIn(folder: String): List<Track> = tracksByFolder[folder].orEmpty()
 
-    fun playlistsIn(folder: String): List<Playlist> = playlists.filter { it.folder == folder }.sortedWith { a, b -> order.compare(a.name, b.name) }
+    fun playlistsIn(folder: String): List<Playlist> = playlistsByFolder[folder].orEmpty()
 
     /** In the order the folder lists them: its subfolders first, each with everything under it, then its own tracks. */
-    fun tracksUnder(folder: String): List<Track> = subfolders(folder).flatMap(::tracksUnder) + tracksIn(folder)
+    fun tracksUnder(folder: String): List<Track> = buildList { addTracksUnder(folder) }
+
+    private fun MutableList<Track>.addTracksUnder(folder: String) {
+        subfolders(folder).forEach { addTracksUnder(it) }
+        addAll(tracksIn(folder))
+    }
 
     fun hasFolder(folder: String) = folder.isEmpty() || folder in shownFolders
 

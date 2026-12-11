@@ -54,7 +54,7 @@ class TagIndexTest {
 
     private fun index(tree: DocumentTree) {
         var found: Library? = null
-        Libraries.music.refresh(tree) { found = it }
+        Libraries.music.reindex(tree) { found = it }
         idleUntil { found != null && !TagIndex.music.isUpdating }
     }
 }
