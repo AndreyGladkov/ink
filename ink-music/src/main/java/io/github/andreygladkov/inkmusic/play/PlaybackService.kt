@@ -19,6 +19,8 @@ import com.google.common.util.concurrent.ListenableFuture
 import io.github.andreygladkov.inkmusic.books.Book
 import io.github.andreygladkov.inkmusic.books.BookPlaces
 import io.github.andreygladkov.inkmusic.books.BookSpeed
+import io.github.andreygladkov.inkmusic.sound.AudioFxOutput
+import io.github.andreygladkov.inkmusic.sound.SoundWatch
 
 class PlaybackService : MediaSessionService() {
     private var session: MediaSession? = null
@@ -26,6 +28,7 @@ class PlaybackService : MediaSessionService() {
     private val places by lazy { BookPlaces(this) }
     private val speed by lazy { BookSpeed(places) }
     private var sleep: SleepTimer.Watch? = null
+    private var sound: SoundWatch? = null
     private val handler = Handler(Looper.getMainLooper())
     private val saveWhilePlaying = object : Runnable {
         override fun run() {
@@ -34,6 +37,7 @@ class PlaybackService : MediaSessionService() {
         }
     }
 
+    @OptIn(UnstableApi::class)
     override fun onCreate() {
         super.onCreate()
         val player = ExoPlayer.Builder(this)
@@ -45,6 +49,7 @@ class PlaybackService : MediaSessionService() {
         speed.follow(player)
         player.addListener(listener)
         sleep = SleepTimer.Watch(this, player).also { it.start() }
+        sound = SoundWatch(this, player, AudioFxOutput()).also { it.start(player.audioSessionId) }
         val playerScreen = PendingIntent.getActivity(this, 0, Intent(this, PlayerActivity::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         session = MediaSession.Builder(this, QueueNamesPlayer(player)).setSessionActivity(playerScreen).setCallback(callback).build()
     }
@@ -55,6 +60,8 @@ class PlaybackService : MediaSessionService() {
         handler.removeCallbacks(saveWhilePlaying)
         sleep?.stop()
         sleep = null
+        sound?.stop()
+        sound = null
         session?.run {
             save(player)
             player.release()

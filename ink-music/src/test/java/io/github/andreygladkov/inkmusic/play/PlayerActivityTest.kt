@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.drawable.BitmapDrawable
 import android.os.Looper
+import android.view.MotionEvent
 import android.widget.ImageView
 import androidx.core.graphics.createBitmap
 import androidx.test.core.app.ApplicationProvider
@@ -19,8 +20,11 @@ import io.github.andreygladkov.ink.idleUntil
 import io.github.andreygladkov.ink.render
 import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkTextView
+import io.github.andreygladkov.inkmusic.R
 import io.github.andreygladkov.inkmusic.TestPlayer
 import io.github.andreygladkov.inkmusic.books.Book
+import io.github.andreygladkov.inkmusic.sound.EqualizerActivity
+import io.github.andreygladkov.inkmusic.sound.Sound
 import java.io.ByteArrayOutputStream
 import java.time.Duration
 import org.junit.After
@@ -88,19 +92,34 @@ class PlayerActivityTest {
         val activity = Robolectric.buildActivity(PlayerActivity::class.java).setup().get()
         idleUntil { "a" in texts(activity) }
 
-        labelled(activity, "Перемешать").performClick()
+        assertEquals(listOf(R.drawable.ic_skip_previous, R.drawable.ic_play, R.drawable.ic_skip_next),
+            contentRoot(activity).find<InkButton>().filter { it.isShown && it.iconSizeDp > 30f }.map { it.icon })
+        described(activity, "Перемешать").performClick()
         assertTrue(player.shuffle)
-        idleUntil { labelled(activity, "Перемешать").isSelected }
+        idleUntil { described(activity, "Перемешать").isSelected }
 
-        labelled(activity, "Повтор: нет").performClick()
+        described(activity, "Повтор: нет").performClick()
         assertEquals(Player.REPEAT_MODE_ALL, player.repeat)
-        idleUntil { contentRoot(activity).find<InkButton>().any { it.text.toString() == "Повтор: все" } }
-        labelled(activity, "Повтор: все").performClick()
+        idleUntil { contentRoot(activity).find<InkButton>().any { it.contentDescription == "Повтор: все" && it.isSelected } }
+        described(activity, "Повтор: все").performClick()
         assertEquals(Player.REPEAT_MODE_ONE, player.repeat)
-        idleUntil { contentRoot(activity).find<InkButton>().any { it.text.toString() == "Повтор: один" } }
+        idleUntil { contentRoot(activity).find<InkButton>().any { it.contentDescription == "Повтор: один" && it.icon == R.drawable.ic_repeat_one } }
         assertPureBlackAndWhite(render(contentRoot(activity)))
-        labelled(activity, "Повтор: один").performClick()
+        described(activity, "Повтор: один").performClick()
         assertEquals(Player.REPEAT_MODE_OFF, player.repeat)
+    }
+
+    @Test fun aTapOnTheBarSeeksToThatPlace() {
+        player.load("a")
+        val activity = Robolectric.buildActivity(PlayerActivity::class.java).setup().get()
+        idleUntil { "0:00 / 3:20" in texts(activity) }
+        val bar = contentRoot(activity).find<ProgressLine>().single()
+        val x = bar.paddingLeft + (bar.width - bar.paddingLeft - bar.paddingRight) / 4f
+        listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP).forEach { action ->
+            bar.dispatchTouchEvent(MotionEvent.obtain(0, 0, action, x, bar.height / 2f, 0))
+        }
+        assertEquals(50_000, player.positionMs)
+        idleUntil { "0:50 / 3:20" in texts(activity) }
     }
 
     @Test fun theQueueButtonOpensTheQueue() {
@@ -108,6 +127,23 @@ class PlayerActivityTest {
         val activity = Robolectric.buildActivity(PlayerActivity::class.java).setup().get()
         described(activity, "Очередь").performClick()
         assertEquals(QueueActivity::class.java.name, shadowOf(activity).nextStartedActivity.component?.className)
+    }
+
+    @Test fun theEqualizerButtonOpensTheEqualizerAndShowsWhetherItIsOn() {
+        player.load("a")
+        val screen = Robolectric.buildActivity(PlayerActivity::class.java).setup()
+        val activity = screen.get()
+        idleUntil { "a" in texts(activity) }
+        val equalizer = described(activity, "Эквалайзер")
+        assertEquals(R.drawable.ic_equalizer, equalizer.icon)
+        assertFalse(equalizer.isSelected)
+        equalizer.performClick()
+        assertEquals(EqualizerActivity::class.java.name, shadowOf(activity).nextStartedActivity.component?.className)
+
+        screen.pause().stop()
+        Sound.save(ApplicationProvider.getApplicationContext(), Sound(isOn = true))
+        screen.restart().start().resume()
+        idleUntil { equalizer.isSelected }
     }
 
     @Test fun withAnEmptyQueueNothingPlays() {
@@ -184,7 +220,7 @@ class PlayerActivityTest {
         player.positionMs = 20_000
         val activity = Robolectric.buildActivity(PlayerActivity::class.java).setup().get()
         idleUntil { "Глава 2 из 3" in texts(activity) }
-        assertTrue(contentRoot(activity).find<InkButton>().none { it.isShown && it.text.toString() == "Перемешать" })
+        assertTrue(contentRoot(activity).find<InkButton>().none { it.isShown && it.contentDescription in setOf("Перемешать", "Повтор: нет", "Эквалайзер") })
         assertPureBlackAndWhite(render(contentRoot(activity)))
 
         described(activity, "Назад на 30 секунд").performClick()
