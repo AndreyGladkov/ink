@@ -11,6 +11,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.GraphicsMode
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
@@ -20,6 +21,14 @@ class PixelIconsTest {
 
     @After fun pixelsOff() {
         InkPixels.face = null
+    }
+
+    @Test fun switchingTheLookRedrawsAnIconAlreadyDrawn() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val plain = MonochromeIcons.bitmap(context, R.drawable.ic_chevron_left, 63, Color.BLACK)
+        InkPixels.face = Typeface.DEFAULT
+        val pixel = MonochromeIcons.bitmap(context, R.drawable.ic_chevron_left, 63, Color.BLACK)
+        assertFalse(plain.sameAs(pixel))
     }
 
     @Test fun everyMaskIsASquareOfPixelsAndGaps() {
