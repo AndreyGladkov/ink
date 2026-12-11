@@ -3,17 +3,23 @@ package io.github.andreygladkov.inkmusic.play
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.graphics.PointF
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewConfiguration
 import io.github.andreygladkov.ink.eink.InkStyle
+import kotlin.math.hypot
 import kotlin.math.roundToInt
 
 /**
  * A thin track with the played part filled; only the few pixels that move are redrawn each second. A tap seeks to
- * its place on the track: dragging is left out, since the e-ink panel could not follow the finger.
+ * its place on the track, and a finger that slides is not a tap: dragging is left out, since the e-ink panel could
+ * not follow the finger.
  */
 class ProgressLine(context: Context) : View(context) {
     private val density = resources.displayMetrics.density
+    private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
+    private var down: PointF? = null
     private val linePx = (InkStyle.LINE_DP * density).roundToInt().coerceAtLeast(1)
     private val barPx = (BAR_DP * density).roundToInt()
     private val paint = Paint().apply {
@@ -40,10 +46,18 @@ class ProgressLine(context: Context) : View(context) {
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
         if (onSeek == null) return false
-        if (event.actionMasked == MotionEvent.ACTION_UP) {
-            val track = (width - paddingLeft - paddingRight).coerceAtLeast(1)
-            onSeek?.invoke(((event.x - paddingLeft) / track).coerceIn(0f, 1f))
-            performClick()
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> down = PointF(event.x, event.y)
+            MotionEvent.ACTION_UP -> {
+                val start = down
+                down = null
+                if (start != null && hypot(event.x - start.x, event.y - start.y) <= touchSlop) {
+                    val track = (width - paddingLeft - paddingRight).coerceAtLeast(1)
+                    onSeek?.invoke(((event.x - paddingLeft) / track).coerceIn(0f, 1f))
+                    performClick()
+                }
+            }
+            MotionEvent.ACTION_CANCEL -> down = null
         }
         return true
     }

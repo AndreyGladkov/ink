@@ -14,7 +14,6 @@ import io.github.andreygladkov.ink.eink.InkStyle
 import io.github.andreygladkov.ink.ui.InkTextView
 import kotlin.math.roundToInt
 
-/** A title with a switch beside it; the whole row takes the tap. */
 class OnOffSwitch(context: Context, title: String, isOn: Boolean, private val onChange: (Boolean) -> Unit) : LinearLayout(context), Checkable {
     private val density = resources.displayMetrics.density
     private val mark = Mark(context)

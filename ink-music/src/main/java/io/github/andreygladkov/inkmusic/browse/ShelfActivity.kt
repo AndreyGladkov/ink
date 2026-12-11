@@ -3,6 +3,7 @@ package io.github.andreygladkov.inkmusic.browse
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
@@ -25,6 +26,7 @@ class ShelfActivity : Activity() {
     private val name by lazy { intent.getStringExtra(EXTRA_NAME).orEmpty() }
     private val link = PlayerLink(this) { bar.show(it) }
     private val onTags: () -> Unit = { if (TagIndex.music.progress == null || kind == KIND_ARTIST || kind == KIND_ALBUM) library?.let(::show) }
+    private val onLibrary: (Uri, Library) -> Unit = { uri, found -> if (uri == tree?.uri && found !== library) show(found) }
     private lateinit var header: View
     private lateinit var shelf: ShelfView
     private lateinit var bar: NowPlayingBar
@@ -48,6 +50,7 @@ class ShelfActivity : Activity() {
         super.onStart()
         link.start()
         TagIndex.music.observe(onTags)
+        Libraries.music.observe(onLibrary)
         val tree = MusicFolder(this).tree ?: return finish()
         this.tree = tree
         Libraries.music.cached(tree)?.let(::show) ?: Libraries.music.refresh(tree) { found ->
@@ -57,6 +60,7 @@ class ShelfActivity : Activity() {
 
     override fun onStop() {
         TagIndex.music.forget(onTags)
+        Libraries.music.forget(onLibrary)
         link.stop()
         super.onStop()
     }

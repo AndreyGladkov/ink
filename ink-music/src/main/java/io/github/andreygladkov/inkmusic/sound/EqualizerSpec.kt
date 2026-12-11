@@ -18,7 +18,8 @@ data class EqualizerSpec(val bandsHz: List<Int>, val levels: IntRange, val prese
         var read: (Context) -> EqualizerSpec? = ::readFromPhone
         private var cached: EqualizerSpec? = null
 
-        fun of(context: Context): EqualizerSpec? = cached ?: read(context).also { cached = it }
+        /** A vendor effect may report no bands at all, which leaves nothing to show or to set. */
+        fun of(context: Context): EqualizerSpec? = cached ?: read(context)?.takeIf { it.bandsHz.isNotEmpty() }.also { cached = it }
 
         @VisibleForTesting
         fun forget() {

@@ -3,8 +3,12 @@ package io.github.andreygladkov.inkmusic.library
 import java.io.DataInputStream
 import java.io.DataOutputStream
 import java.io.File
+import java.io.IOException
 
-/** The last walk of a folder, so the next start shows it at once instead of after walking the folder again. */
+/**
+ * The last walk of a folder, so the next start shows it at once instead of after walking the folder again. Its
+ * directory keeps only the folder saved last: one given up is walked afresh if chosen again.
+ */
 class LibraryStore(private val file: File) {
     fun load(): Library? = runCatching {
         DataInputStream(file.inputStream().buffered()).use { input ->
@@ -41,7 +45,11 @@ class LibraryStore(private val file: File) {
                 writeUTF(it.value)
             }
         }
-        temporary.renameTo(file)
+        if (!temporary.renameTo(file)) {
+            temporary.delete()
+            throw IOException("Could not replace $file")
+        }
+        file.parentFile?.listFiles()?.filter { it != file }?.forEach { it.delete() }
     }
 
     private fun <T> DataInputStream.readList(item: DataInputStream.() -> T): List<T> = List(readInt()) { item() }

@@ -28,7 +28,7 @@ import io.github.andreygladkov.inkmusic.settings.FolderPicker
 import kotlin.math.roundToInt
 
 /** The books of the books folder and how far each has been listened to; a list redrawn only once its tags are read. */
-class BooksView(private val activity: Activity, private val link: PlayerLink) {
+class BooksView(private val activity: Activity, private val link: PlayerLink, private val onLoaded: () -> Unit = {}) {
     private val places = BookPlaces(activity)
     private val list = EntryList(activity, R.string.no_books)
     private val onTags: () -> Unit = { if (TagIndex.books.progress == null) shown?.let { (tree, library) -> show(tree, library) } }
@@ -72,7 +72,9 @@ class BooksView(private val activity: Activity, private val link: PlayerLink) {
     }
 
     private fun onFound(tree: DocumentTree, found: Library?) {
-        if (activity.isDestroyed || folder().tree?.uri != tree.uri) return
+        if (activity.isDestroyed) return
+        onLoaded()
+        if (folder().tree?.uri != tree.uri) return
         when {
             found == null -> showMessage(R.string.books_unavailable, canChoose = true)
             found !== shown?.second -> show(tree, found)

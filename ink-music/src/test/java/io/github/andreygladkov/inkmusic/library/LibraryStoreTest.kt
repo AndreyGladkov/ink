@@ -22,6 +22,13 @@ class LibraryStoreTest {
         assertEquals(library, store.load())
     }
 
+    @Test fun savingOneFolderDropsWhatWasSavedForAnother() {
+        val directory = temp.newFolder("library")
+        LibraryStore(directory.resolve("old")).save(Library("Old", emptyList(), emptyList()))
+        LibraryStore(directory.resolve("new")).save(Library("New", emptyList(), emptyList()))
+        assertEquals(listOf("new"), directory.list()!!.toList())
+    }
+
     @Test fun nothingSavedOrAnUnreadableFileLoadsNothing() {
         assertNull(LibraryStore(temp.root.resolve("missing")).load())
         val broken = temp.newFile("broken").apply { writeText("not a library") }

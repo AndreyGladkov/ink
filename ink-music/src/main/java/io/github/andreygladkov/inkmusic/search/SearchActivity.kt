@@ -3,6 +3,7 @@ package io.github.andreygladkov.inkmusic.search
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -42,6 +43,7 @@ class SearchActivity : Activity() {
     private var tree: DocumentTree? = null
     private var library: Library? = null
     private val update = Runnable { showResults() }
+    private val onLibrary: (Uri, Library) -> Unit = { uri, found -> if (uri == tree?.uri && found !== library) load(found) }
     private val onTags: () -> Unit = {
         showReading()
         main.removeCallbacks(update)
@@ -85,6 +87,7 @@ class SearchActivity : Activity() {
         super.onStart()
         link.start()
         TagIndex.music.observe(onTags)
+        Libraries.music.observe(onLibrary)
         showReading()
         val tree = MusicFolder(this).tree ?: return finish()
         this.tree = tree
@@ -93,6 +96,7 @@ class SearchActivity : Activity() {
 
     override fun onStop() {
         TagIndex.music.forget(onTags)
+        Libraries.music.forget(onLibrary)
         link.stop()
         main.removeCallbacks(update)
         super.onStop()

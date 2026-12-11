@@ -64,7 +64,7 @@ class MainActivity : Activity() {
         shelf = ShelfView(this, link, R.string.folder_empty)
         artists = TaggedList(this, R.string.no_artists)
         albums = TaggedList(this, R.string.folder_empty)
-        books = BooksView(this, link)
+        books = BooksView(this, link, ::showReindexing)
         bar = NowPlayingBar(this, link)
         search = InkHeader.button(this, R.drawable.ic_search, getString(R.string.search)) { if (shown != null) startActivity(SearchActivity.intent(this)) }
         reindex = InkHeader.button(this, R.drawable.ic_refresh, getString(R.string.reindex), ::reindex)
@@ -98,6 +98,7 @@ class MainActivity : Activity() {
         TagIndex.music.observe(onTags)
         refresh()
         books.start()
+        showReindexing()
     }
 
     override fun onResume() {
@@ -144,11 +145,10 @@ class MainActivity : Activity() {
     /** The icon stays inverted while the folders are walked, which can take minutes for a large library. */
     private fun reindex() {
         val tree = MusicFolder(this).tree ?: return
-        if (reindex.isSelected) return
-        reindex.isSelected = true
+        if (Libraries.music.isReindexing || Libraries.books.isReindexing) return
         Libraries.music.reindex(tree) { found ->
             if (isDestroyed) return@reindex
-            reindex.isSelected = false
+            showReindexing()
             if (MusicFolder(this).tree?.uri != tree.uri) return@reindex
             when {
                 found == null -> showMessage(R.string.folder_unavailable, canChoose = true)
@@ -156,6 +156,11 @@ class MainActivity : Activity() {
             }
         }
         books.reindex()
+        showReindexing()
+    }
+
+    private fun showReindexing() {
+        reindex.isSelected = Libraries.music.isReindexing || Libraries.books.isReindexing
     }
 
     private fun show(tree: DocumentTree, library: Library) {

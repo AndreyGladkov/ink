@@ -11,6 +11,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 
@@ -28,7 +30,7 @@ class LibrariesTest {
         music.write("b.mp3")
         assertEquals(listOf(listOf("a.mp3")), load(tree).map(::paths))
 
-        Libraries.music.forget()
+        Libraries.music.dropMemory()
         assertEquals(listOf(listOf("a.mp3")), load(tree).map(::paths))
     }
 
@@ -42,7 +44,7 @@ class LibrariesTest {
 
         music.write("b.mp3")
         assertEquals(listOf("a.mp3", "b.mp3"), paths(load(tree, Libraries.music::reindex).single()))
-        Libraries.music.forget()
+        Libraries.music.dropMemory()
         assertEquals(listOf(listOf("a.mp3", "b.mp3")), load(tree).map(::paths))
     }
 
@@ -57,6 +59,61 @@ class LibrariesTest {
         Libraries.music.reindex(tree) { reported = it }
         idleUntil { !Libraries.music.isWalking }
         assertNull(reported)
+    }
+
+    @Test fun aSavedLibraryWhoseFolderIsGoneIsNotShown() {
+        val music = TestMusic(temp.root)
+        music.write("a.mp3")
+        music.choose(context)
+        val tree = music.treeOf(context)
+        load(tree)
+        music.root.deleteRecursively()
+        Libraries.music.dropMemory()
+
+        var reported: Library? = null
+        var isDone = false
+        Libraries.music.refresh(tree) { library ->
+            reported = library
+            isDone = true
+        }
+        idleUntil { isDone }
+        assertNull(reported)
+    }
+
+    @Test fun aReindexAskedWhileTheSavedLibraryLoadsStillWalksTheFolder() {
+        val music = TestMusic(temp.root)
+        music.write("a.mp3")
+        music.choose(context)
+        val tree = music.treeOf(context)
+        load(tree)
+        music.write("b.mp3")
+        Libraries.music.dropMemory()
+
+        var reindexed: Library? = null
+        Libraries.music.refresh(tree) {}
+        Libraries.music.reindex(tree) { reindexed = it }
+        assertTrue(Libraries.music.isReindexing)
+        idleUntil { !Libraries.music.isWalking && !TagIndex.music.isUpdating }
+        assertEquals(listOf("a.mp3", "b.mp3"), paths(reindexed!!))
+        assertFalse(Libraries.music.isReindexing)
+    }
+
+    @Test fun anOpenScreenIsToldOfALibraryAReindexFound() {
+        val music = TestMusic(temp.root)
+        music.write("a.mp3")
+        music.choose(context)
+        val tree = music.treeOf(context)
+        load(tree)
+        val told = mutableListOf<Library>()
+        val listener: (android.net.Uri, Library) -> Unit = { uri, library -> if (uri == tree.uri) told += library }
+        Libraries.music.observe(listener)
+        load(tree, Libraries.music::reindex)
+        assertEquals(emptyList(), told)
+
+        music.write("b.mp3")
+        load(tree, Libraries.music::reindex)
+        Libraries.music.forget(listener)
+        assertEquals(listOf(listOf("a.mp3", "b.mp3")), told.map(::paths))
     }
 
     private fun paths(library: Library) = library.tracks.map { it.path }.sorted()
