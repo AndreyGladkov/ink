@@ -33,6 +33,8 @@
     <string name="tab_artists">Interpreten</string>
     <string name="tab_albums">Alben</string>
     <string name="reindex">Bibliothek neu einlesen</string>
+    <string name="reindexing">Bibliothek wird neu eingelesen…</string>
+    <string name="settings_library">Bibliothek</string>
     <string name="search">Suche</string>
     <string name="search_nothing">Nichts gefunden</string>
     <string name="reading_tags">Tags werden gelesen… %1$d / %2$d</string>

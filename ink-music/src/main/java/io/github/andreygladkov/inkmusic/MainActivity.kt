@@ -3,6 +3,7 @@ package io.github.andreygladkov.inkmusic
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
@@ -12,6 +13,7 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import androidx.annotation.StringRes
 import androidx.core.content.edit
+import io.github.andreygladkov.ink.eink.InkPixels
 import io.github.andreygladkov.ink.eink.InkStyle
 import io.github.andreygladkov.ink.files.DocumentTree
 import io.github.andreygladkov.ink.inkPrefs
@@ -41,9 +43,12 @@ import kotlin.math.roundToInt
 class MainActivity : Activity() {
     private val link = PlayerLink(this) { bar.show(it) }
     private val onTags: () -> Unit = { shown?.let { (tree, library) -> show(tree, library) } }
+    private val onLibrary: (Uri, Library) -> Unit = { uri, found ->
+        val tree = MusicFolder(this).tree
+        if (tree != null && uri == tree.uri && found !== shown?.second) show(tree, found)
+    }
     private lateinit var header: View
     private lateinit var search: View
-    private lateinit var reindex: InkButton
     private lateinit var tabBar: InkTabBar<Tab>
     private lateinit var lists: FrameLayout
     private lateinit var shelf: ShelfView
@@ -64,11 +69,10 @@ class MainActivity : Activity() {
         shelf = ShelfView(this, link, R.string.folder_empty)
         artists = TaggedList(this, R.string.no_artists)
         albums = TaggedList(this, R.string.folder_empty)
-        books = BooksView(this, link, ::showReindexing)
+        books = BooksView(this, link)
         bar = NowPlayingBar(this, link)
         search = InkHeader.button(this, R.drawable.ic_search, getString(R.string.search)) { if (shown != null) startActivity(SearchActivity.intent(this)) }
-        reindex = InkHeader.button(this, R.drawable.ic_refresh, getString(R.string.reindex), ::reindex)
-        header = InkHeader.of(this, InkHeader.title(this, getString(R.string.app_name)), null, reindex, search,
+        header = InkHeader.of(this, InkHeader.title(this, getString(R.string.app_name)), null, search,
             InkHeader.settings(this) { startActivity(SettingsActivity.intent(this)) })
         tabBar = InkTabBar(this, Tab.entries, inkPrefs().getBoolean(InkTabBar.PREF_LABELS, true), ::selectTab)
         lists = FrameLayout(this).apply {
@@ -96,9 +100,9 @@ class MainActivity : Activity() {
         super.onStart()
         link.start()
         TagIndex.music.observe(onTags)
+        Libraries.music.observe(onLibrary)
         refresh()
         books.start()
-        showReindexing()
     }
 
     override fun onResume() {
@@ -114,6 +118,7 @@ class MainActivity : Activity() {
 
     override fun onStop() {
         TagIndex.music.forget(onTags)
+        Libraries.music.forget(onLibrary)
         books.stop()
         link.stop()
         super.onStop()
@@ -140,27 +145,6 @@ class MainActivity : Activity() {
                 found !== shown?.second -> show(tree, found)
             }
         }
-    }
-
-    /** The icon stays inverted while the folders are walked, which can take minutes for a large library. */
-    private fun reindex() {
-        val tree = MusicFolder(this).tree ?: return
-        if (Libraries.music.isReindexing || Libraries.books.isReindexing) return
-        Libraries.music.reindex(tree) { found ->
-            if (isDestroyed) return@reindex
-            showReindexing()
-            if (MusicFolder(this).tree?.uri != tree.uri) return@reindex
-            when {
-                found == null -> showMessage(R.string.folder_unavailable, canChoose = true)
-                found !== shown?.second -> show(tree, found)
-            }
-        }
-        books.reindex()
-        showReindexing()
-    }
-
-    private fun showReindexing() {
-        reindex.isSelected = Libraries.music.isReindexing || Libraries.books.isReindexing
     }
 
     private fun show(tree: DocumentTree, library: Library) {
@@ -218,6 +202,7 @@ class MainActivity : Activity() {
         InkStyle.of(this),
         inkPrefs().getBoolean(InkTabBar.PREF_LABELS, true),
         inkPrefs().getBoolean(InkPagedList.PREF_SCROLL, false),
+        InkPixels.isOn,
     )
 
     private companion object {

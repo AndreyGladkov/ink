@@ -45,6 +45,7 @@ abstract class InkAboutActivity : InkPagedActivity() {
         section(getString(R.string.about_components))
         addOwnComponents()
         license(getString(R.string.about_noto), OFL)
+        license(getString(R.string.about_press_start), PRESS_START_OFL)
         license(getString(R.string.about_material), APACHE)
     }
 
@@ -69,6 +70,7 @@ abstract class InkAboutActivity : InkPagedActivity() {
         const val APACHE = "Apache-2.0.txt"
         private const val GPL = "GPL-3.0.txt"
         private const val OFL = "OFL-1.1.txt"
+        private const val PRESS_START_OFL = "OFL-1.1-Press-Start-2P.txt"
         private const val NOTE_GAP_DP = 8f
         private const val EXTRA_LICENSE = "license"
         private const val SOURCE_URL = "https://github.com/AndreyGladkov/ink"

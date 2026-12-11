@@ -24,6 +24,9 @@ class NowPlayingBar(private val activity: Activity, private val link: PlayerLink
         ellipsize = TextUtils.TruncateAt.END
         setOnClickListener { activity.startActivity(PlayerActivity.intent(activity)) }
     }
+    private val shuffle = iconButton(activity, R.drawable.ic_shuffle, activity.getString(R.string.shuffle)).apply {
+        setOnClickListener { link.player?.let { it.shuffleModeEnabled = !it.shuffleModeEnabled } }
+    }
     private val toggle = iconButton(activity, R.drawable.ic_play, activity.getString(R.string.play)).apply {
         setOnClickListener { link.player?.let(Queue::togglePlay) }
     }
@@ -34,6 +37,7 @@ class NowPlayingBar(private val activity: Activity, private val link: PlayerLink
         addView(LinearLayout(activity).apply {
             gravity = Gravity.CENTER_VERTICAL
             addView(title, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+            addView(shuffle, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
             addView(toggle, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
         }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
         visibility = View.GONE
@@ -44,6 +48,8 @@ class NowPlayingBar(private val activity: Activity, private val link: PlayerLink
         view.visibility = if (hasQueue) View.VISIBLE else View.GONE
         if (player == null || !hasQueue) return
         title.text = Queue.title(player.currentMediaItem, player.mediaMetadata)
+        shuffle.isSelected = player.shuffleModeEnabled
+        shuffle.visibility = if (Queue.isBook(player)) View.GONE else View.VISIBLE
         val isOn = Queue.isOn(player)
         toggle.icon = if (isOn) R.drawable.ic_pause else R.drawable.ic_play
         toggle.contentDescription = activity.getString(if (isOn) R.string.pause else R.string.play)

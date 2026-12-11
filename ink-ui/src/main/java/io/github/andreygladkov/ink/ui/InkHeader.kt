@@ -7,6 +7,7 @@ import android.view.View
 import android.widget.LinearLayout
 import androidx.annotation.DrawableRes
 import io.github.andreygladkov.ink.R
+import io.github.andreygladkov.ink.eink.InkPixels
 import io.github.andreygladkov.ink.eink.InkStyle
 import kotlin.math.roundToInt
 
@@ -42,7 +43,8 @@ object InkHeader {
     fun title(context: Context, text: String) = InkTextView(context).apply {
         this.text = text
         tag = TITLE_TAG
-        textScale = InkStyle.TITLE_SCALE
+        isPixel = true
+        textScale = if (InkPixels.isOn) InkPixels.TITLE_SCALE else InkStyle.TITLE_SCALE
         isBold = true
         maxLines = 1
         ellipsize = TextUtils.TruncateAt.END

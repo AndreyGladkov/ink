@@ -11,6 +11,7 @@ import android.widget.LinearLayout
 import androidx.core.content.edit
 import io.github.andreygladkov.ink.R
 import io.github.andreygladkov.ink.eink.A9Panel
+import io.github.andreygladkov.ink.eink.InkPixels
 import io.github.andreygladkov.ink.eink.InkStyle
 import io.github.andreygladkov.ink.haptics.HapticChannel
 import io.github.andreygladkov.ink.haptics.HapticStrength
@@ -43,6 +44,10 @@ object InkSettings {
         listOf(false to activity.getString(R.string.colors_black_on_white), true to activity.getString(R.string.colors_white_on_black)),
         InkStyle.of(activity).inverted,
     ) { inverted -> restyle(activity) { putBoolean(InkStyle.PREF_INVERTED, inverted) } }
+
+    fun pixels(activity: Activity): View = onOff(activity, R.string.settings_pixels, InkPixels.isOn) { isOn ->
+        restyle(activity) { putBoolean(InkPixels.PREF_PIXELS, isOn) }
+    }
 
     fun tabLabels(activity: Activity): View = onOff(activity, R.string.settings_tab_labels, activity.inkPrefs().getBoolean(InkTabBar.PREF_LABELS, true)) { labels ->
         activity.inkPrefs().edit { putBoolean(InkTabBar.PREF_LABELS, labels) }
@@ -113,6 +118,7 @@ object InkSettings {
     /** Style changes take effect on the next layout, so the screen is rebuilt at once to show them. */
     private fun restyle(activity: Activity, change: SharedPreferences.Editor.() -> Unit) {
         activity.inkPrefs().edit(commit = true, action = change)
+        InkPixels.refresh(activity)
         activity.recreate()
     }
 
