@@ -8,6 +8,7 @@ import android.util.AttributeSet
 import android.view.Gravity
 import android.view.ViewGroup
 import androidx.annotation.DrawableRes
+import io.github.andreygladkov.ink.eink.InkPixels
 import io.github.andreygladkov.ink.eink.InkStyle
 import io.github.andreygladkov.ink.eink.MonochromeIcons
 import io.github.andreygladkov.ink.eink.StemFit
@@ -128,7 +129,9 @@ open class InkButton @JvmOverloads constructor(
         val h = height.toFloat()
         val radius = if (isBordered || isFillRounded) radiusPx else 0f
         fill.color = style.foreground
-        if (isInverted) {
+        if (isInverted && isPlated) {
+            drawPlate(canvas, w, h)
+        } else if (isInverted) {
             drawShape(canvas, 0f, 0f, w, h, radius)
             if (joinedNeighbour(-1)?.isInverted == true) drawJoinLine(canvas, w, h)
         } else if (isBordered) {
@@ -139,6 +142,16 @@ open class InkButton @JvmOverloads constructor(
         }
         if (icon != 0) drawIcon(canvas)
         super.onDraw(canvas)
+    }
+
+    private val isPlated get() = InkPixels.isOn && !isBordered && icon != 0 && text.isNullOrEmpty() && !isJoinedStart && !isJoinedEnd
+
+    /** In the pixel look a lone icon is inverted on a square of its own, so selected neighbours stay apart. */
+    private fun drawPlate(canvas: Canvas, w: Float, h: Float) {
+        val side = minOf(iconSizePx + 2 * PLATE_PADDING_DP * density, w, h)
+        val left = (w - side) / 2
+        val top = (h - side) / 2
+        InkPixels.drawRect(canvas, left, top, left + side, top + side, borderPx.toFloat(), fill)
     }
 
     /** Two inverted neighbours would otherwise merge into one filled strip. */
@@ -157,10 +170,14 @@ open class InkButton @JvmOverloads constructor(
     }
 
     private fun drawShape(canvas: Canvas, left: Float, top: Float, right: Float, bottom: Float, radius: Float) {
-        if (!isJoinedStart && !isJoinedEnd) return canvas.drawRoundRect(left, top, right, bottom, radius, radius, fill)
         val isRtl = layoutDirection == LAYOUT_DIRECTION_RTL
         val leftRadius = if (if (isRtl) isJoinedEnd else isJoinedStart) 0f else radius
         val rightRadius = if (if (isRtl) isJoinedStart else isJoinedEnd) 0f else radius
+        if (InkPixels.isOn) {
+            val cut = borderPx.toFloat()
+            return InkPixels.drawRect(canvas, left, top, right, bottom, cut, fill, cutsLeft = leftRadius > 0f, cutsRight = rightRadius > 0f)
+        }
+        if (!isJoinedStart && !isJoinedEnd) return canvas.drawRoundRect(left, top, right, bottom, radius, radius, fill)
         cornerRadii.fill(leftRadius, 0, 2)
         cornerRadii.fill(rightRadius, 2, 6)
         cornerRadii.fill(leftRadius, 6, 8)
@@ -225,6 +242,7 @@ open class InkButton @JvmOverloads constructor(
         private const val ICON_DP = 32f
         private const val ICON_GAP_DP = 4f
         private const val BADGE_RADIUS_DP = 10f
+        private const val PLATE_PADDING_DP = 8f
         private const val BADGE_TEXT_TO_RADIUS = 1.4f
     }
 }

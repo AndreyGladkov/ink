@@ -21,6 +21,7 @@
     <string name="colors_black_on_white">Noir sur blanc</string>
     <string name="colors_white_on_black">Blanc sur noir</string>
     <string name="settings_tab_labels">Libellés des onglets</string>
+    <string name="settings_pixels">Style pixel</string>
     <string name="on">Activé</string>
     <string name="off">Désactivé</string>
     <string name="settings_haptics">Vibration</string>
@@ -35,6 +36,7 @@
     <string name="about_source">Code source</string>
     <string name="about_components">Composants</string>
     <string name="about_noto">Police Noto Emoji — SIL Open Font License 1.1</string>
+    <string name="about_press_start">Police Press Start 2P — SIL Open Font License 1.1</string>
     <string name="about_material">Icônes Material — Apache License 2.0</string>
     <string name="time_invalid">Cette heure n\'existe pas</string>
     <string name="half_of_day">Demi-journée</string>

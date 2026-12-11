@@ -8,6 +8,7 @@ import android.text.InputType
 import android.util.TypedValue
 import android.view.inputmethod.EditorInfo
 import android.widget.EditText
+import io.github.andreygladkov.ink.eink.InkPixels
 import io.github.andreygladkov.ink.eink.InkStyle
 import io.github.andreygladkov.ink.eink.StemFit
 import kotlin.math.roundToInt
@@ -83,6 +84,13 @@ class InkEditText(context: Context) : EditText(context) {
         val right = left + width
         val bottom = top + height
         fill.color = style.foreground
+        if (InkPixels.isOn) {
+            val cut = (BORDER_DP * density).roundToInt().coerceAtLeast(1).toFloat()
+            InkPixels.drawRect(canvas, left, top, right, bottom, cut, fill)
+            fill.color = style.background
+            InkPixels.drawRect(canvas, left + border, top + border, right - border, bottom - border, cut, fill)
+            return
+        }
         canvas.drawRoundRect(left, top, right, bottom, radius, radius, fill)
         fill.color = style.background
         val inner = (radius - border).coerceAtLeast(0f)

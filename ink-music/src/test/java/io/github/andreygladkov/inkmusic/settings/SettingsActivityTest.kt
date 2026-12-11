@@ -7,13 +7,20 @@ import androidx.test.core.app.ApplicationProvider
 import io.github.andreygladkov.ink.A9_QUALIFIERS
 import io.github.andreygladkov.ink.assertPureBlackAndWhite
 import io.github.andreygladkov.ink.contentRoot
+import io.github.andreygladkov.ink.descendants
+import io.github.andreygladkov.ink.eink.InkPixels
 import io.github.andreygladkov.ink.findOnPages
 import io.github.andreygladkov.ink.firstOnPages
+import io.github.andreygladkov.ink.idleUntil
 import io.github.andreygladkov.ink.render
+import io.github.andreygladkov.ink.inkPrefs
 import io.github.andreygladkov.ink.ui.InkButton
+import io.github.andreygladkov.ink.ui.InkChoiceRow
 import io.github.andreygladkov.ink.ui.InkTextView
 import io.github.andreygladkov.inkmusic.TestMusic
+import io.github.andreygladkov.inkmusic.library.Libraries
 import io.github.andreygladkov.inkmusic.library.MusicFolder
+import io.github.andreygladkov.inkmusic.library.TagIndex
 import org.junit.Rule
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
@@ -24,6 +31,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
@@ -49,6 +57,32 @@ class SettingsActivityTest {
         assertEquals(second.tree, MusicFolder(context).tree?.uri)
         assertTrue("Папка: Old" in texts(activity))
         assertTrue(context.contentResolver.persistedUriPermissions.none { it.uri == first.tree })
+    }
+
+    @Test fun theLibraryIsReadAgainFromTheSettings() {
+        TestMusic(temp.root, "Music").apply { write("a.mp3") }.choose(context)
+        val activity = Robolectric.buildActivity(SettingsActivity::class.java).setup().get()
+        button(activity, "Перечитать библиотеку").performClick()
+        assertTrue(Libraries.music.isReindexing)
+        idleUntil { !Libraries.music.isWalking && !TagIndex.music.isUpdating }
+        idleUntil { "Перечитываю библиотеку…" !in texts(activity) }
+        button(activity, "Перечитать библиотеку")
+    }
+
+    @Test fun thePixelStyleIsOnUntilTurnedOffInTheDisplaySettings() {
+        val activity = Robolectric.buildActivity(SettingsActivity::class.java).setup().get()
+        assertTrue(InkPixels.isOn)
+        val row = contentRoot(activity).firstOnPages<InkChoiceRow<*>> { it.title() == "Пиксельный стиль" }
+        descendants(row).filterIsInstance<InkButton>().single { it.text.toString() == "Выкл" }.performClick()
+        assertFalse(InkPixels.isOn)
+        assertFalse(context.inkPrefs().getBoolean(InkPixels.PREF_PIXELS, true))
+    }
+
+    @Test fun aboutListsThePixelFontWithItsLicense() {
+        val about = Robolectric.buildActivity(AboutActivity::class.java).setup().get()
+        contentRoot(about).firstOnPages<InkButton> { it.text.toString().startsWith("Шрифт Press Start 2P") }.performClick()
+        val license = Robolectric.buildActivity(AboutActivity::class.java, shadowOf(about).nextStartedActivity).setup().get()
+        assertTrue(contentRoot(license).findOnPages<InkTextView>().joinToString("\n") { it.text.toString() }.contains("Press Start 2P Project Authors"))
     }
 
     @Test fun withoutAFolderTheSettingsOfferToChooseOne() {
@@ -89,6 +123,8 @@ class SettingsActivityTest {
         val license = Robolectric.buildActivity(AboutActivity::class.java, shadowOf(about).nextStartedActivity).setup().get()
         assertTrue(contentRoot(license).findOnPages<InkTextView>().joinToString("\n") { it.text.toString() }.contains("Apache License"))
     }
+
+    private fun InkChoiceRow<*>.title() = descendants(this).filterIsInstance<InkTextView>().firstOrNull { it !is InkButton }?.text?.toString()
 
     private fun texts(activity: SettingsActivity) = contentRoot(activity).findOnPages<InkTextView>().map { it.text.toString() }
 

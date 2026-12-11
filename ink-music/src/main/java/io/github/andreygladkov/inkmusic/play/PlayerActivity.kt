@@ -18,6 +18,7 @@ import androidx.core.view.isVisible
 import androidx.media3.common.C
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
+import io.github.andreygladkov.ink.eink.InkPixels
 import io.github.andreygladkov.ink.eink.InkStyle
 import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkButtonRow
@@ -76,8 +77,9 @@ class PlayerActivity : Activity() {
             onSeek = { fraction -> link.player?.let { seek(it, fraction) } }
         }
         title = InkTextView(this).apply {
-            textScale = InkStyle.TITLE_SCALE
+            textScale = if (InkPixels.isOn) InkPixels.TITLE_SCALE else InkStyle.TITLE_SCALE
             isBold = true
+            isPixel = true
             gravity = Gravity.CENTER
             maxLines = TITLE_LINES
         }
@@ -87,6 +89,8 @@ class PlayerActivity : Activity() {
             gravity = Gravity.CENTER
         }
         position = InkTextView(this).apply {
+            isPixel = true
+            pixelStep = -1
             gravity = Gravity.CENTER
             setPadding(0, 0, 0, padding)
             setOnClickListener { link.player?.let(::showPosition) }
@@ -146,7 +150,9 @@ class PlayerActivity : Activity() {
                 gravity = Gravity.CENTER
                 setPadding(padding, padding, padding, padding)
                 addView(cover, LinearLayout.LayoutParams(MATCH_PARENT, dp(COVER_DP)).apply { bottomMargin = padding })
-                listOf(title, detail, chapter).forEach { addView(it, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT)) }
+                addView(title, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+                addView(detail, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(TITLE_GAP_DP) })
+                addView(chapter, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
                 addView(progress, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
                 listOf(position, problem, nothing).forEach { addView(it, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT)) }
             }, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
@@ -298,6 +304,7 @@ class PlayerActivity : Activity() {
         private val SPEEDS = listOf(1f, 1.25f, 1.5f, 1.75f, 2f)
         private const val COVER_DP = 160f
         private const val PADDING_DP = 16f
+        private const val TITLE_GAP_DP = 8f
         private const val CONTROL_ICON_DP = 36f
         private const val TITLE_LINES = 4
         private val REPEAT_LABELS = mapOf(

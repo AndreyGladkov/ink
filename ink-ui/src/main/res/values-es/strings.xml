@@ -21,6 +21,7 @@
     <string name="colors_black_on_white">Negro sobre blanco</string>
     <string name="colors_white_on_black">Blanco sobre negro</string>
     <string name="settings_tab_labels">Nombres de pestañas</string>
+    <string name="settings_pixels">Estilo píxel</string>
     <string name="on">Sí</string>
     <string name="off">No</string>
     <string name="settings_haptics">Vibración</string>
@@ -35,6 +36,7 @@
     <string name="about_source">Código fuente</string>
     <string name="about_components">Componentes</string>
     <string name="about_noto">Fuente Noto Emoji — SIL Open Font License 1.1</string>
+    <string name="about_press_start">Fuente Press Start 2P — SIL Open Font License 1.1</string>
     <string name="about_material">Iconos de Material — Apache License 2.0</string>
     <string name="time_invalid">Esa hora no existe</string>
     <string name="half_of_day">Periodo del día</string>
