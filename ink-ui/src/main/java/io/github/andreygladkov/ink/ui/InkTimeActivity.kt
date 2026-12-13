@@ -14,6 +14,7 @@ class InkTimeActivity : AutosaveActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         input = TimeInput(this, chosen(intent) ?: DEFAULT_TIME, DateFormat.is24HourFormat(this), savedInstanceState?.getBundle(STATE_TIME))
+        input.onDone = ::leave
         InkWindow.setContent(this, LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             addView(InkHeader.of(this@InkTimeActivity, intent.getStringExtra(EXTRA_TITLE).orEmpty(), ::leave))
@@ -21,6 +22,7 @@ class InkTimeActivity : AutosaveActivity() {
             input.setPadding(padding, 0, padding, padding)
             addView(input, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         })
+        input.showKeyboard()
     }
 
     override fun save(): Boolean {

@@ -92,14 +92,17 @@ class MainActivityTest {
         assertTrue("Будильники не заведены" in texts(open()))
     }
 
-    @Test fun theToggleTurnsAnAlarmOnAndOff() {
+    @Test fun theToggleIconTurnsAnAlarmOnAndOff() {
         store.save(Alarm(1, 7, 0))
         val activity = open()
         toggle(activity).performClick()
         assertFalse(store.get(1)!!.isEnabled)
-        assertEquals("Выкл", toggle(activity).text.toString())
+        assertEquals(R.drawable.ic_alarm_off, toggle(activity).icon)
+        assertEquals("Выкл", toggle(activity).stateDescription)
         toggle(activity).performClick()
         assertTrue(store.get(1)!!.isEnabled)
+        assertEquals(R.drawable.ic_alarm_on, toggle(activity).icon)
+        assertEquals("Вкл", toggle(activity).stateDescription)
     }
 
     @Test fun theBinDeletesAnAlarmOnASecondTap() {

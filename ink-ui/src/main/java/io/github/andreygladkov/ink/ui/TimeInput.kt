@@ -8,14 +8,13 @@ import android.widget.LinearLayout
 import io.github.andreygladkov.ink.R
 import io.github.andreygladkov.ink.eink.InkStyle
 import java.time.LocalTime
-import kotlin.math.roundToInt
 
 class TimeInput(context: Context, initial: LocalTime, is24Hour: Boolean, state: Bundle? = null) : LinearLayout(context) {
     private val opened = TimeEntry.of(initial.hour, initial.minute, is24Hour)
     var entry = state?.let(opened::restored) ?: opened
         private set
     val isChanged get() = entry != opened
-    private val shown = InkTextView(context).apply {
+    private val shown = DigitField(context, onKey = { change(entry.type(it)) }, onErase = { change(entry.erase()) }).apply {
         textScale = TIME_SCALE
         isBold = true
         gravity = Gravity.CENTER_HORIZONTAL
@@ -33,10 +32,18 @@ class TimeInput(context: Context, initial: LocalTime, is24Hour: Boolean, state: 
         addView(error, wide())
         if (!is24Hour) addView(InkChoiceRow(context, context.getString(R.string.half_of_day),
             listOf(false to context.getString(R.string.am), true to context.getString(R.string.pm)), entry.isPm) { pm -> entry = entry.copy(isPm = pm) })
-        addView(DigitKeypad(context, onKey = { change(entry.type(it)) }, onErase = { change(entry.erase()) }),
-            wide().apply { topMargin = (GAP_DP * resources.displayMetrics.density).roundToInt() })
         show()
     }
+
+    var onDone: (() -> Unit)?
+        get() = shown.onDone
+        set(value) {
+            shown.onDone = value
+        }
+
+    fun showKeyboard() = shown.showKeyboard()
+
+    fun hideKeyboard() = shown.hideKeyboard()
 
     fun time(): LocalTime? {
         val (hour, minute) = entry.toHourMinute() ?: run {
@@ -60,7 +67,6 @@ class TimeInput(context: Context, initial: LocalTime, is24Hour: Boolean, state: 
 
     private companion object {
         const val TIME_SCALE = 3f
-        const val GAP_DP = 8f
     }
 }
 

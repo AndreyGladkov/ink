@@ -88,6 +88,7 @@ class AlarmEditActivity : AutosaveActivity() {
         val padding = dp(PADDING_DP)
         setPadding(padding, 0, padding, padding)
         time = TimeInput(this@AlarmEditActivity, LocalTime.of(original.hour, original.minute), labels.is24Hour, timeState)
+        if (isNew && !isRequested) time.showKeyboard()
         addView(time, wide())
         addSection(getString(R.string.repeat))
         addView(dayButtons(), wide().apply { topMargin = dp(GAP_DP) })
@@ -117,12 +118,16 @@ class AlarmEditActivity : AutosaveActivity() {
         }, wide().apply { topMargin = dp(SECTION_GAP_DP) })
     }
 
+    /** The days share their borders as one block, so the week reads as a single row of choices. */
     private fun dayButtons(): View {
-        val row = InkButtonRow(this, dp(DAY_GAP_DP), InkStyle.SECONDARY_SCALE)
-        labels.week.forEach { day ->
+        val sharedBorder = (InkStyle.LINE_DP * resources.displayMetrics.density).roundToInt().coerceAtLeast(1)
+        val row = InkButtonRow(this, -sharedBorder, InkStyle.SECONDARY_SCALE)
+        labels.week.forEachIndexed { index, day ->
             row.addButton(InkButton(this).apply {
                 text = labels.day(day)
                 setPadding(0, paddingTop, 0, paddingBottom)
+                isJoinedStart = index > 0
+                isJoinedEnd = index < labels.week.lastIndex
                 isSelected = day in days
                 setOnClickListener {
                     days = if (day in days) days - day else days + day
@@ -214,7 +219,6 @@ class AlarmEditActivity : AutosaveActivity() {
         private const val DEFAULT_HOUR = 7
         private const val PADDING_DP = 16f
         private const val GAP_DP = 8f
-        private const val DAY_GAP_DP = 4f
         private const val SECTION_GAP_DP = 24f
 
         fun edit(context: Context, alarmId: Int): Intent = Intent(context, AlarmEditActivity::class.java).putExtra(EXTRA_ALARM_ID, alarmId)

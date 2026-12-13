@@ -1,6 +1,9 @@
 package io.github.andreygladkov.inkclock.timer
 
 import android.app.Application
+import android.os.Looper
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputMethodManager
 import android.widget.LinearLayout
 import androidx.test.core.app.ApplicationProvider
 import io.github.andreygladkov.ink.A9_QUALIFIERS
@@ -8,6 +11,8 @@ import io.github.andreygladkov.ink.assertPureBlackAndWhite
 import io.github.andreygladkov.ink.contentRoot
 import io.github.andreygladkov.ink.find
 import io.github.andreygladkov.ink.render
+import io.github.andreygladkov.ink.typeDigits
+import io.github.andreygladkov.ink.ui.DigitField
 import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkTextView
 import io.github.andreygladkov.ink.ui.InkButtonRow
@@ -16,6 +21,7 @@ import io.github.andreygladkov.inkclock.Tab
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import kotlin.test.Test
@@ -34,7 +40,7 @@ class TimerScreenTest {
     @Test fun aTimerIsTypedStartedPausedAndResetInBlackAndWhite() {
         val activity = open()
         assertTrue("00ч 00м 00с" in texts(activity), "${texts(activity)}")
-        listOf("5", "00").forEach { button(activity, it).performClick() }
+        contentRoot(activity).typeDigits("500")
         assertTrue("00ч 05м 00с" in texts(activity))
         assertPureBlackAndWhite(render(contentRoot(activity)))
 
@@ -51,6 +57,18 @@ class TimerScreenTest {
         button(activity, "Сброс").performClick()
         assertEquals(Timer.Idle, store.timer())
         assertTrue(button(activity, "5 мин").isShown)
+    }
+
+    @Test fun theNumberPadOpensOnTheTimerAndItsDoneKeyStartsIt() {
+        val activity = open()
+        shadowOf(Looper.getMainLooper()).idle()
+        val keyboard = shadowOf(activity.getSystemService(InputMethodManager::class.java))
+        assertTrue(keyboard.isSoftInputVisible)
+        val connection = contentRoot(activity).find<DigitField>().single().onCreateInputConnection(EditorInfo())
+        connection.commitText("130", 1)
+        connection.performEditorAction(EditorInfo.IME_ACTION_DONE)
+        assertEquals(90_000, (store.timer() as Timer.Running).durationMs)
+        assertFalse(keyboard.isSoftInputVisible)
     }
 
     @Test fun recentDurationsAreBorderlessAndDividedAndStartAtOnce() {
