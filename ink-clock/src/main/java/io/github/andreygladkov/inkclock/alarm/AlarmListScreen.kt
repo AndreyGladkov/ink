@@ -86,11 +86,9 @@ class AlarmListScreen(private val activity: Activity) : LinearLayout(activity), 
                 maxLines = 2
             })
         }, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
-        val toggle = InkButton(activity).apply {
-            setText(if (alarm.isEnabled) InkR.string.on else InkR.string.off)
-            contentDescription = activity.getString(R.string.toggle_alarm, labels.time(alarm.hour, alarm.minute))
-            isSelected = alarm.isEnabled
-            minWidth = dp(TOGGLE_WIDTH_DP)
+        val description = activity.getString(R.string.toggle_alarm, labels.time(alarm.hour, alarm.minute))
+        val toggle = iconButton(activity, if (alarm.isEnabled) R.drawable.ic_alarm_on else R.drawable.ic_alarm_off, description).apply {
+            stateDescription = activity.getString(if (alarm.isEnabled) InkR.string.on else InkR.string.off)
             setOnClickListener {
                 AlarmActions.save(activity, alarm.copy(isEnabled = !alarm.isEnabled))
                 load()
@@ -117,7 +115,6 @@ class AlarmListScreen(private val activity: Activity) : LinearLayout(activity), 
 
     private companion object {
         const val PADDING_DP = 16f
-        const val TOGGLE_WIDTH_DP = 88f
         const val TIME_SCALE = 2f
         const val MINUTE_MS = 60_000L
     }
