@@ -1,0 +1,1 @@
+InkLine OS can read the apps of the «Drifting» category to pause endless scrolling in them. Notifications of running services, such as DSU, stay in the shade and are left out of the notification list.
