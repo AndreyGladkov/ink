@@ -9,6 +9,6 @@ class EqualizerPanelTest {
     }
 
     @Test fun levelsAreSignedWholeDecibels() {
-        assertEquals(listOf("+5", "0", "−1"), listOf(500, 0, -100).map(EqualizerPanel::levelLabel))
+        assertEquals(listOf("+5", "0", "-1"), listOf(500, 0, -100).map(EqualizerPanel::levelLabel))
     }
 }

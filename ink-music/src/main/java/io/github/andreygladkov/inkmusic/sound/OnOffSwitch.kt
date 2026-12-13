@@ -10,6 +10,7 @@ import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.Checkable
 import android.widget.LinearLayout
 import android.widget.Switch
+import io.github.andreygladkov.ink.eink.InkPixels
 import io.github.andreygladkov.ink.eink.InkStyle
 import io.github.andreygladkov.ink.ui.InkTextView
 import kotlin.math.roundToInt
@@ -70,6 +71,7 @@ class OnOffSwitch(context: Context, title: String, isOn: Boolean, private val on
         }
 
         override fun onDraw(canvas: Canvas) {
+            if (InkPixels.isOn) return drawPixels(canvas)
             val radius = height / 2f
             val w = width.toFloat()
             val h = height.toFloat()
@@ -78,6 +80,16 @@ class OnOffSwitch(context: Context, title: String, isOn: Boolean, private val on
             val knob = radius - line * 2
             val center = if (isOn) w - radius else radius
             canvas.drawCircle(center, radius, knob, if (isOn) paper else ink)
+        }
+
+        private fun drawPixels(canvas: Canvas) {
+            val w = width.toFloat()
+            val h = height.toFloat()
+            InkPixels.drawRect(canvas, 0f, 0f, w, h, line, ink)
+            if (!isOn) InkPixels.drawRect(canvas, line, line, w - line, h - line, line, paper)
+            val knob = h - line * 4
+            val left = if (isOn) w - line * 2 - knob else line * 2
+            InkPixels.drawRect(canvas, left, line * 2, left + knob, line * 2 + knob, line, if (isOn) paper else ink)
         }
     }
 

@@ -2,10 +2,14 @@ package io.github.andreygladkov.ink.ui
 
 import android.content.Context
 import android.graphics.Color
+import android.graphics.Typeface
 import androidx.test.core.app.ApplicationProvider
 import io.github.andreygladkov.ink.A9_QUALIFIERS
+import io.github.andreygladkov.ink.R
+import io.github.andreygladkov.ink.eink.InkPixels
 import io.github.andreygladkov.ink.eink.InkStyle
 import io.github.andreygladkov.ink.render
+import org.junit.After
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -19,6 +23,30 @@ import kotlin.math.roundToInt
 @Config(qualifiers = A9_QUALIFIERS)
 class InkButtonTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
+
+    @After fun pixelsOff() {
+        InkPixels.face = null
+    }
+
+    @Test fun inThePixelLookSelectedIconsSitOnEqualSquaresWhateverTheirCellWidth() {
+        InkPixels.face = Typeface.DEFAULT
+        val density = context.resources.displayMetrics.density
+        val side = ((24 + 2 * 8) * density).roundToInt()
+        listOf(150, 200).forEach { width ->
+            val button = iconButton(context, R.drawable.ic_arrow_back, "back").apply { isSelected = true }
+            val bitmap = render(button, width = width, height = 150)
+            val row = (0 until width).filter { bitmap.getPixel(it, 75) == Color.BLACK }
+            assertEquals(side, row.last() - row.first() + 1, "width $width")
+            assertEquals(Color.TRANSPARENT, bitmap.getPixel(width / 2, 75 - side / 2 - 3))
+            assertEquals(Color.TRANSPARENT, bitmap.getPixel(width / 2 - side / 2 - 3, 75))
+        }
+    }
+
+    @Test fun aSelectedTabWithALabelStillFillsItsCell() {
+        InkPixels.face = Typeface.DEFAULT
+        val bitmap = render(pressed { isBordered = false; icon = R.drawable.ic_arrow_back; text = "Tab" }, width = 300, height = 150)
+        assertEquals(Color.BLACK, bitmap.getPixel(0, 0))
+    }
 
     @Test fun pressedBorderedButtonKeepsItsRoundedCorners() {
         val bitmap = render(pressed { isBordered = true }, width = 300, height = 150)

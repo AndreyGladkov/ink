@@ -21,6 +21,7 @@
     <string name="colors_black_on_white">Чёрным по белому</string>
     <string name="colors_white_on_black">Белым по чёрному</string>
     <string name="settings_tab_labels">Подписи вкладок</string>
+    <string name="settings_pixels">Пиксельный стиль</string>
     <string name="on">Вкл</string>
     <string name="off">Выкл</string>
     <string name="settings_haptics">Вибрация</string>
@@ -35,6 +36,7 @@
     <string name="about_source">Исходный код</string>
     <string name="about_components">Компоненты</string>
     <string name="about_noto">Шрифт Noto Emoji — SIL Open Font License 1.1</string>
+    <string name="about_press_start">Шрифт Press Start 2P — SIL Open Font License 1.1</string>
     <string name="about_material">Иконки Material — Apache License 2.0</string>
     <string name="time_invalid">Такого времени нет</string>
     <string name="half_of_day">Половина дня</string>

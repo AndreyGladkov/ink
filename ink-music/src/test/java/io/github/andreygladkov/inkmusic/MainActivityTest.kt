@@ -76,22 +76,21 @@ class MainActivityTest {
         assertEquals(ShelfActivity::class.java.name, shadowOf(activity).nextStartedActivity.component?.className)
     }
 
-    @Test fun playQueuesTheWholeFolderInItsOrderAndShuffleShufflesIt() {
+    @Test fun theFoldersListHasNoPlayRowAndTheBarBelowShufflesTheQueue() {
         val music = TestMusic(temp.root)
-        listOf("Rock/a.mp3", "Jazz/b.flac", "02 Two.mp3").forEach { music.write(it) }
+        listOf("01 One.mp3", "02 Two.mp3").forEach { music.write(it) }
         music.choose(context)
         val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
         idleUntil { rows(activity).isNotEmpty() }
+        assertTrue(contentRoot(activity).find<InkButton>().none { it.isShown && it.text.toString() in setOf("Играть", "Перемешать") })
 
-        button(activity, "Играть").performClick()
-        assertEquals(listOf("Jazz/b.flac", "Rock/a.mp3", "02 Two.mp3"), player.items.map { it.mediaId })
-        assertTrue(player.playing)
-        assertFalse(player.shuffle)
-        assertEquals(PlayerActivity::class.java.name, shadowOf(activity).nextStartedActivity.component?.className)
-
-        button(activity, "Перемешать").performClick()
+        row(activity, "01 One").performClick()
+        val shuffle = contentRoot(activity).find<InkButton>().first { it.contentDescription == "Перемешать" }
+        idleUntil { shuffle.isShown }
+        assertFalse(shuffle.isSelected)
+        shuffle.performClick()
         assertTrue(player.shuffle)
-        assertEquals(3, player.items.size)
+        idleUntil { shuffle.isSelected }
     }
 
     @Test fun aTrackPlaysItsOwnFolderFromIt() {
@@ -182,12 +181,11 @@ class MainActivityTest {
         idleUntil { rows(activity).isNotEmpty() && !Libraries.music.isWalking }
         assertEquals(listOf("a"), rows(activity))
 
-        val reindex = contentRoot(activity).find<InkButton>().first { it.contentDescription == "Перечитать библиотеку" }
-        reindex.performClick()
-        assertTrue(reindex.isSelected)
+        assertTrue(contentRoot(activity).find<InkButton>().none { it.contentDescription == "Перечитать библиотеку" })
+
+        Libraries.music.reindex(music.treeOf(context)) {}
         idleUntil { !Libraries.music.isWalking && !TagIndex.music.isUpdating }
         assertEquals(listOf("a", "b"), rows(activity))
-        assertFalse(reindex.isSelected)
     }
 
     private fun tab(activity: Activity, label: String) = contentRoot(activity).find<InkButton>().first { it.text.toString() == label && it.icon != 0 }

@@ -63,6 +63,7 @@ class Libraries private constructor(private val directory: String, val tags: Tag
             val found = if (tree.isGranted) find(tree, known, isForced, store) else null
             main.post {
                 pending.remove(tree.uri)
+                if (found == null && last?.first == tree.uri) last = null
                 when {
                     found == null -> running.callbacks.forEach { it(null) }
                     found === cached(tree) -> running.callbacks.forEach { it(found) }

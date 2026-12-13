@@ -1,6 +1,7 @@
 package io.github.andreygladkov.inkmusic.books
 
 import android.app.Activity
+import android.net.Uri
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
@@ -28,11 +29,12 @@ import io.github.andreygladkov.inkmusic.settings.FolderPicker
 import kotlin.math.roundToInt
 
 /** The books of the books folder and how far each has been listened to; a list redrawn only once its tags are read. */
-class BooksView(private val activity: Activity, private val link: PlayerLink, private val onLoaded: () -> Unit = {}) {
+class BooksView(private val activity: Activity, private val link: PlayerLink) {
     private val places = BookPlaces(activity)
     private val list = EntryList(activity, R.string.no_books)
     private val onTags: () -> Unit = { if (TagIndex.books.progress == null) shown?.let { (tree, library) -> show(tree, library) } }
     private var shown: Pair<DocumentTree, Library>? = null
+    private val onLibrary: (Uri, Library) -> Unit = { uri, found -> folder().tree?.takeIf { it.uri == uri }?.let { onFound(it, found) } }
     private val padding = (PADDING_DP * activity.resources.displayMetrics.density).roundToInt()
     private val messageText = InkTextView(activity).apply { gravity = Gravity.CENTER }
     private val choose = InkButton(activity).apply {
@@ -54,14 +56,13 @@ class BooksView(private val activity: Activity, private val link: PlayerLink, pr
 
     fun start() {
         TagIndex.books.observe(onTags)
+        Libraries.books.observe(onLibrary)
         refresh()
     }
 
-    fun stop() = TagIndex.books.forget(onTags)
-
-    fun reindex() {
-        val tree = folder().tree ?: return
-        Libraries.books.reindex(tree) { found -> onFound(tree, found) }
+    fun stop() {
+        TagIndex.books.forget(onTags)
+        Libraries.books.forget(onLibrary)
     }
 
     fun refresh() {
@@ -72,9 +73,7 @@ class BooksView(private val activity: Activity, private val link: PlayerLink, pr
     }
 
     private fun onFound(tree: DocumentTree, found: Library?) {
-        if (activity.isDestroyed) return
-        onLoaded()
-        if (folder().tree?.uri != tree.uri) return
+        if (activity.isDestroyed || folder().tree?.uri != tree.uri) return
         when {
             found == null -> showMessage(R.string.books_unavailable, canChoose = true)
             found !== shown?.second -> show(tree, found)

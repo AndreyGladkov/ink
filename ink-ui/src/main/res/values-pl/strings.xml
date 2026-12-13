@@ -21,6 +21,7 @@
     <string name="colors_black_on_white">Czarne na białym</string>
     <string name="colors_white_on_black">Białe na czarnym</string>
     <string name="settings_tab_labels">Podpisy kart</string>
+    <string name="settings_pixels">Styl pikselowy</string>
     <string name="on">Wł.</string>
     <string name="off">Wył.</string>
     <string name="settings_haptics">Wibracje</string>
@@ -35,6 +36,7 @@
     <string name="about_source">Kod źródłowy</string>
     <string name="about_components">Komponenty</string>
     <string name="about_noto">Czcionka Noto Emoji — SIL Open Font License 1.1</string>
+    <string name="about_press_start">Czcionka Press Start 2P — SIL Open Font License 1.1</string>
     <string name="about_material">Ikony Material — Apache License 2.0</string>
     <string name="time_invalid">Nie ma takiej godziny</string>
     <string name="half_of_day">Pora dnia</string>
