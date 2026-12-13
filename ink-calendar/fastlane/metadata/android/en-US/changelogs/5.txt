@@ -1,0 +1,1 @@
+Event times are typed on the number pad of the phone's keyboard, which opens at once; ✓ on it saves the time. A text field hides its hint while you type.
