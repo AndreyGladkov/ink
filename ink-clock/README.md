@@ -16,8 +16,8 @@ Every pixel is pure black or white, with no antialiasing and no animations. Noth
 
 ## Features
 
-- Alarms with repeat days, a label, a ringtone and vibration. The time is typed on a keypad. A ringing alarm opens over the lock screen; Snooze is the big button and Dismiss has to be held for a second. Alarms ring after a reboot even before the phone is unlocked.
-- Timer typed on a keypad, with the last four durations one tap away, pause, +1 min and a fixed "until 21:45" in the notification.
+- Alarms with repeat days, a label, a ringtone and vibration. The time is typed on the number pad of the phone's keyboard. A ringing alarm opens over the lock screen; Snooze is the big button and Dismiss has to be held for a second. Alarms ring after a reboot even before the phone is unlocked.
+- Timer typed on the number pad of the phone's keyboard, with the last four durations one tap away, pause, +1 min and a fixed "until 21:45" in the notification.
 - Stopwatch with laps on pages; its seconds tick only while it is on screen.
 - Pomodoro drawn as a big tomato: work eats it clockwise one minute at a time and a break fills it back. Work, break and long-break lengths, the cycle and a daily goal are set in Settings; the next phase starts on a tap. The screen can stay on during a phase.
 - Desk clock and a screensaver for charging: the time, the date and the next alarm, or the pomodoro under way. On the Hisense A9 the panel is fully refreshed once an hour through [A9PatchingService](https://github.com/AndreyGladkov/A9PatchingService).
@@ -77,8 +77,8 @@ Bundled components: Noto Emoji font (SIL Open Font License 1.1) and Material ico
   <img src="fastlane/metadata/android/ru/images/phoneScreenshots/6.png" width="160">
 </p>
 
-- Будильники с днями повтора, подписью, мелодией и вибрацией. Время набирается на цифровой клавиатуре. Звонящий будильник открывается поверх экрана блокировки; «Отложить» — большая кнопка, а «Отключить» нужно удерживать секунду. После перезагрузки будильники звонят ещё до разблокировки телефона.
-- Таймер с набором на клавиатуре, четырьмя последними значениями под рукой, паузой, «+1 мин» и неподвижным «до 21:45» в уведомлении.
+- Будильники с днями повтора, подписью, мелодией и вибрацией. Время набирается на цифровой раскладке клавиатуры телефона. Звонящий будильник открывается поверх экрана блокировки; «Отложить» — большая кнопка, а «Отключить» нужно удерживать секунду. После перезагрузки будильники звонят ещё до разблокировки телефона.
+- Таймер с набором на цифровой раскладке клавиатуры телефона, четырьмя последними значениями под рукой, паузой, «+1 мин» и неподвижным «до 21:45» в уведомлении.
 - Секундомер с кругами постранично; секунды тикают только пока он на экране.
 - Помодоро в виде большого помидора: работа съедает его по часовой стрелке по минуте, перерыв наливает обратно. Длительность работы и перерывов, цикл и цель на день задаются в настройках; следующая фаза начинается по нажатию. Экран можно не гасить во время фазы.
 - Настольные часы и заставка на время зарядки: время, дата и ближайший будильник или идущий помодоро. На Hisense A9 панель раз в час полностью перерисовывается через [A9PatchingService](https://github.com/AndreyGladkov/A9PatchingService).

@@ -2,12 +2,17 @@ package io.github.andreygladkov.ink.ui
 
 import android.app.Activity
 import android.app.Application
+import android.os.Looper
+import android.text.InputType
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputMethodManager
 import androidx.test.core.app.ApplicationProvider
 import io.github.andreygladkov.ink.A9_QUALIFIERS
 import io.github.andreygladkov.ink.assertPureBlackAndWhite
 import io.github.andreygladkov.ink.contentRoot
 import io.github.andreygladkov.ink.find
 import io.github.andreygladkov.ink.render
+import io.github.andreygladkov.ink.typeDigits
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
@@ -83,14 +88,26 @@ class InkTimeActivityTest {
         assertEquals(LocalTime.of(8, 15), InkTimeActivity.chosen(shadowOf(activity).resultIntent))
     }
 
+    @Test fun theNumberPadOpensAtOnceAndItsDoneKeyTakesTheTime() {
+        val activity = open(LocalTime.of(7, 45))
+        shadowOf(Looper.getMainLooper()).idle()
+        assertTrue(shadowOf(activity.getSystemService(InputMethodManager::class.java)).isSoftInputVisible)
+        val field = contentRoot(activity).find<DigitField>().single()
+        val info = EditorInfo()
+        val connection = field.onCreateInputConnection(info)
+        assertEquals(InputType.TYPE_CLASS_NUMBER, info.inputType)
+        connection.commitText("815", 1)
+        connection.performEditorAction(EditorInfo.IME_ACTION_DONE)
+        assertTrue(activity.isFinishing)
+        assertEquals(LocalTime.of(8, 15), InkTimeActivity.chosen(shadowOf(activity).resultIntent))
+    }
+
     private fun open(time: LocalTime?): InkTimeActivity =
         Robolectric.buildActivity(InkTimeActivity::class.java, InkTimeActivity.intent(context, "Напоминание", time)).setup().get()
 
-    private fun type(activity: InkTimeActivity, vararg keys: String) = keys.forEach { key -> button(activity, key).performClick() }
+    private fun type(activity: InkTimeActivity, vararg keys: String) = contentRoot(activity).typeDigits(keys.joinToString(""))
 
     private fun back(activity: InkTimeActivity) = contentRoot(activity).find<InkButton>().single { it.contentDescription == "Назад" }.performClick()
-
-    private fun button(activity: InkTimeActivity, label: String) = contentRoot(activity).find<InkButton>().single { it.text.toString() == label }
 
     private fun texts(activity: InkTimeActivity) = contentRoot(activity).find<InkTextView>().map { it.text.toString() }
 }

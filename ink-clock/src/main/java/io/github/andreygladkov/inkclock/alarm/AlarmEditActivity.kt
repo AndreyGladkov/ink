@@ -88,6 +88,7 @@ class AlarmEditActivity : AutosaveActivity() {
         val padding = dp(PADDING_DP)
         setPadding(padding, 0, padding, padding)
         time = TimeInput(this@AlarmEditActivity, LocalTime.of(original.hour, original.minute), labels.is24Hour, timeState)
+        if (isNew && !isRequested) time.showKeyboard()
         addView(time, wide())
         addSection(getString(R.string.repeat))
         addView(dayButtons(), wide().apply { topMargin = dp(GAP_DP) })

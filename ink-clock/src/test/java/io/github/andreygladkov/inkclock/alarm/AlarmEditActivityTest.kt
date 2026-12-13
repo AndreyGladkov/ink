@@ -8,8 +8,10 @@ import androidx.test.core.app.ApplicationProvider
 import io.github.andreygladkov.ink.A9_QUALIFIERS
 import io.github.andreygladkov.ink.assertPureBlackAndWhite
 import io.github.andreygladkov.ink.contentRoot
+import io.github.andreygladkov.ink.eraseDigit
 import io.github.andreygladkov.ink.find
 import io.github.andreygladkov.ink.render
+import io.github.andreygladkov.ink.typeDigits
 import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkEditText
 import io.github.andreygladkov.ink.ui.InkTextView
@@ -33,11 +35,11 @@ class AlarmEditActivityTest {
     private val context = ApplicationProvider.getApplicationContext<Application>()
     private val store = AlarmStore.of(context)
 
-    @Test fun aNewAlarmIsTypedOnTheKeypadAndSaved() {
+    @Test fun aNewAlarmIsTypedOnTheKeyboardAndSaved() {
         val activity = open(AlarmEditActivity.create(context))
         assertTrue("07:00" in texts(activity))
         assertPureBlackAndWhite(render(contentRoot(activity)))
-        listOf("6", "4", "5").forEach { button(activity, it).performClick() }
+        contentRoot(activity).typeDigits("645")
         assertTrue("06:45" in texts(activity))
         button(activity, "Пн").performClick()
         button(activity, "Пт").performClick()
@@ -49,13 +51,13 @@ class AlarmEditActivityTest {
 
     @Test fun theDoubleZeroKeyTypesAWholeHour() {
         val activity = open(AlarmEditActivity.create(context))
-        listOf("6", "00").forEach { button(activity, it).performClick() }
+        contentRoot(activity).typeDigits("600")
         assertTrue("06:00" in texts(activity), "${texts(activity)}")
     }
 
     @Test fun anImpossibleTimeIsNotSaved() {
         val activity = open(AlarmEditActivity.create(context))
-        listOf("9", "7", "5").forEach { button(activity, it).performClick() }
+        contentRoot(activity).typeDigits("975")
         back(activity)
         assertTrue(contentRoot(activity).find<InkTextView>().single { it.text.toString() == "Такого времени нет" }.isShown)
         assertFalse(activity.isFinishing)
@@ -94,7 +96,7 @@ class AlarmEditActivityTest {
     @Test fun editsSurviveRecreation() {
         store.save(Alarm(5, 7, 30, isEnabled = false))
         val controller = Robolectric.buildActivity(AlarmEditActivity::class.java, AlarmEditActivity.edit(context, 5)).setup()
-        listOf("6", "4", "5").forEach { button(controller.get(), it).performClick() }
+        contentRoot(controller.get()).typeDigits("645")
         button(controller.get(), "Пн").performClick()
         contentRoot(controller.get()).find<InkEditText>().single().setText("Спортзал")
         button(controller.get(), "По умолчанию").performClick()
@@ -134,9 +136,9 @@ class AlarmEditActivityTest {
         store.save(Alarm(5, 7, 30, label = "Подъём", isEnabled = false))
         val activity = open(AlarmEditActivity.edit(context, 5))
         assertTrue("07:30" in texts(activity))
-        listOf("8", "1", "5").forEach { button(activity, it).performClick() }
-        contentRoot(activity).find<InkButton>().single { it.contentDescription == "Стереть" }.performClick()
-        button(activity, "0").performClick()
+        contentRoot(activity).typeDigits("815")
+        contentRoot(activity).eraseDigit()
+        contentRoot(activity).typeDigits("0")
         back(activity)
         assertEquals(Alarm(5, 8, 10, label = "Подъём"), store.get(5))
     }

@@ -6,7 +6,7 @@ import android.view.View
 import android.widget.LinearLayout
 import io.github.andreygladkov.ink.eink.InkStyle
 import io.github.andreygladkov.ink.ui.DigitEntry
-import io.github.andreygladkov.ink.ui.DigitKeypad
+import io.github.andreygladkov.ink.ui.DigitField
 import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkButtonRow
 import io.github.andreygladkov.ink.ui.InkTextView
@@ -23,15 +23,16 @@ class TimerScreen(private val activity: Activity) : LinearLayout(activity), TabS
     private val gap = dp(GAP_DP)
     private var entry = DigitEntry("", ENTRY_DIGITS)
 
-    private val entryView = big()
+    private val entryView = DigitField(activity, onKey = { entry = entry.type(it); showEntry() }, onErase = { entry = entry.erase(); showEntry() }).apply {
+        bigText()
+        onDone = { start(entryMs()) }
+    }
     private val recent = LinearLayout(activity).apply { orientation = VERTICAL }
     private val setup = LinearLayout(activity).apply {
         orientation = VERTICAL
         addView(entryView, wide())
         addView(View(activity), LayoutParams(0, 0, 1f))
         addView(recent, wide())
-        addView(DigitKeypad(activity, onKey = { entry = entry.type(it); showEntry() }, onErase = { entry = entry.erase(); showEntry() }),
-            wide().apply { topMargin = gap })
         addView(InkButton(activity).apply {
             setText(R.string.start)
             setOnClickListener { start(entryMs()) }
@@ -74,6 +75,7 @@ class TimerScreen(private val activity: Activity) : LinearLayout(activity), TabS
 
     override fun onPause() {
         removeCallbacks(tick)
+        entryView.hideKeyboard()
     }
 
     private fun show() {
@@ -82,7 +84,10 @@ class TimerScreen(private val activity: Activity) : LinearLayout(activity), TabS
         setup.visibility = if (timer == Timer.Idle) VISIBLE else GONE
         running.visibility = if (timer == Timer.Idle) GONE else VISIBLE
         when (timer) {
-            Timer.Idle -> showRecent()
+            Timer.Idle -> {
+                showRecent()
+                entryView.showKeyboard()
+            }
             is Timer.Running -> {
                 val left = timer.remaining(now())
                 remaining.text = labels.remaining(left)
@@ -126,6 +131,7 @@ class TimerScreen(private val activity: Activity) : LinearLayout(activity), TabS
 
     private fun start(durationMs: Long) {
         if (durationMs <= 0) return
+        entryView.hideKeyboard()
         TimerActions.start(activity, durationMs)
         entry = DigitEntry("", ENTRY_DIGITS)
         showEntry()
@@ -137,7 +143,9 @@ class TimerScreen(private val activity: Activity) : LinearLayout(activity), TabS
         return ((hours * 60L + minutes) * 60 + seconds) * 1000
     }
 
-    private fun big() = InkTextView(activity).apply {
+    private fun big() = InkTextView(activity).apply { bigText() }
+
+    private fun InkTextView.bigText() {
         textScale = BIG_SCALE
         isBold = true
         gravity = Gravity.CENTER_HORIZONTAL
