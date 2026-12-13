@@ -2,6 +2,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <permission
+        android:name="${applicationId}.permission.READ_DRIFTING_APPS"
+        android:protectionLevel="signature|privileged" />
+
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
     <!-- Granted by the user in the system's usage access settings, not by an install-time grant. -->
     <uses-permission
@@ -108,6 +112,11 @@
             android:name=".settings.AboutActivity"
             android:exported="false"
             android:screenOrientation="portrait" />
+        <provider
+            android:name=".screentime.DriftingAppsProvider"
+            android:authorities="${applicationId}.drifting"
+            android:exported="true"
+            android:permission="${applicationId}.permission.READ_DRIFTING_APPS" />
         <service
             android:name=".notify.InkNotificationListener"
             android:exported="true"

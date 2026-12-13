@@ -44,6 +44,7 @@ class ScreenTimeKeeper(private val context: Context, private val clock: () -> Cl
                 putStringSet(key, if (each == category && category != default) stored(key) + packageName else stored(key) - packageName)
             }
         }
+        context.contentResolver.notifyChange(DriftingAppsProvider.uri(context), null)
     }
 
     fun forgetDefaults() {
