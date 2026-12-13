@@ -175,6 +175,15 @@ class AlarmEditActivityTest {
 
     private fun open(intent: Intent) = Robolectric.buildActivity(AlarmEditActivity::class.java, intent).setup().get()
 
+    @Test fun theWeekIsOneBlockOfJoinedDays() {
+        val activity = open(AlarmEditActivity.create(context))
+        val days = listOf("Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс").map { button(activity, it) }
+        render(contentRoot(activity))
+        assertTrue(!days.first().isJoinedStart && days.first().isJoinedEnd && days.last().isJoinedStart && !days.last().isJoinedEnd)
+        assertTrue(days.drop(1).dropLast(1).all { it.isJoinedStart && it.isJoinedEnd })
+        assertTrue(days.zipWithNext().all { (a, b) -> b.left < a.right }, "${days.map { it.left to it.right }}")
+    }
+
     private fun back(activity: AlarmEditActivity) = contentRoot(activity).find<InkButton>().single { it.contentDescription == "Назад" }.performClick()
 
     private fun button(activity: AlarmEditActivity, label: String) = contentRoot(activity).find<InkButton>().first { it.text.toString() == label }
