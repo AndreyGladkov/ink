@@ -30,6 +30,15 @@ class InkEditTextTest {
         assertFalse(field.isSuggestionsEnabled)
     }
 
+    @Test fun theHintShowsOnlyWhileTheFieldIsNotTypedInto() {
+        val field = InkEditText(ApplicationProvider.getApplicationContext<Context>()).apply { hint = "Название" }
+        assertEquals(Color.BLACK, field.currentHintTextColor)
+        assertTrue(field.requestFocus())
+        assertEquals(Color.TRANSPARENT, field.currentHintTextColor)
+        field.clearFocus()
+        assertEquals(Color.BLACK, field.currentHintTextColor)
+    }
+
     @Test fun aFocusedFieldShowsASteadyCaretWhereTheTextGoes() {
         val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
         val field = InkEditText(activity)

@@ -98,7 +98,9 @@ open class InkButton @JvmOverloads constructor(
 
     private val hasLabel get() = icon != 0 && !text.isNullOrEmpty()
 
-    private val isInverted get() = isPressed || isSelected
+    protected open val invertsWhilePressed: Boolean get() = true
+
+    private val isInverted get() = (isPressed && invertsWhilePressed) || isSelected
 
     override val textColor: Int get() = if (isInverted) style.background else style.foreground
 

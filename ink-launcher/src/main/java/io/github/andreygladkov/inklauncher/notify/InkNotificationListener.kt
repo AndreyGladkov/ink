@@ -46,6 +46,8 @@ class InkNotificationListener : NotificationListenerService() {
             isClearable = isClearable,
             isAutoCancel = notification.flags and Notification.FLAG_AUTO_CANCEL != 0,
             isOngoing = isOngoing,
+            // Since Android 14 a running service's notification is no longer made ongoing unless the app asks.
+            isForegroundService = notification.flags and Notification.FLAG_FOREGROUND_SERVICE != 0,
             isGroupSummary = notification.flags and Notification.FLAG_GROUP_SUMMARY != 0,
             group = if (isGroup) groupKey else null,
             contentIntent = notification.contentIntent,

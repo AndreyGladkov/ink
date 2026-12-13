@@ -4,8 +4,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class NotificationGroupsTest {
-    private fun note(key: String, pkg: String, at: Long, silent: Boolean = false, ongoing: Boolean = false, summary: Boolean = false, group: String? = null) =
-        InkNotification(key, pkg, key, "", at, isSilent = silent, isOngoing = ongoing, isGroupSummary = summary, group = group)
+    private fun note(key: String, pkg: String, at: Long, silent: Boolean = false, ongoing: Boolean = false, service: Boolean = false, summary: Boolean = false, group: String? = null) =
+        InkNotification(key, pkg, key, "", at, isSilent = silent, isOngoing = ongoing, isForegroundService = service, isGroupSummary = summary, group = group)
 
     @Test fun groupsByAppWithTheNewestFirstEverywhere() {
         val groups = NotificationGroups.of(listOf(
@@ -19,6 +19,11 @@ class NotificationGroupsTest {
 
     @Test fun ongoingNotificationsAreLeftOut() {
         val groups = NotificationGroups.of(listOf(note("player", "music", 10, ongoing = true), note("mail", "mail", 5)))
+        assertEquals(listOf("mail"), groups.flatMap { it.notifications }.map { it.key })
+    }
+
+    @Test fun runningServicesAreLeftOutEvenWhenDismissable() {
+        val groups = NotificationGroups.of(listOf(note("dsu", "dynsystem", 10, service = true), note("mail", "mail", 5)))
         assertEquals(listOf("mail"), groups.flatMap { it.notifications }.map { it.key })
     }
 

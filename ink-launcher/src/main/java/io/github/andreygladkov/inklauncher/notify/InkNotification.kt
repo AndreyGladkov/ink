@@ -12,6 +12,7 @@ data class InkNotification(
     val isClearable: Boolean = true,
     val isAutoCancel: Boolean = false,
     val isOngoing: Boolean = false,
+    val isForegroundService: Boolean = false,
     val isGroupSummary: Boolean = false,
     val group: String? = null,
     val contentIntent: PendingIntent? = null,
@@ -21,12 +22,12 @@ data class NotificationGroup(val packageName: String, val notifications: List<In
 
 object NotificationGroups {
     /**
-     * Ongoing ones (music, navigation, running services) are left out. A group summary repeats its children,
-     * so it shows only when none of them is posted.
+     * Ongoing ones (music, navigation) and those of running services stay in the system shade, so they
+     * are left out. A group summary repeats its children, so it shows only when none of them is posted.
      */
     fun shown(all: List<InkNotification>): List<InkNotification> {
         val withChildren = all.filter { !it.isGroupSummary && it.group != null }.map { it.packageName to it.group }.toSet()
-        return all.filter { !it.isOngoing && !(it.isGroupSummary && (it.packageName to it.group) in withChildren) }
+        return all.filter { !it.isOngoing && !it.isForegroundService && !(it.isGroupSummary && (it.packageName to it.group) in withChildren) }
     }
 
     fun of(all: List<InkNotification>): List<NotificationGroup> = shown(all)

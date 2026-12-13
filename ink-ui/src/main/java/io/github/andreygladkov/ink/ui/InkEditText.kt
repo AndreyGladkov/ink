@@ -2,6 +2,7 @@ package io.github.andreygladkov.ink.ui
 
 import android.content.Context
 import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Rect
 import android.text.InputType
@@ -48,8 +49,10 @@ class InkEditText(context: Context) : EditText(context) {
     // turning it off keeps the keyboard's own suggestion strip, which follows the input type.
     override fun isSuggestionsEnabled(): Boolean = false
 
+    // The hint is in the text's own black, so in a focused field it would read as text already typed.
     override fun onFocusChanged(focused: Boolean, direction: Int, previouslyFocusedRect: Rect?) {
         super.onFocusChanged(focused, direction, previouslyFocusedRect)
+        setHintTextColor(if (focused) Color.TRANSPARENT else style.foreground)
         invalidate()
     }
 
