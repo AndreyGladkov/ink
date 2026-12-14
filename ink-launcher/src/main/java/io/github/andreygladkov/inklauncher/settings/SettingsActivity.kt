@@ -4,12 +4,11 @@ import android.app.role.RoleManager
 import android.content.Context
 import android.content.Intent
 import androidx.core.content.edit
-import io.github.andreygladkov.ink.haptics.HapticChannel
 import io.github.andreygladkov.ink.inkPrefs
 import io.github.andreygladkov.ink.ui.InkChoiceRow
-import io.github.andreygladkov.ink.ui.InkPagedActivity
 import io.github.andreygladkov.ink.ui.InkPagedItems
 import io.github.andreygladkov.ink.ui.InkSettings
+import io.github.andreygladkov.ink.ui.InkSettingsActivity
 import io.github.andreygladkov.inklauncher.LauncherPrefs
 import io.github.andreygladkov.inklauncher.R
 import io.github.andreygladkov.inklauncher.home.GridSpec
@@ -17,12 +16,17 @@ import io.github.andreygladkov.inklauncher.home.LayoutStore
 import io.github.andreygladkov.inklauncher.icons.IconPack
 import io.github.andreygladkov.inklauncher.notify.NotificationBadge
 import io.github.andreygladkov.inklauncher.notify.NotificationFeed
-import io.github.andreygladkov.ink.R as InkR
 
-class SettingsActivity : InkPagedActivity() {
+class SettingsActivity : InkSettingsActivity() {
     private val store by lazy { LayoutStore(this) }
 
-    override fun headerTitle(): String = getString(R.string.settings)
+    override val appTab = AppTab(R.string.settings_tab_home, R.drawable.ic_tab_home) {
+        addLauncherRole()
+        addGrid()
+        addAllApps()
+        addIcons()
+        addNotifications()
+    }
 
     override fun outsideState() = Triple(
         getSystemService(RoleManager::class.java).isRoleHeld(RoleManager.ROLE_HOME),
@@ -30,18 +34,7 @@ class SettingsActivity : InkPagedActivity() {
         IconPack.installed(this).map { it.packageName },
     )
 
-    override fun InkPagedItems.build() {
-        addLauncherRole()
-        addGrid()
-        addAllApps()
-        addIcons()
-        addNotifications()
-        section(getString(InkR.string.settings_display))
-        listOf(InkSettings::textSize, InkSettings::weight, InkSettings::cornerRadius, InkSettings::colors, InkSettings::lists).forEach { item { it(this@SettingsActivity) } }
-        InkSettings.addHaptics(this@SettingsActivity, this, listOf(HapticChannel.BUTTONS to getString(InkR.string.settings_haptic_buttons)))
-        InkSettings.addA9(this@SettingsActivity, this)
-        InkSettings.addAbout(this@SettingsActivity, this, AboutActivity::class.java)
-    }
+    override fun aboutNotes() = listOf(getString(R.string.about_license), getString(R.string.about_privacy))
 
     private fun InkPagedItems.addLauncherRole() {
         val roles = getSystemService(RoleManager::class.java)

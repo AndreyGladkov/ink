@@ -5,6 +5,9 @@ import androidx.test.core.app.ApplicationProvider
 import io.github.andreygladkov.ink.A9_QUALIFIERS
 import io.github.andreygladkov.ink.assertPureBlackAndWhite
 import io.github.andreygladkov.ink.contentRoot
+import io.github.andreygladkov.ink.tabLabels
+import io.github.andreygladkov.ink.openTab
+import io.github.andreygladkov.ink.acrossTabs
 import io.github.andreygladkov.ink.findOnPages
 import io.github.andreygladkov.ink.pages
 import io.github.andreygladkov.ink.render
@@ -33,13 +36,16 @@ class SettingsActivityTest {
     private val context = ApplicationProvider.getApplicationContext<Application>()
 
     private fun titles() = Robolectric.buildActivity(SettingsActivity::class.java).setup().get().let { activity ->
-        contentRoot(activity).findOnPages<InkChoiceRow<*>>().map { row -> row.find<InkTextView>().first().text.toString() }
+        acrossTabs(activity) { contentRoot(activity).findOnPages<InkChoiceRow<*>>().map { row -> row.find<InkTextView>().first().text.toString() } }
     }
 
     private fun choose(row: String, option: String) {
         val activity = Robolectric.buildActivity(SettingsActivity::class.java).setup().get()
-        contentRoot(activity).pages().firstNotNullOf { page ->
-            page.find<InkChoiceRow<*>>().firstOrNull { it.find<InkTextView>().first().text.toString() == row }
+        tabLabels(activity).firstNotNullOf { tab ->
+            openTab(activity, tab)
+            contentRoot(activity).pages().firstNotNullOfOrNull { page ->
+                page.find<InkChoiceRow<*>>().firstOrNull { it.find<InkTextView>().first().text.toString() == row }
+            }
         }.find<InkButton>().single { it.text.toString() == option }.performClick()
     }
 

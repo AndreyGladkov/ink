@@ -148,4 +148,5 @@
         <item>Ich fahre gerade.</item>
         <item>Bitte per SMS schreiben.</item>
     </string-array>
+    <string name="settings_tab_phone">Telefon</string>
 </resources>

@@ -29,6 +29,7 @@
 
     <string name="about_license">Ink Music — свободная программа под лицензией GNU General Public License v3.</string>
     <string name="about_privacy">Ink Music не ходит в интернет. Приложение играет музыку и аудиокниги только из папок, которые вы выберете.</string>
+    <string name="settings_tab_music">Музыка</string>
     <string name="tab_folders">Папки</string>
     <string name="tab_artists">Исполнители</string>
     <string name="tab_albums">Альбомы</string>

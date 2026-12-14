@@ -20,6 +20,7 @@ import android.widget.LinearLayout
 import androidx.core.content.edit
 import io.github.andreygladkov.ink.eink.InkStyle
 import io.github.andreygladkov.ink.inkPrefs
+import io.github.andreygladkov.ink.shared.SharedSettings
 import io.github.andreygladkov.ink.ui.BackToStart
 import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkHeader
@@ -47,6 +48,7 @@ class MainActivity : Activity() {
     private val main = Handler(Looper.getMainLooper())
     private val gate by lazy { PermissionGate(this, listOf(Manifest.permission.READ_SMS, Manifest.permission.READ_CONTACTS), REQUEST_PERMISSIONS) }
     private lateinit var tabBar: InkTabBar<Category>
+    private lateinit var look: List<Any>
     private lateinit var screens: Map<Category, ConversationListScreen>
     private lateinit var state: LinearLayout
     private lateinit var stateAction: InkButton
@@ -68,6 +70,7 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        look = SharedSettings.look(this)
         val labels = Labels(this)
         val dates = MessageDates.of(this)
         screens = Category.entries.associateWith { category ->
@@ -89,7 +92,12 @@ class MainActivity : Activity() {
         }
         InkWindow.setContent(this, root)
         startCategory = StartCategory.resolve(inkPrefs())
-        tabBar.select(startCategory)
+        tabBar.select(tabBar.savedSelection(savedInstanceState) ?: startCategory)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        tabBar.saveSelection(outState)
     }
 
     @SuppressLint("GestureBackNavigation")
@@ -100,6 +108,7 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        if (SharedSettings.look(this) != look) return recreate()
         refresh()
     }
 

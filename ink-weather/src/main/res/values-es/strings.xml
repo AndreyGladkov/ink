@@ -87,4 +87,5 @@
     <string name="about_privacy">Ink Weather solo se comunica con MET Norway y Open-Meteo: envía las coordenadas de tus ciudades para el pronóstico y el nombre de la ciudad que buscas.</string>
     <string name="about_met_no">Pronóstico — MET Norway (api.met.no), CC BY 4.0</string>
     <string name="about_open_meteo">Pronóstico y búsqueda de ciudades — Open-Meteo.com, CC BY 4.0</string>
+    <string name="settings_tab_weather">Tiempo</string>
 </resources>

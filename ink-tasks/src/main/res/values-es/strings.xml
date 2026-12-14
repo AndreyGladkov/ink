@@ -94,4 +94,5 @@
 
     <string name="permission_read_tasks">Tareas de Ink Tasks</string>
     <string name="permission_read_tasks_description">leer tus tareas de Ink Tasks con fecha límite</string>
+    <string name="settings_tab_tasks">Tareas</string>
 </resources>

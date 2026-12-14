@@ -7,12 +7,15 @@ import androidx.test.core.app.ApplicationProvider
 import io.github.andreygladkov.ink.A9_QUALIFIERS
 import io.github.andreygladkov.ink.assertPureBlackAndWhite
 import io.github.andreygladkov.ink.contentRoot
+import io.github.andreygladkov.ink.acrossTabs
 import io.github.andreygladkov.ink.pages
 import io.github.andreygladkov.ink.firstOnPages
 import io.github.andreygladkov.ink.find
 import io.github.andreygladkov.ink.findOnPages
 import io.github.andreygladkov.ink.render
+import io.github.andreygladkov.ink.openTab
 import io.github.andreygladkov.ink.ui.InkButton
+import io.github.andreygladkov.ink.ui.InkLicenseActivity
 import io.github.andreygladkov.ink.ui.InkTextView
 import io.github.andreygladkov.inkclock.BuildConfig
 import io.github.andreygladkov.inkclock.ClockPrefs
@@ -36,10 +39,10 @@ class SettingsActivityTest {
 
     @Test fun showsEverySectionInPureBlackAndWhite() {
         val activity = Robolectric.buildActivity(SettingsActivity::class.java, SettingsActivity.intent(context)).setup().get()
-        val texts = texts(activity)
-        listOf("Будильник", "Откладывать на", "Звонить не дольше", "Помодоро", "Длинный перерыв после", "Цель на день", "Заставка", "Ink Clock не выбрана заставкой.", "Отображение", "Вибрация", "О приложении")
+        val texts = acrossTabs(activity) { texts(activity) }
+        listOf("Будильник", "Откладывать на", "Звонить не дольше", "Помодоро", "Длинный перерыв после", "Цель на день", "Заставка", "Ink Clock не выбрана заставкой.", "Отображение", "Вибрация", "Ink Clock")
             .forEach { assertTrue(it in texts, "missing $it in $texts") }
-        contentRoot(activity).pages().forEach { assertPureBlackAndWhite(render(it)) }
+        acrossTabs(activity) { contentRoot(activity).pages().toList() }.forEach { assertPureBlackAndWhite(render(it)) }
     }
 
     @Test fun theSnoozeLengthIsRemembered() {
@@ -62,10 +65,10 @@ class SettingsActivityTest {
     }
 
     @Test fun aboutShowsTheVersionAndTheLicenses() {
-        val about = Robolectric.buildActivity(AboutActivity::class.java).setup().get()
+        val about = Robolectric.buildActivity(SettingsActivity::class.java).setup().get().also { openTab(it, "О приложении") }
         assertTrue(texts(about).contains("Версия ${BuildConfig.VERSION_NAME}"))
         contentRoot(about).firstOnPages<InkButton> { it.text.toString().startsWith("Иконки Material") }.performClick()
-        val license = Robolectric.buildActivity(AboutActivity::class.java, shadowOf(about).nextStartedActivity).setup().get()
+        val license = Robolectric.buildActivity(InkLicenseActivity::class.java, shadowOf(about).nextStartedActivity).setup().get()
         assertTrue(texts(license).joinToString("\n").let { it.contains("Apache License") && it.length > 1000 })
     }
 

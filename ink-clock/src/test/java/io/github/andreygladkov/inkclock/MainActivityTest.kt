@@ -2,12 +2,19 @@ package io.github.andreygladkov.inkclock
 
 import android.app.Application
 import android.content.Intent
+import android.os.Looper
+import androidx.core.content.edit
 import androidx.test.core.app.ApplicationProvider
 import io.github.andreygladkov.ink.A9_QUALIFIERS
 import io.github.andreygladkov.ink.assertPureBlackAndWhite
 import io.github.andreygladkov.ink.contentRoot
+import io.github.andreygladkov.ink.eink.InkStyle
 import io.github.andreygladkov.ink.find
+import io.github.andreygladkov.ink.inkPrefs
+import io.github.andreygladkov.ink.openTab
 import io.github.andreygladkov.ink.render
+import io.github.andreygladkov.ink.selectedTab
+import io.github.andreygladkov.ink.tabLabels
 import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkTabBar
 import io.github.andreygladkov.ink.ui.InkTextView
@@ -28,6 +35,7 @@ import java.time.DayOfWeek
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotSame
 import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
@@ -150,4 +158,17 @@ class MainActivityTest {
     private fun bin(activity: MainActivity) = contentRoot(activity).find<InkButton>().single { it.contentDescription == "Удалить будильник на 07:00" }
 
     private fun texts(activity: MainActivity) = contentRoot(activity).find<InkTextView>().filter { it.isShown }.map { it.text.toString() }
+
+    @Test fun aLookChangedInAnotherAppRebuildsTheScreenOnReturnOnTheSameTab() {
+        val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+        val shown = controller.get()
+        val other = tabLabels(shown).last()
+        openTab(shown, other)
+        controller.pause().stop()
+        context.inkPrefs().edit(commit = true) { putBoolean(InkStyle.PREF_INVERTED, true) }
+        controller.restart().start().resume()
+        shadowOf(Looper.getMainLooper()).idle()
+        assertNotSame(shown, controller.get())
+        assertEquals(other, selectedTab(controller.get()))
+    }
 }

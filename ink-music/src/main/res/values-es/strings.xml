@@ -29,6 +29,7 @@
 
     <string name="about_license">Ink Music es software libre bajo la GNU General Public License v3.</string>
     <string name="about_privacy">Ink Music no usa internet. Solo reproduce música y audiolibros de las carpetas que elijas.</string>
+    <string name="settings_tab_music">Música</string>
     <string name="tab_folders">Carpetas</string>
     <string name="tab_artists">Artistas</string>
     <string name="tab_albums">Álbumes</string>

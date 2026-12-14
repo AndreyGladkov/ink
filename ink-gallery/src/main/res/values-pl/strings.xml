@@ -52,4 +52,5 @@
 
     <string name="about_license">Ink Gallery to wolne oprogramowanie na licencji GNU General Public License v3.</string>
     <string name="about_privacy">Ink Gallery nie korzysta z internetu. Zdjęcia i filmy zostają na urządzeniu i są udostępniane tylko wtedy, gdy klikniesz „Udostępnij”.</string>
+    <string name="settings_tab_gallery">Galeria</string>
 </resources>

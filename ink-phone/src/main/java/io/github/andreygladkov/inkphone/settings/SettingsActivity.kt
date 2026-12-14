@@ -8,18 +8,20 @@ import android.text.TextWatcher
 import android.provider.ContactsContract.RawContacts
 import android.telecom.TelecomManager
 import android.view.Gravity
+import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.widget.LinearLayout
 import androidx.core.content.edit
 import io.github.andreygladkov.ink.eink.InkStyle
 import io.github.andreygladkov.ink.haptics.HapticChannel
 import io.github.andreygladkov.ink.inkPrefs
+import io.github.andreygladkov.ink.ui.InkAbout
 import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkChoiceRow
 import io.github.andreygladkov.ink.ui.InkEditText
-import io.github.andreygladkov.ink.ui.InkPagedActivity
 import io.github.andreygladkov.ink.ui.InkPagedItems
 import io.github.andreygladkov.ink.ui.InkSettings
+import io.github.andreygladkov.ink.ui.InkSettingsActivity
 import io.github.andreygladkov.ink.ui.InkTextView
 import io.github.andreygladkov.inkphone.R
 import io.github.andreygladkov.inkphone.call.CallLauncher
@@ -37,23 +39,28 @@ import io.github.andreygladkov.inkphone.vcard.ImportActivity
 import kotlin.math.roundToInt
 import io.github.andreygladkov.ink.R as InkR
 
-class SettingsActivity : InkPagedActivity() {
+class SettingsActivity : InkSettingsActivity() {
     private val prefs: SharedPreferences get() = inkPrefs()
     private val replyDrafts = mutableMapOf<Int, String>()
 
-    override fun headerTitle(): String = getString(R.string.settings)
-
-    override fun InkPagedItems.build() {
-        addDisplay()
-        InkSettings.addHaptics(this@SettingsActivity, this, listOf(
-            HapticChannel.KEYS to getString(R.string.settings_haptic_keys),
-            HapticChannel.BUTTONS to getString(InkR.string.settings_haptic_buttons),
-        ))
+    override val appTab = AppTab(R.string.settings_tab_phone, R.drawable.ic_call) {
         addCalls()
+        addDialer()
         addContacts()
         addImportExport()
-        InkSettings.addA9(this@SettingsActivity, this, listOf(::clearAfterCall))
-        InkSettings.addAbout(this@SettingsActivity, this, AboutActivity::class.java)
+    }
+
+    override fun hapticChannels() = listOf(
+        HapticChannel.KEYS to getString(R.string.settings_haptic_keys),
+        HapticChannel.BUTTONS to getString(InkR.string.settings_haptic_buttons),
+    )
+
+    override fun a9Rows(): List<() -> View> = listOf(::clearAfterCall)
+
+    override fun aboutNotes() = listOf(getString(R.string.about_license))
+
+    override fun InkPagedItems.addOwnComponents() {
+        license(getString(R.string.about_ezvcard), InkAbout.APACHE)
     }
 
     override fun outsideState() = CallLauncher.isDefaultDialer(this) to canReadContacts()
@@ -62,10 +69,9 @@ class SettingsActivity : InkPagedActivity() {
         prefs.edit { putBoolean(CallPanelClear.PREF_CLEAR_AFTER_CALL, on) }
     }
 
-    private fun InkPagedItems.addDisplay() {
+    private fun InkPagedItems.addDialer() {
         val activity = this@SettingsActivity
-        section(getString(InkR.string.settings_display))
-        item { InkSettings.textSize(activity) }
+        section(getString(R.string.tab_dialer))
         item {
             InkChoiceRow(activity, getString(R.string.settings_dialer_number_size),
                 DialerScreen.NUMBER_SCALES.map { it to (InkStyle.of(activity).textSizeSp * it).roundToInt().toString() },
@@ -82,7 +88,6 @@ class SettingsActivity : InkPagedActivity() {
                 KeypadLetters.from(prefs),
             ) { letters -> prefs.edit { putString(KeypadLetters.PREF, letters.name) } }
         }
-        listOf(InkSettings::weight, InkSettings::lists, InkSettings::cornerRadius, InkSettings::colors, InkSettings::tabLabels).forEach { item { it(activity) } }
     }
 
     private fun InkPagedItems.addContacts() {

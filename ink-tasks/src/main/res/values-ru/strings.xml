@@ -94,4 +94,5 @@
 
     <string name="permission_read_tasks">Задачи Ink Tasks</string>
     <string name="permission_read_tasks_description">читать задачи Ink Tasks со сроком</string>
+    <string name="settings_tab_tasks">Задачи</string>
 </resources>

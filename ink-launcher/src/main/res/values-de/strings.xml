@@ -120,4 +120,5 @@
     <string name="icon_pack_invert_hint">Für Pakete mit weißen Symbolen, die auf weißem Bildschirm verschwinden.</string>
     <string name="about_license">Ink Launcher ist freie Software unter der GNU General Public License v3.</string>
     <string name="about_privacy">Ink Launcher hat keinen Internetzugriff: Die App fordert die Berechtigung INTERNET nicht an.</string>
+    <string name="settings_tab_home">Startseite</string>
 </resources>

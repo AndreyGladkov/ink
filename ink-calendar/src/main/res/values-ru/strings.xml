@@ -77,4 +77,5 @@
 
     <string name="about_license">Ink Calendar — свободная программа под лицензией GNU General Public License v3.</string>
     <string name="about_privacy">Ink Calendar ничего никуда не отправляет: он читает и пишет календари на телефоне, а синхронизируют их только ваши аккаунты.</string>
+    <string name="settings_tab_calendar">Календарь</string>
 </resources>

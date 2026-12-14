@@ -94,4 +94,5 @@
 
     <string name="permission_read_tasks">Attività di Ink Tasks</string>
     <string name="permission_read_tasks_description">leggere le attività di Ink Tasks con una scadenza</string>
+    <string name="settings_tab_tasks">Attività</string>
 </resources>

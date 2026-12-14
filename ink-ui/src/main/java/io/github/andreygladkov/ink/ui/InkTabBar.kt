@@ -3,6 +3,7 @@ package io.github.andreygladkov.ink.ui
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.os.Bundle
 import android.widget.LinearLayout
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
@@ -16,7 +17,7 @@ interface InkTab {
 
 class InkTabBar<T : InkTab>(
     context: Context,
-    tabs: List<T>,
+    private val tabs: List<T>,
     private val showLabels: Boolean,
     private val onSelect: (T) -> Unit,
 ) : LinearLayout(context) {
@@ -56,6 +57,13 @@ class InkTabBar<T : InkTab>(
         buttons.values.forEach { addView(it, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f)) }
     }
 
+    /** Keeps the selected tab for the screen built again after this one; [savedSelection] reads it back. */
+    fun saveSelection(outState: Bundle) {
+        selected?.let { outState.putInt(STATE_SELECTED, tabs.indexOf(it)) }
+    }
+
+    fun savedSelection(savedInstanceState: Bundle?): T? = savedInstanceState?.getInt(STATE_SELECTED, -1)?.let(tabs::getOrNull)
+
     fun setBadge(tab: T, count: Int) {
         buttons.getValue(tab).badge = count.takeIf { it > 0 }?.toString()
     }
@@ -87,6 +95,7 @@ class InkTabBar<T : InkTab>(
 
     companion object {
         const val PREF_LABELS = "tab_labels"
+        private const val STATE_SELECTED = "tab_bar_selected"
         private const val LABEL_PADDING_DP = 4f
         private const val TAB_PADDING_DP = 8f
         private const val TAB_ICON_DP = 24f

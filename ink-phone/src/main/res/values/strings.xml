@@ -153,4 +153,5 @@
         <item>I\'m driving.</item>
         <item>Please text me.</item>
     </string-array>
+    <string name="settings_tab_phone">Phone</string>
 </resources>

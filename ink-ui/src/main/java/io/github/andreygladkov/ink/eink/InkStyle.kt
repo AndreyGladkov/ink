@@ -24,6 +24,7 @@ data class InkStyle(
         val TEXT_SIZES_SP = listOf(16f, 18f, 20f, 22f, 24f)
         val CORNER_RADII_DP = listOf(0f, 4f, 8f, 12f, 16f)
         const val DEFAULT_WEIGHT = 500
+        val WEIGHTS = listOf(400, 500, 600)
         const val BOLD_WEIGHT = 700
         const val LINE_DP = 2f
         const val SECONDARY_SCALE = 0.8f

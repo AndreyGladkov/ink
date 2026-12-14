@@ -2,6 +2,7 @@ package io.github.andreygladkov.inkmessages
 
 import android.Manifest
 import android.app.Application
+import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
@@ -9,10 +10,14 @@ import androidx.core.content.edit
 import io.github.andreygladkov.ink.A9_QUALIFIERS
 import io.github.andreygladkov.ink.assertPureBlackAndWhite
 import io.github.andreygladkov.ink.contentRoot
+import io.github.andreygladkov.ink.eink.InkStyle
 import io.github.andreygladkov.ink.find
 import io.github.andreygladkov.ink.idleUntil
 import io.github.andreygladkov.ink.inkPrefs
+import io.github.andreygladkov.ink.openTab
 import io.github.andreygladkov.ink.render
+import io.github.andreygladkov.ink.selectedTab
+import io.github.andreygladkov.ink.tabLabels
 import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkTabBar
 import io.github.andreygladkov.inkmessages.TestData.INBOX
@@ -24,7 +29,6 @@ import io.github.andreygladkov.inkmessages.conversations.ConversationRow
 import io.github.andreygladkov.inkmessages.data.FakePhoneLookupProvider
 import io.github.andreygladkov.inkmessages.data.FakeTelephonyProvider
 import io.github.andreygladkov.inkmessages.thread.ThreadActivity
-import kotlin.test.assertFalse
 import org.junit.Before
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -34,6 +38,8 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotSame
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -170,5 +176,18 @@ class MainActivityTest {
         assertTrue(root.find<InkButton>().none { it.isShown && it.text.toString() == "Сделать основным" })
         assertTrue(root.find<InkButton>().single { it.text.toString() == "Написать" }.isShown)
         assertEquals("Черновик: Скоро буду", rows(activity).first().preview.text.toString())
+    }
+
+    @Test fun aLookChangedInAnotherAppRebuildsTheScreenOnReturnOnTheSameTab() {
+        val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+        val shown = controller.get()
+        val other = tabLabels(shown).last()
+        openTab(shown, other)
+        controller.pause().stop()
+        context.inkPrefs().edit(commit = true) { putBoolean(InkStyle.PREF_INVERTED, true) }
+        controller.restart().start().resume()
+        shadowOf(Looper.getMainLooper()).idle()
+        assertNotSame(shown, controller.get())
+        assertEquals(other, selectedTab(controller.get()))
     }
 }

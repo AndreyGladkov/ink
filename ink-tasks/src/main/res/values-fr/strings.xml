@@ -94,4 +94,5 @@
 
     <string name="permission_read_tasks">Tâches Ink Tasks</string>
     <string name="permission_read_tasks_description">lire vos tâches Ink Tasks ayant une échéance</string>
+    <string name="settings_tab_tasks">Tâches</string>
 </resources>

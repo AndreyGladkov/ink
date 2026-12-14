@@ -11,6 +11,7 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import io.github.andreygladkov.ink.eink.A9Panel
 import io.github.andreygladkov.ink.eink.InkStyle
+import io.github.andreygladkov.ink.shared.SharedSettings
 import io.github.andreygladkov.ink.ui.BackToStart
 import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkHeader
@@ -40,7 +41,7 @@ class MainActivity : Activity() {
     private data class Slot(val before: TaskRef?) : Row
 
     private val lists get() = TaskLists.of(this)
-    private lateinit var style: InkStyle
+    private lateinit var look: List<Any>
     private lateinit var title: InkButton
     private lateinit var add: View
     private lateinit var settings: View
@@ -57,7 +58,7 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        style = InkStyle.of(this)
+        look = SharedSettings.look(this)
         back = BackToStart(this) {
             moving = null
             show()
@@ -107,7 +108,7 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
-        if (InkStyle.of(this) != style) return recreate()
+        if (SharedSettings.look(this) != look) return recreate()
         if (Storage(this).chosen != null) Reminders.update(this)
         show()
     }

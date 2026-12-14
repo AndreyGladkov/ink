@@ -5,6 +5,7 @@ import android.os.VibratorManager
 import androidx.test.core.app.ApplicationProvider
 import io.github.andreygladkov.ink.A9_QUALIFIERS
 import io.github.andreygladkov.ink.assertPureBlackAndWhite
+import io.github.andreygladkov.ink.acrossTabs
 import io.github.andreygladkov.ink.contentRoot
 import io.github.andreygladkov.ink.eink.InkStyle
 import io.github.andreygladkov.ink.find
@@ -14,8 +15,10 @@ import io.github.andreygladkov.ink.findOnPages
 import io.github.andreygladkov.ink.haptics.HapticChannel
 import io.github.andreygladkov.ink.inkPrefs
 import io.github.andreygladkov.ink.render
+import io.github.andreygladkov.ink.openTab
 import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkChoiceRow
+import io.github.andreygladkov.ink.ui.InkLicenseActivity
 import io.github.andreygladkov.ink.ui.InkPagedList
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -48,20 +51,27 @@ class SettingsActivityTest {
     }
 
     @Test fun rendersPureBlackAndWhiteWithRoundedButtons() {
-        val root = contentRoot(launch())
-        root.pages().forEach { assertPureBlackAndWhite(render(it)) }
+        val activity = launch()
+        acrossTabs(activity) { contentRoot(activity).pages().toList() }.forEach { assertPureBlackAndWhite(render(it)) }
     }
 
     @Test fun defaultsAreSelected() {
-        val root = contentRoot(launch())
+        val activity = launch()
+        assertTrue(option(row(contentRoot(activity), "Размер номера в наборе"), "27").isSelected)
+        openTab(activity, "Общие")
+        val root = contentRoot(activity)
         assertTrue(option(row(root, "Размер текста"), "18").isSelected)
-        assertTrue(option(row(root, "Размер номера в наборе"), "27").isSelected)
         assertTrue(option(row(root, "Скругление кнопок"), "8").isSelected)
         assertTrue(option(row(root, "Клавиши набора"), "3").isSelected)
     }
 
+    @Test fun theDialerRowsAreOnThePhoneTab() {
+        val texts = contentRoot(launch()).findOnPages<android.widget.TextView>().map { it.text.toString() }
+        assertTrue(listOf("Набор", "Размер номера в наборе", "Буквы на кнопках набора").all { it in texts }, "$texts")
+    }
+
     @Test fun choosingTextSizeAndCornersIsSaved() {
-        val activity = launch()
+        val activity = launch().also { openTab(it, "Общие") }
         option(row(contentRoot(activity), "Размер текста"), "22").performClick()
         assertEquals(22f, InkStyle.of(context).textSizeSp)
         option(row(contentRoot(activity), "Скругление кнопок"), "0").performClick()
@@ -69,7 +79,7 @@ class SettingsActivityTest {
     }
 
     @Test fun weightAndListModeAreSaved() {
-        val activity = launch()
+        val activity = launch().also { openTab(it, "Общие") }
         option(row(contentRoot(activity), "Толщина шрифта"), "Плотный").performClick()
         assertEquals(600, InkStyle.of(context).weight)
         option(row(contentRoot(activity), "Списки"), "Прокрутка").performClick()
@@ -89,7 +99,7 @@ class SettingsActivityTest {
     }
 
     @Test fun aboutShowsVersionAndLicenses() {
-        val activity = Robolectric.buildActivity(AboutActivity::class.java).setup().get()
+        val activity = Robolectric.buildActivity(SettingsActivity::class.java).setup().get().also { openTab(it, "О приложении") }
         val root = contentRoot(activity)
         val texts = root.findOnPages<android.widget.TextView>().map { it.text.toString() }
         assertTrue(texts.any { it.startsWith("Версия ") }, texts.toString())
@@ -98,13 +108,13 @@ class SettingsActivityTest {
     }
 
     @Test fun licenseScreenShowsBundledText() {
-        val intent = android.content.Intent(context, AboutActivity::class.java).putExtra("license", "OFL-1.1.txt")
-        val root = contentRoot(Robolectric.buildActivity(AboutActivity::class.java, intent).setup().get())
+        val intent = InkLicenseActivity.intent(context, "OFL-1.1.txt")
+        val root = contentRoot(Robolectric.buildActivity(InkLicenseActivity::class.java, intent).setup().get())
         assertTrue(root.findOnPages<android.widget.TextView>().any { "SIL Open Font License" in it.text })
     }
 
     @Test fun choosingVibrationSavesAndPlaysIt() {
-        val root = contentRoot(launch())
+        val root = contentRoot(launch().also { openTab(it, "Общие") })
         option(row(root, "Клавиши набора"), "5").performClick()
         assertEquals(5, context.inkPrefs().getInt(HapticChannel.KEYS.prefKey, -1))
         val vibrator = context.getSystemService(VibratorManager::class.java).defaultVibrator
