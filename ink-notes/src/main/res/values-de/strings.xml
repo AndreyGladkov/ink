@@ -37,4 +37,5 @@
 
     <string name="about_license">Ink Notes ist freie Software unter der GNU General Public License v3.</string>
     <string name="about_privacy">Ink Notes nutzt das Internet nicht. Die App liest Notizen nur aus dem gewählten Vault-Ordner.</string>
+    <string name="settings_tab_notes">Notizen</string>
 </resources>

@@ -96,4 +96,5 @@
 
     <string name="permission_read_tasks">Ink Tasks tasks</string>
     <string name="permission_read_tasks_description">read your Ink Tasks tasks that have a due date</string>
+    <string name="settings_tab_tasks">Tasks</string>
 </resources>

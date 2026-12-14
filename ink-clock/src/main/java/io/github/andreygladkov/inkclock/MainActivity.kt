@@ -20,6 +20,7 @@ import androidx.core.content.edit
 import androidx.core.view.isVisible
 import io.github.andreygladkov.ink.eink.InkStyle
 import io.github.andreygladkov.ink.inkPrefs
+import io.github.andreygladkov.ink.shared.SharedSettings
 import io.github.andreygladkov.ink.ui.BackToStart
 import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkHeader
@@ -56,9 +57,11 @@ class MainActivity : Activity() {
     private var startTab = Tab.ALARMS
     private lateinit var topLine: View
     private val backToStart = BackToStart(this) { tabBar.select(startTab) }
+    private lateinit var look: List<Any>
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        look = SharedSettings.look(this)
         screens = mapOf(Tab.ALARMS to AlarmListScreen(this), Tab.TIMER to TimerScreen(this), Tab.STOPWATCH to StopwatchScreen(this),
             Tab.POMODORO to PomodoroScreen(this))
         val content = FrameLayout(this).apply { screens.values.forEach { addView(it.apply { visibility = View.INVISIBLE }) } }
@@ -72,8 +75,14 @@ class MainActivity : Activity() {
             addView(content, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
             addView(tabBar, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
         })
-        startTab = requestedTab(intent) ?: lastTab()
-        tabBar.select(startTab)
+        startTab = savedInstanceState?.getString(STATE_START_TAB)?.let(::tabNamed) ?: requestedTab(intent) ?: lastTab()
+        tabBar.select(tabBar.savedSelection(savedInstanceState) ?: startTab)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        tabBar.saveSelection(outState)
+        outState.putString(STATE_START_TAB, startTab.name)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -92,6 +101,7 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        if (SharedSettings.look(this) != look) return recreate()
         isInForeground = true
         showBanner()
         visibleScreen()?.onResume()
@@ -113,9 +123,11 @@ class MainActivity : Activity() {
 
     private fun visibleScreen() = tabBar.selected?.let { screens[it] } as? TabScreen
 
-    private fun requestedTab(intent: Intent?) = intent?.getStringExtra(EXTRA_TAB)?.let { name -> Tab.entries.firstOrNull { it.name == name } }
+    private fun requestedTab(intent: Intent?) = intent?.getStringExtra(EXTRA_TAB)?.let(::tabNamed)
 
-    private fun lastTab() = inkPrefs().getString(PREF_LAST_TAB, null)?.let { name -> Tab.entries.firstOrNull { it.name == name } } ?: Tab.ALARMS
+    private fun lastTab() = inkPrefs().getString(PREF_LAST_TAB, null)?.let(::tabNamed) ?: Tab.ALARMS
+
+    private fun tabNamed(name: String) = Tab.entries.firstOrNull { it.name == name }
 
     private fun showTab(tab: Tab) {
         inkPrefs().edit { putString(PREF_LAST_TAB, tab.name) }
@@ -193,6 +205,7 @@ class MainActivity : Activity() {
         private const val REQUEST_NOTIFICATIONS = 1
         private const val BANNER_PADDING_DP = 12f
         private const val EXTRA_TAB = "tab"
+        private const val STATE_START_TAB = "start_tab"
         private const val PREF_LAST_TAB = "last_tab"
 
         fun intent(context: Context, tab: Tab? = null): Intent = Intent(context, MainActivity::class.java).apply {

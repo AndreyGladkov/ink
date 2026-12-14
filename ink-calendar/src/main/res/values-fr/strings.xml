@@ -74,4 +74,5 @@
 
     <string name="about_license">Ink Calendar est un logiciel libre sous licence GNU General Public License v3.</string>
     <string name="about_privacy">Ink Calendar n\'envoie rien nulle part : il lit et écrit les agendas du téléphone, et seuls vos comptes les synchronisent.</string>
+    <string name="settings_tab_calendar">Calendrier</string>
 </resources>

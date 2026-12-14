@@ -8,6 +8,7 @@
     <string name="page_next">Nächste Seite</string>
     <string name="selected">Ausgewählt</string>
     <string name="settings_display">Anzeige</string>
+    <string name="settings_general">Allgemein</string>
     <string name="settings_text_size">Textgröße</string>
     <string name="settings_weight">Schriftstärke</string>
     <string name="weight_regular">Normal</string>

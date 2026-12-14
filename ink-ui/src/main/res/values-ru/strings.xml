@@ -8,6 +8,7 @@
     <string name="page_next">Следующая страница</string>
     <string name="selected">Выбрано</string>
     <string name="settings_display">Отображение</string>
+    <string name="settings_general">Общие</string>
     <string name="settings_text_size">Размер текста</string>
     <string name="settings_weight">Толщина шрифта</string>
     <string name="weight_regular">Обычный</string>

@@ -148,4 +148,5 @@
         <item>Sto guidando.</item>
         <item>Scrivimi un messaggio, per favore.</item>
     </string-array>
+    <string name="settings_tab_phone">Telefono</string>
 </resources>

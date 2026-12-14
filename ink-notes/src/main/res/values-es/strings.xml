@@ -37,4 +37,5 @@
 
     <string name="about_license">Ink Notes es software libre bajo la GNU General Public License v3.</string>
     <string name="about_privacy">Ink Notes no usa internet. Solo lee notas de la carpeta de la bóveda que elijas.</string>
+    <string name="settings_tab_notes">Notas</string>
 </resources>

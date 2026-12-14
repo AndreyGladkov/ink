@@ -3,32 +3,28 @@ package io.github.andreygladkov.inkmusic.settings
 import android.content.Context
 import android.content.Intent
 import androidx.annotation.StringRes
-import io.github.andreygladkov.ink.haptics.HapticChannel
-import io.github.andreygladkov.ink.ui.InkPagedActivity
+import io.github.andreygladkov.ink.ui.InkAbout
 import io.github.andreygladkov.ink.ui.InkPagedItems
 import io.github.andreygladkov.ink.ui.InkSettings
+import io.github.andreygladkov.ink.ui.InkSettingsActivity
 import io.github.andreygladkov.inkmusic.R
 import io.github.andreygladkov.inkmusic.library.MusicFolder
-import io.github.andreygladkov.ink.R as InkR
 
-class SettingsActivity : InkPagedActivity() {
+class SettingsActivity : InkSettingsActivity() {
     private var noPicker = false
 
-    override fun headerTitle(): String = getString(InkR.string.settings)
+    override val appTab = AppTab(R.string.settings_tab_music, R.drawable.ic_tab_music) {
+        addFolder(MusicFolder.Kind.MUSIC, R.string.settings_folder, R.string.folder_needed, R.string.folder_unavailable, R.string.folder_hint)
+        addFolder(MusicFolder.Kind.BOOKS, R.string.settings_books, R.string.books_needed, R.string.books_unavailable, R.string.books_hint)
+        if (noPicker) item { InkSettings.hint(this@SettingsActivity, getString(R.string.no_picker)) }
+    }
 
     override fun outsideState(): Any = MusicFolder.Kind.entries.map { MusicFolder(this, it).tree?.uri }
 
-    override fun InkPagedItems.build() {
-        val activity = this@SettingsActivity
-        addFolder(MusicFolder.Kind.MUSIC, R.string.settings_folder, R.string.folder_needed, R.string.folder_unavailable, R.string.folder_hint)
-        addFolder(MusicFolder.Kind.BOOKS, R.string.settings_books, R.string.books_needed, R.string.books_unavailable, R.string.books_hint)
-        if (noPicker) item { InkSettings.hint(activity, getString(R.string.no_picker)) }
-        section(getString(InkR.string.settings_display))
-        listOf(InkSettings::textSize, InkSettings::weight, InkSettings::lists, InkSettings::cornerRadius, InkSettings::colors, InkSettings::tabLabels)
-            .forEach { item { it(activity) } }
-        InkSettings.addHaptics(activity, this, listOf(HapticChannel.BUTTONS to getString(InkR.string.settings_haptic_buttons)))
-        InkSettings.addA9(activity, this)
-        InkSettings.addAbout(activity, this, AboutActivity::class.java)
+    override fun aboutNotes() = listOf(getString(R.string.about_license), getString(R.string.about_privacy))
+
+    override fun InkPagedItems.addOwnComponents() {
+        license(getString(R.string.about_media3), InkAbout.APACHE)
     }
 
     private fun InkPagedItems.addFolder(kind: MusicFolder.Kind, @StringRes title: Int, @StringRes needed: Int, @StringRes unavailable: Int, @StringRes hint: Int) {

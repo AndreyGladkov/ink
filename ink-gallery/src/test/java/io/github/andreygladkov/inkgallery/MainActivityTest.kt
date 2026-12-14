@@ -6,13 +6,19 @@ import android.app.Application
 import android.content.Intent
 import android.os.Looper
 import android.view.View
+import androidx.core.content.edit
 import androidx.test.core.app.ApplicationProvider
 import io.github.andreygladkov.ink.A9_QUALIFIERS
 import io.github.andreygladkov.ink.assertPureBlackAndWhite
 import io.github.andreygladkov.ink.contentRoot
+import io.github.andreygladkov.ink.eink.InkStyle
 import io.github.andreygladkov.ink.find
 import io.github.andreygladkov.ink.idleUntil
+import io.github.andreygladkov.ink.inkPrefs
+import io.github.andreygladkov.ink.openTab
 import io.github.andreygladkov.ink.render
+import io.github.andreygladkov.ink.selectedTab
+import io.github.andreygladkov.ink.tabLabels
 import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkPagedList
 import io.github.andreygladkov.ink.ui.InkTextView
@@ -32,6 +38,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import kotlin.test.assertNotSame
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -282,5 +289,18 @@ class MainActivityTest {
         FakeMedia.add(context, Row(21, "photo21.png", "shots", "Screenshots", takenAt = 21_000))
         controller.pause().stop().restart().start().resume()
         idleUntil { controller.get().cells().first().contentDescription == "photo21.png" }
+    }
+
+    @Test fun aLookChangedInAnotherAppRebuildsTheScreenOnReturnOnTheSameTab() {
+        val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+        val shown = controller.get()
+        val other = tabLabels(shown).last()
+        openTab(shown, other)
+        controller.pause().stop()
+        context.inkPrefs().edit(commit = true) { putBoolean(InkStyle.PREF_INVERTED, true) }
+        controller.restart().start().resume()
+        shadowOf(Looper.getMainLooper()).idle()
+        assertNotSame(shown, controller.get())
+        assertEquals(other, selectedTab(controller.get()))
     }
 }

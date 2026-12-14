@@ -16,16 +16,17 @@ import io.github.andreygladkov.ink.haptics.HapticChannel
 import io.github.andreygladkov.ink.haptics.HapticStrength
 import io.github.andreygladkov.ink.haptics.Haptics
 import io.github.andreygladkov.ink.inkPrefs
+import io.github.andreygladkov.ink.shared.SharedSettings
 import kotlin.math.roundToInt
 
-/** Settings rows every ink app shows; each app puts them among its own rows. */
+/** Settings rows shared by the ink apps' settings screens. */
 object InkSettings {
     fun textSize(activity: Activity): View = InkChoiceRow(activity, activity.getString(R.string.settings_text_size),
         InkStyle.TEXT_SIZES_SP.map { it to it.roundToInt().toString() }, InkStyle.of(activity).textSizeSp,
     ) { size -> restyle(activity) { putFloat(InkStyle.PREF_TEXT_SIZE_SP, size) } }
 
     fun weight(activity: Activity): View = InkChoiceRow(activity, activity.getString(R.string.settings_weight),
-        listOf(400 to R.string.weight_regular, 500 to R.string.weight_medium, 600 to R.string.weight_semibold).map { (weight, label) -> weight to activity.getString(label) },
+        InkStyle.WEIGHTS.zip(listOf(R.string.weight_regular, R.string.weight_medium, R.string.weight_semibold)).map { (weight, label) -> weight to activity.getString(label) },
         InkStyle.of(activity).weight,
     ) { weight -> restyle(activity) { putInt(InkStyle.PREF_WEIGHT, weight) } }
 
@@ -45,7 +46,7 @@ object InkSettings {
     ) { inverted -> restyle(activity) { putBoolean(InkStyle.PREF_INVERTED, inverted) } }
 
     fun tabLabels(activity: Activity): View = onOff(activity, R.string.settings_tab_labels, activity.inkPrefs().getBoolean(InkTabBar.PREF_LABELS, true)) { labels ->
-        activity.inkPrefs().edit { putBoolean(InkTabBar.PREF_LABELS, labels) }
+        restyle(activity) { putBoolean(InkTabBar.PREF_LABELS, labels) }
     }
 
     fun onOff(activity: Activity, title: Int, current: Boolean, onChange: (Boolean) -> Unit): View = InkChoiceRow(activity, activity.getString(title),
@@ -84,7 +85,8 @@ object InkSettings {
         channels.forEach { (channel, title) ->
             items.item {
                 InkChoiceRow(activity, title, levels, haptics.strength(channel)) { level ->
-                    activity.inkPrefs().edit { putInt(channel.prefKey, level) }
+                    if (channel == HapticChannel.BUTTONS) SharedSettings.edit(activity) { putInt(channel.prefKey, level) }
+                    else activity.inkPrefs().edit { putInt(channel.prefKey, level) }
                     haptics.perform(channel)
                 }
             }
@@ -101,18 +103,13 @@ object InkSettings {
             InkChoiceRow(activity, activity.getString(R.string.a9_clear_every_pages),
                 A9Panel.PAGE_INTERVALS.map { it to if (it == 0) activity.getString(R.string.off) else it.toString() },
                 activity.inkPrefs().getInt(A9Panel.PREF_CLEAR_EVERY_PAGES, 0),
-            ) { every -> activity.inkPrefs().edit { putInt(A9Panel.PREF_CLEAR_EVERY_PAGES, every) } }
+            ) { every -> SharedSettings.edit(activity) { putInt(A9Panel.PREF_CLEAR_EVERY_PAGES, every) } }
         }
-    }
-
-    fun addAbout(activity: Activity, items: InkPagedItems, about: Class<out InkAboutActivity>) {
-        items.section(activity.getString(R.string.about))
-        items.item { rowButton(activity, activity.getString(R.string.about)) { activity.startActivity(Intent(activity, about)) } }
     }
 
     /** Style changes take effect on the next layout, so the screen is rebuilt at once to show them. */
     private fun restyle(activity: Activity, change: SharedPreferences.Editor.() -> Unit) {
-        activity.inkPrefs().edit(commit = true, action = change)
+        SharedSettings.edit(activity, change)
         activity.recreate()
     }
 

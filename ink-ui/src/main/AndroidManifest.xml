@@ -1,10 +1,37 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.VIBRATE" />
 
     <queries>
         <package android:name="com.lmqr.ha9_comp_service" />
+        <intent>
+            <action android:name="io.github.andreygladkov.ink.SHARED_SETTINGS" />
+        </intent>
     </queries>
+
+    <application>
+        <activity
+            android:name="io.github.andreygladkov.ink.ui.InkLicenseActivity"
+            android:screenOrientation="portrait"
+            android:exported="false" />
+        <provider
+            android:name="io.github.andreygladkov.ink.shared.SharedSettingsProvider"
+            android:authorities="${applicationId}.sharedsettings"
+            android:exported="true"
+            tools:ignore="ExportedContentProvider">
+            <intent-filter>
+                <action android:name="io.github.andreygladkov.ink.SHARED_SETTINGS" />
+            </intent-filter>
+        </provider>
+        <receiver
+            android:name="io.github.andreygladkov.ink.shared.SharedSettingsReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="io.github.andreygladkov.ink.SHARED_SETTINGS" />
+            </intent-filter>
+        </receiver>
+    </application>
 
 </manifest>

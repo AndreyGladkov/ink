@@ -8,6 +8,7 @@
     <string name="page_next">Page suivante</string>
     <string name="selected">Sélectionné</string>
     <string name="settings_display">Affichage</string>
+    <string name="settings_general">Général</string>
     <string name="settings_text_size">Taille du texte</string>
     <string name="settings_weight">Graisse de la police</string>
     <string name="weight_regular">Normale</string>

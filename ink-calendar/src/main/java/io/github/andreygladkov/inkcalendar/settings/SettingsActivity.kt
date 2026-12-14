@@ -4,11 +4,10 @@ import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import io.github.andreygladkov.ink.haptics.HapticChannel
 import io.github.andreygladkov.ink.ui.InkChoiceRow
-import io.github.andreygladkov.ink.ui.InkPagedActivity
 import io.github.andreygladkov.ink.ui.InkPagedItems
 import io.github.andreygladkov.ink.ui.InkSettings
+import io.github.andreygladkov.ink.ui.InkSettingsActivity
 import io.github.andreygladkov.ink.ui.PermissionGate
 import io.github.andreygladkov.inkcalendar.R
 import io.github.andreygladkov.inkcalendar.events.CalendarInfo
@@ -19,8 +18,8 @@ import io.github.andreygladkov.inkcalendar.tasks.InkTasks
 import io.github.andreygladkov.inkcalendar.widget.WidgetUpdater
 import io.github.andreygladkov.ink.R as InkR
 
-class SettingsActivity : InkPagedActivity() {
-    override fun headerTitle(): String = getString(InkR.string.settings)
+class SettingsActivity : InkSettingsActivity() {
+    override val appTab = AppTab(R.string.settings_tab_calendar, R.drawable.ic_tab_calendar) { addOwnSettings() }
 
     private val tasksGate by lazy { PermissionGate(this, InkTasks.PERMISSION, REQUEST_TASKS) }
 
@@ -36,7 +35,9 @@ class SettingsActivity : InkPagedActivity() {
         if (requestCode == REQUEST_TASKS) rebuild()
     }
 
-    override fun InkPagedItems.build() {
+    override fun aboutNotes() = listOf(getString(R.string.about_license), getString(R.string.about_privacy))
+
+    private fun InkPagedItems.addOwnSettings() {
         val activity = this@SettingsActivity
         val calendars = calendars()
         section(getString(R.string.settings_calendars))
@@ -65,10 +66,6 @@ class SettingsActivity : InkPagedActivity() {
         item { InkSettings.onOff(activity, R.string.settings_reminders, Reminders.isOn(activity)) { Reminders.setOn(activity, it) } }
         item { InkSettings.hint(activity, getString(R.string.reminders_hint)) }
         addTasks()
-        section(getString(InkR.string.settings_display))
-        listOf(InkSettings::textSize, InkSettings::weight, InkSettings::lists, InkSettings::cornerRadius, InkSettings::colors).forEach { item { it(activity) } }
-        InkSettings.addHaptics(activity, this, listOf(HapticChannel.BUTTONS to getString(InkR.string.settings_haptic_buttons)))
-        InkSettings.addAbout(activity, this, AboutActivity::class.java)
     }
 
     private fun InkPagedItems.addTasks() {

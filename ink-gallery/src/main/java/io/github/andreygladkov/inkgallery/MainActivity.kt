@@ -12,6 +12,7 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import io.github.andreygladkov.ink.eink.InkStyle
 import io.github.andreygladkov.ink.inkPrefs
+import io.github.andreygladkov.ink.shared.SharedSettings
 import io.github.andreygladkov.ink.ui.BackToStart
 import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkHeader
@@ -43,9 +44,11 @@ class MainActivity : Activity() {
     private lateinit var allowMore: InkButton
     private val backToStart = BackToStart(this) { tabBar.select(Tab.PHOTOS) }
     private lateinit var selection: GridSelection
+    private lateinit var look: List<Any>
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        look = SharedSettings.look(this)
         grid = PhotoGrid(this) { startActivity(ViewerActivity.open(this, it, null)) }
         albums = AlbumList(this) { startActivity(AlbumActivity.intent(this, it)) }
         header = InkHeader.of(this, InkHeader.title(this, ""), null, InkHeader.settings(this) { startActivity(SettingsActivity.intent(this)) })
@@ -67,7 +70,17 @@ class MainActivity : Activity() {
             }, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
             addView(selection.bottom, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
         })
-        tabBar.select(Tab.PHOTOS)
+        tabBar.select(tabBar.savedSelection(savedInstanceState) ?: Tab.PHOTOS)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        tabBar.saveSelection(outState)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (SharedSettings.look(this) != look) recreate()
     }
 
     override fun onStart() {

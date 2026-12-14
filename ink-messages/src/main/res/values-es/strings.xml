@@ -119,4 +119,5 @@
     <string name="about_license">Ink Messages es software libre bajo la GNU General Public License v3.</string>
     <string name="about_privacy">Ink Messages no tiene acceso a internet: no solicita el permiso INTERNET.</string>
     <string name="about_mmslib">Analizador de MMS de AOSP Messaging — Apache License 2.0</string>
+    <string name="settings_tab_messages">Mensajes</string>
 </resources>

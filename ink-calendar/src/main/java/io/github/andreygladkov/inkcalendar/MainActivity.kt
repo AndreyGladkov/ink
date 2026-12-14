@@ -22,6 +22,7 @@ import android.widget.LinearLayout
 import androidx.core.content.ContextCompat
 import androidx.core.content.edit
 import io.github.andreygladkov.ink.inkPrefs
+import io.github.andreygladkov.ink.shared.SharedSettings
 import io.github.andreygladkov.ink.eink.InkStyle
 import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkHeader
@@ -50,7 +51,7 @@ import io.github.andreygladkov.ink.R as InkR
 
 class MainActivity : Activity() {
     private val locale get() = resources.configuration.locales[0]
-    private lateinit var style: InkStyle
+    private lateinit var look: List<Any>
     private lateinit var gate: PermissionGate
     private lateinit var format: EventFormat
     private lateinit var today: LocalDate
@@ -82,7 +83,7 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        style = InkStyle.of(this)
+        look = SharedSettings.look(this)
         gate = PermissionGate(this, listOf(Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR), REQUEST_PERMISSION)
         format = EventFormat(this)
         today = CalendarClock.today()
@@ -164,7 +165,7 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
-        if (InkStyle.of(this) != style) return recreate()
+        if (SharedSettings.look(this) != look) return recreate()
         listen()
         val newToday = CalendarClock.today()
         if (newToday != today && selected == today) {

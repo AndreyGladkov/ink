@@ -2,30 +2,21 @@ package io.github.andreygladkov.inktasks.settings
 
 import android.content.Context
 import android.content.Intent
-import io.github.andreygladkov.ink.haptics.HapticChannel
-import io.github.andreygladkov.ink.ui.InkPagedActivity
 import io.github.andreygladkov.ink.ui.InkPagedItems
 import io.github.andreygladkov.ink.ui.InkSettings
+import io.github.andreygladkov.ink.ui.InkSettingsActivity
 import io.github.andreygladkov.inktasks.R
 import io.github.andreygladkov.inktasks.store.Storage
-import io.github.andreygladkov.ink.R as InkR
 
-class SettingsActivity : InkPagedActivity() {
+class SettingsActivity : InkSettingsActivity() {
     private val storage by lazy { Storage(this) }
     private var failed = false
 
-    override fun headerTitle(): String = getString(InkR.string.settings)
+    override val appTab = AppTab(R.string.settings_tab_tasks, R.drawable.ic_check_box) { addStorage() }
 
     override fun outsideState(): Any? = storage.chosen?.tree to failed
 
-    override fun InkPagedItems.build() {
-        val activity = this@SettingsActivity
-        addStorage()
-        section(getString(InkR.string.settings_display))
-        listOf(InkSettings::textSize, InkSettings::weight, InkSettings::lists, InkSettings::cornerRadius, InkSettings::colors).forEach { item { it(activity) } }
-        InkSettings.addHaptics(activity, this, listOf(HapticChannel.BUTTONS to getString(InkR.string.settings_haptic_buttons)))
-        InkSettings.addAbout(activity, this, AboutActivity::class.java)
-    }
+    override fun aboutNotes() = listOf(getString(R.string.about_license), getString(R.string.about_privacy))
 
     private fun InkPagedItems.addStorage() {
         val activity = this@SettingsActivity

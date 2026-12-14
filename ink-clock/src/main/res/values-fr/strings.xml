@@ -109,4 +109,5 @@
     <string name="settings_haptic_keys">Pavé numérique</string>
     <string name="about_license">Ink Clock est un logiciel libre sous licence GNU General Public License v3.</string>
     <string name="about_privacy">Ink Clock n\'a pas accès à Internet : il ne demande pas l\'autorisation INTERNET.</string>
+    <string name="settings_tab_clock">Horloge</string>
 </resources>

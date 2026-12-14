@@ -11,6 +11,8 @@
     <string name="page_of_unknown" translatable="false">%1$d / …</string>
     <string name="selected">Selected</string>
     <string name="settings_display">Display</string>
+    <string name="settings_general">General</string>
+    <string name="settings_tab_a9" translatable="false">A9</string>
     <string name="settings_text_size">Text size</string>
     <string name="settings_weight">Font weight</string>
     <string name="weight_regular">Regular</string>

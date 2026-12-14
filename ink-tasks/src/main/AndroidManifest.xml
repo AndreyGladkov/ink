@@ -60,10 +60,6 @@
             android:screenOrientation="portrait"
             android:exported="false" />
         <activity
-            android:name=".settings.AboutActivity"
-            android:screenOrientation="portrait"
-            android:exported="false" />
-        <activity
             android:name="io.github.andreygladkov.ink.ui.InkTimeActivity"
             android:screenOrientation="portrait"
             android:exported="false" />

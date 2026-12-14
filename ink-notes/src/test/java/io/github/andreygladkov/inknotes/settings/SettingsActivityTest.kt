@@ -10,7 +10,9 @@ import io.github.andreygladkov.ink.contentRoot
 import io.github.andreygladkov.ink.findOnPages
 import io.github.andreygladkov.ink.firstOnPages
 import io.github.andreygladkov.ink.render
+import io.github.andreygladkov.ink.openTab
 import io.github.andreygladkov.ink.ui.InkButton
+import io.github.andreygladkov.ink.ui.InkLicenseActivity
 import io.github.andreygladkov.ink.ui.InkTextView
 import io.github.andreygladkov.inknotes.vault.TestVault
 import io.github.andreygladkov.inknotes.vault.Vault
@@ -58,9 +60,9 @@ class SettingsActivityTest {
     }
 
     @Test fun aboutListsTheMarkdownParserWithItsLicense() {
-        val about = Robolectric.buildActivity(AboutActivity::class.java).setup().get()
+        val about = Robolectric.buildActivity(SettingsActivity::class.java).setup().get().also { openTab(it, "О приложении") }
         contentRoot(about).firstOnPages<InkButton> { it.text.toString().startsWith("commonmark-java") }.performClick()
-        val license = Robolectric.buildActivity(AboutActivity::class.java, shadowOf(about).nextStartedActivity).setup().get()
+        val license = Robolectric.buildActivity(InkLicenseActivity::class.java, shadowOf(about).nextStartedActivity).setup().get()
         assertTrue(contentRoot(license).findOnPages<InkTextView>().joinToString("\n") { it.text.toString() }.contains("Copyright (c) 2015, Atlassian Pty Ltd"))
     }
 

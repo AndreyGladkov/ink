@@ -19,6 +19,7 @@ import io.github.andreygladkov.ink.inkPrefs
 import io.github.andreygladkov.ink.render
 import io.github.andreygladkov.ink.ui.DayCell
 import io.github.andreygladkov.ink.ui.InkButton
+import io.github.andreygladkov.ink.ui.InkPagedList
 import io.github.andreygladkov.ink.ui.InkTextView
 import io.github.andreygladkov.inkcalendar.Fixtures.TODAY
 import io.github.andreygladkov.inkcalendar.Fixtures.at
@@ -39,6 +40,7 @@ import org.robolectric.annotation.GraphicsMode
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotSame
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -246,4 +248,15 @@ class MainActivityTest {
     private fun rows(activity: Activity) = buttons(activity).filter { it.isShown && it.text.contains('\n') }.map { it.text.toString() }
 
     private fun shown(activity: Activity) = contentRoot(activity).find<InkTextView>().filter { it.isShown && it.visibility == View.VISIBLE }.map { it.text.toString() }
+
+    @Test fun listsSwitchedToScrollingInAnotherAppRebuildTheScreenOnReturn() {
+        Fixtures.allow(application)
+        val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+        val shown = controller.get()
+        controller.pause().stop()
+        application.inkPrefs().edit(commit = true) { putBoolean(InkPagedList.PREF_SCROLL, true) }
+        controller.restart().start().resume()
+        shadowOf(Looper.getMainLooper()).idle()
+        assertNotSame(shown, controller.get())
+    }
 }

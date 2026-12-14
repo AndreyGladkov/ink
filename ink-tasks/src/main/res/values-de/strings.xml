@@ -94,4 +94,5 @@
 
     <string name="permission_read_tasks">Aufgaben aus Ink Tasks</string>
     <string name="permission_read_tasks_description">Aufgaben aus Ink Tasks mit Fälligkeitsdatum lesen</string>
+    <string name="settings_tab_tasks">Aufgaben</string>
 </resources>

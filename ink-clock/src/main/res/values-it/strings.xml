@@ -109,4 +109,5 @@
     <string name="settings_haptic_keys">Tastierino</string>
     <string name="about_license">Ink Clock è software libero con licenza GNU General Public License v3.</string>
     <string name="about_privacy">Ink Clock non accede a Internet: non richiede l\'autorizzazione INTERNET.</string>
+    <string name="settings_tab_clock">Orologio</string>
 </resources>

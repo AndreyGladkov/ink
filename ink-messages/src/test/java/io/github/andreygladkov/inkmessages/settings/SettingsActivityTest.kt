@@ -4,12 +4,15 @@ import android.provider.Settings
 import io.github.andreygladkov.ink.A9_QUALIFIERS
 import io.github.andreygladkov.ink.assertPureBlackAndWhite
 import io.github.andreygladkov.ink.contentRoot
+import io.github.andreygladkov.ink.acrossTabs
 import io.github.andreygladkov.ink.pages
 import io.github.andreygladkov.ink.firstOnPages
 import io.github.andreygladkov.ink.findOnPages
 import io.github.andreygladkov.ink.idleUntil
 import io.github.andreygladkov.ink.render
+import io.github.andreygladkov.ink.openTab
 import io.github.andreygladkov.ink.ui.InkButton
+import io.github.andreygladkov.ink.ui.InkLicenseActivity
 import io.github.andreygladkov.ink.ui.InkTextView
 import io.github.andreygladkov.inkmessages.BuildConfig
 import io.github.andreygladkov.inkmessages.TestData
@@ -36,10 +39,10 @@ class SettingsActivityTest {
 
     @Test fun showsEverySectionInPureBlackAndWhite() {
         val activity = open()
-        val texts = texts(activity)
-        listOf("Открывать при запуске", "Отображение", "Вибрация", "Уведомления", "Заблокированные номера", "Приложение для SMS", "О приложении")
+        val texts = acrossTabs(activity) { texts(activity) }
+        listOf("Открывать при запуске", "Отображение", "Вибрация", "Уведомления", "Заблокированные номера", "Приложение для SMS", "Ink Messages")
             .forEach { assertTrue(it in texts, "missing section $it in $texts") }
-        contentRoot(activity).pages().forEach { assertPureBlackAndWhite(render(it)) }
+        acrossTabs(activity) { contentRoot(activity).pages().toList() }.forEach { assertPureBlackAndWhite(render(it)) }
     }
 
     @Test fun withoutTheSmsRoleTheBlockListIsUnavailableAndTheRoleIsOffered() {
@@ -69,10 +72,10 @@ class SettingsActivityTest {
     }
 
     @Test fun aboutShowsTheVersionAndTheLicenses() {
-        val about = Robolectric.buildActivity(AboutActivity::class.java).setup().get()
+        val about = Robolectric.buildActivity(SettingsActivity::class.java).setup().get().also { openTab(it, "О приложении") }
         assertTrue(texts(about).contains("Версия ${BuildConfig.VERSION_NAME}"))
         contentRoot(about).firstOnPages<InkButton> { it.text.toString().startsWith("Разбор MMS") }.performClick()
-        val license = Robolectric.buildActivity(AboutActivity::class.java, shadowOf(about).nextStartedActivity).setup().get()
+        val license = Robolectric.buildActivity(InkLicenseActivity::class.java, shadowOf(about).nextStartedActivity).setup().get()
         assertTrue(texts(license).joinToString("\n").let { it.contains("Apache License") && it.length > 1000 })
     }
 

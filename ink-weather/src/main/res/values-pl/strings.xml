@@ -87,4 +87,5 @@
     <string name="about_privacy">Ink Weather łączy się tylko z MET Norway i Open-Meteo: wysyła współrzędne Twoich miast do prognozy i nazwę wyszukiwanego miasta.</string>
     <string name="about_met_no">Prognoza — MET Norway (api.met.no), CC BY 4.0</string>
     <string name="about_open_meteo">Prognoza i wyszukiwanie miast — Open-Meteo.com, CC BY 4.0</string>
+    <string name="settings_tab_weather">Pogoda</string>
 </resources>

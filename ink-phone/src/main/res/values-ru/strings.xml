@@ -149,4 +149,5 @@
         <item>Я за рулём.</item>
         <item>Напишите, пожалуйста, SMS.</item>
     </string-array>
+    <string name="settings_tab_phone">Телефон</string>
 </resources>

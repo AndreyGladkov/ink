@@ -2,28 +2,25 @@ package io.github.andreygladkov.inkweather.settings
 
 import android.content.Context
 import android.content.Intent
-import io.github.andreygladkov.ink.haptics.HapticChannel
 import io.github.andreygladkov.ink.ui.InkChoiceRow
-import io.github.andreygladkov.ink.ui.InkPagedActivity
 import io.github.andreygladkov.ink.ui.InkPagedItems
-import io.github.andreygladkov.ink.ui.InkSettings
+import io.github.andreygladkov.ink.ui.InkSettingsActivity
 import io.github.andreygladkov.inkweather.R
 import io.github.andreygladkov.inkweather.forecast.Source
 import io.github.andreygladkov.inkweather.forecast.Weather
 import io.github.andreygladkov.inkweather.widget.RefreshJob
-import io.github.andreygladkov.ink.R as InkR
 
-class SettingsActivity : InkPagedActivity() {
-    override fun headerTitle(): String = getString(InkR.string.settings)
-
-    override fun InkPagedItems.build() {
-        val activity = this@SettingsActivity
+class SettingsActivity : InkSettingsActivity() {
+    override val appTab = AppTab(R.string.settings_tab_weather, R.drawable.ic_sky_partly) {
         section(getString(R.string.settings_forecast))
-        item { InkChoiceRow(activity, getString(R.string.settings_source), Source.entries.map { it to it.title }, Source.of(activity), onChoose = ::choose) }
-        section(getString(InkR.string.settings_display))
-        listOf(InkSettings::textSize, InkSettings::weight, InkSettings::lists, InkSettings::cornerRadius, InkSettings::colors).forEach { item { it(activity) } }
-        InkSettings.addHaptics(activity, this, listOf(HapticChannel.BUTTONS to getString(InkR.string.settings_haptic_buttons)))
-        InkSettings.addAbout(activity, this, AboutActivity::class.java)
+        item { InkChoiceRow(this@SettingsActivity, getString(R.string.settings_source), Source.entries.map { it to it.title }, Source.of(this@SettingsActivity), onChoose = ::choose) }
+    }
+
+    override fun aboutNotes() = listOf(getString(R.string.about_license), getString(R.string.about_privacy))
+
+    override fun InkPagedItems.addOwnComponents() {
+        link(getString(R.string.about_met_no), "https://api.met.no/doc/License")
+        link(getString(R.string.about_open_meteo), "https://open-meteo.com/en/license")
     }
 
     /** Widgets show the new source's forecast at once instead of waiting up to an hour for the refresh job. */

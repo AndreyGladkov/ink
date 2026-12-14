@@ -2,35 +2,30 @@ package io.github.andreygladkov.inknotes.settings
 
 import android.content.Context
 import android.content.Intent
-import io.github.andreygladkov.ink.haptics.HapticChannel
 import io.github.andreygladkov.ink.ui.InkChoiceRow
-import io.github.andreygladkov.ink.ui.InkPagedActivity
 import io.github.andreygladkov.ink.ui.InkPagedItems
 import io.github.andreygladkov.ink.ui.InkSettings
+import io.github.andreygladkov.ink.ui.InkSettingsActivity
 import io.github.andreygladkov.inknotes.R
 import io.github.andreygladkov.inknotes.note.render.ReadingStyle
 import io.github.andreygladkov.inknotes.vault.Vault
 import kotlin.math.roundToInt
-import io.github.andreygladkov.ink.R as InkR
 
-class SettingsActivity : InkPagedActivity() {
+class SettingsActivity : InkSettingsActivity() {
     private val vault by lazy { Vault(this) }
     private var noPicker = false
 
-    override fun headerTitle(): String = getString(InkR.string.settings)
+    override val appTab = AppTab(R.string.settings_tab_notes, R.drawable.ic_tab_notes) {
+        addVault()
+        addReading()
+    }
 
     override fun outsideState(): Any? = vault.tree?.uri
 
-    override fun InkPagedItems.build() {
-        val activity = this@SettingsActivity
-        addVault()
-        addReading()
-        section(getString(InkR.string.settings_display))
-        listOf(InkSettings::textSize, InkSettings::weight, InkSettings::lists, InkSettings::cornerRadius, InkSettings::colors, InkSettings::tabLabels)
-            .forEach { item { it(activity) } }
-        InkSettings.addHaptics(activity, this, listOf(HapticChannel.BUTTONS to getString(InkR.string.settings_haptic_buttons)))
-        InkSettings.addA9(activity, this)
-        InkSettings.addAbout(activity, this, AboutActivity::class.java)
+    override fun aboutNotes() = listOf(getString(R.string.about_license), getString(R.string.about_privacy))
+
+    override fun InkPagedItems.addOwnComponents() {
+        license(getString(R.string.about_commonmark), COMMONMARK)
     }
 
     private fun InkPagedItems.addVault() {
@@ -80,6 +75,8 @@ class SettingsActivity : InkPagedActivity() {
     }
 
     companion object {
+        private const val COMMONMARK = "BSD-2-Clause-commonmark.txt"
+
         fun intent(context: Context) = Intent(context, SettingsActivity::class.java)
     }
 }

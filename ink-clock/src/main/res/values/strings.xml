@@ -111,4 +111,5 @@
     <string name="settings_haptic_keys">Keypad</string>
     <string name="about_license">Ink Clock is free software under the GNU General Public License v3.</string>
     <string name="about_privacy">Ink Clock has no internet access: it does not request the INTERNET permission.</string>
+    <string name="settings_tab_clock">Clock</string>
 </resources>

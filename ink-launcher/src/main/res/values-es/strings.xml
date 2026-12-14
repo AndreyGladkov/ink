@@ -122,4 +122,5 @@
     <string name="icon_pack_invert_hint">Para paquetes de iconos blancos, que desaparecen sobre una pantalla blanca.</string>
     <string name="about_license">Ink Launcher es software libre bajo la GNU General Public License v3.</string>
     <string name="about_privacy">Ink Launcher no tiene acceso a internet: no solicita el permiso INTERNET.</string>
+    <string name="settings_tab_home">Inicio</string>
 </resources>

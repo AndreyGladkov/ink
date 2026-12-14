@@ -94,4 +94,5 @@
 
     <string name="permission_read_tasks">Zadania Ink Tasks</string>
     <string name="permission_read_tasks_description">odczytywanie zadań Ink Tasks z terminem</string>
+    <string name="settings_tab_tasks">Zadania</string>
 </resources>

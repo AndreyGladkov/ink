@@ -9,8 +9,11 @@ import io.github.andreygladkov.ink.assertPureBlackAndWhite
 import io.github.andreygladkov.ink.contentRoot
 import io.github.andreygladkov.ink.findOnPages
 import io.github.andreygladkov.ink.firstOnPages
+import io.github.andreygladkov.ink.openTab
 import io.github.andreygladkov.ink.render
+import io.github.andreygladkov.ink.selectedTab
 import io.github.andreygladkov.ink.ui.InkButton
+import io.github.andreygladkov.ink.ui.InkLicenseActivity
 import io.github.andreygladkov.ink.ui.InkTextView
 import io.github.andreygladkov.inkmusic.TestMusic
 import io.github.andreygladkov.inkmusic.library.MusicFolder
@@ -82,11 +85,17 @@ class SettingsActivityTest {
         assertTrue(context.contentResolver.persistedUriPermissions.any { it.uri == shared.tree })
     }
 
+    @Test fun theMusicTabOpensFirst() {
+        val activity = Robolectric.buildActivity(SettingsActivity::class.java).setup().get()
+        assertEquals("Музыка", selectedTab(activity))
+    }
+
     @Test fun aboutListsMedia3WithItsLicense() {
-        val about = Robolectric.buildActivity(AboutActivity::class.java).setup().get()
-        assertTrue(contentRoot(about).findOnPages<InkTextView>().any { "не ходит в интернет" in it.text })
-        contentRoot(about).firstOnPages<InkButton> { it.text.toString().startsWith("AndroidX Media3") }.performClick()
-        val license = Robolectric.buildActivity(AboutActivity::class.java, shadowOf(about).nextStartedActivity).setup().get()
+        val activity = Robolectric.buildActivity(SettingsActivity::class.java).setup().get()
+        openTab(activity, "О приложении")
+        assertTrue(contentRoot(activity).findOnPages<InkTextView>().any { "не ходит в интернет" in it.text })
+        contentRoot(activity).firstOnPages<InkButton> { it.text.toString().startsWith("AndroidX Media3") }.performClick()
+        val license = Robolectric.buildActivity(InkLicenseActivity::class.java, shadowOf(activity).nextStartedActivity).setup().get()
         assertTrue(contentRoot(license).findOnPages<InkTextView>().joinToString("\n") { it.text.toString() }.contains("Apache License"))
     }
 
