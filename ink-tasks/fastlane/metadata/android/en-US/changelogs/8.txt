@@ -1,0 +1,1 @@
+Settings are split into tabs at the bottom: Tasks, General, A9 (on the Hisense A9 only) and About. Text size and weight, lists, corners, colours, tab labels, button vibration and the A9 redraw are now shared by all Ink apps: change them in one and the others follow.
