@@ -1,0 +1,1 @@
+A pressed or selected icon is now marked by a small rounded plate around it instead of filling the whole button.
