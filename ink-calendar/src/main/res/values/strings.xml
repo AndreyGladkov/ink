@@ -46,7 +46,15 @@
     <string name="event_start">Starts</string>
     <string name="event_end">Ends</string>
     <string name="event_reminder">Reminder</string>
-    <string name="reminder_none">None</string>
+    <string name="start_date">Start date</string>
+    <string name="start_time">Start time</string>
+    <string name="end_date">End date</string>
+    <string name="end_time">End time</string>
+    <string name="choose_calendar">Choose a calendar</string>
+    <string name="set_reminder">Set a reminder</string>
+    <string name="change_reminder">Change the reminder</string>
+    <string name="remove_reminder">Remove the reminder</string>
+    <string name="no_reminder">No reminder</string>
     <string name="reminder_short_start">At start</string>
     <string name="reminder_short_minutes">10 min</string>
     <string name="reminder_short_hour">1 hour</string>

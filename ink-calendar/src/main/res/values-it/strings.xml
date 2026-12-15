@@ -46,7 +46,15 @@
     <string name="event_start">Inizio</string>
     <string name="event_end">Termine</string>
     <string name="event_reminder">Promemoria</string>
-    <string name="reminder_none">Nessuno</string>
+    <string name="start_date">Data di inizio</string>
+    <string name="start_time">Ora di inizio</string>
+    <string name="end_date">Data di fine</string>
+    <string name="end_time">Ora di fine</string>
+    <string name="choose_calendar">Scegli calendario</string>
+    <string name="set_reminder">Imposta promemoria</string>
+    <string name="change_reminder">Cambia promemoria</string>
+    <string name="remove_reminder">Rimuovi promemoria</string>
+    <string name="no_reminder">Nessun promemoria</string>
     <string name="reminder_short_start">All\'inizio</string>
     <string name="reminder_short_minutes">10 min</string>
     <string name="reminder_short_hour">1 ora</string>

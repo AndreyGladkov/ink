@@ -24,9 +24,11 @@
     <string name="notes_hint">Details</string>
     <string name="due">Due date</string>
     <string name="no_due">No due date</string>
-    <string name="in_a_week">In a week</string>
-    <string name="other_date">Other date…</string>
-    <string name="remove_due">Remove</string>
+    <string name="set_due">Set a due date</string>
+    <string name="change_due">Change the due date</string>
+    <string name="remove_due">Remove the due date</string>
+    <string name="set_repeat">Set a repeat</string>
+    <string name="change_repeat">Change the repeat</string>
     <string name="repeat">Repeat</string>
     <string name="no_repeat">Does not repeat</string>
     <string name="every_day">Every day</string>
@@ -43,8 +45,8 @@
     <string name="reminder">Reminder</string>
     <string name="no_reminder">No reminder</string>
     <string name="reminder_at">At %1$s</string>
-    <string name="set_time">Set a time…</string>
-    <string name="change_time">Change the time…</string>
+    <string name="set_time">Set a time</string>
+    <string name="change_time">Change the time</string>
     <string name="remove_reminder">Remove the time</string>
     <string name="notifications_off">Notifications are off, so the reminder will not show.</string>
     <string name="channel_reminders">Reminders</string>

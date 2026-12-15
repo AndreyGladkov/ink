@@ -46,7 +46,15 @@
     <string name="event_start">Empieza</string>
     <string name="event_end">Termina</string>
     <string name="event_reminder">Recordatorio</string>
-    <string name="reminder_none">Ninguno</string>
+    <string name="start_date">Fecha de inicio</string>
+    <string name="start_time">Hora de inicio</string>
+    <string name="end_date">Fecha de fin</string>
+    <string name="end_time">Hora de fin</string>
+    <string name="choose_calendar">Elegir calendario</string>
+    <string name="set_reminder">Fijar recordatorio</string>
+    <string name="change_reminder">Cambiar recordatorio</string>
+    <string name="remove_reminder">Quitar recordatorio</string>
+    <string name="no_reminder">Sin recordatorio</string>
     <string name="reminder_short_start">Al inicio</string>
     <string name="reminder_short_minutes">10 min</string>
     <string name="reminder_short_hour">1 hora</string>

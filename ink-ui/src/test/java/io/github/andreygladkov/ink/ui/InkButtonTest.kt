@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Color
 import androidx.test.core.app.ApplicationProvider
 import io.github.andreygladkov.ink.A9_QUALIFIERS
+import io.github.andreygladkov.ink.R
 import io.github.andreygladkov.ink.eink.InkStyle
 import io.github.andreygladkov.ink.render
 import org.junit.runner.RunWith
@@ -59,6 +60,22 @@ class InkButtonTest {
         assertEquals(Color.BLACK, both.getPixel(lineEnd - border, 75))
         assertEquals(Color.BLACK, both.getPixel(lineEnd + 1, 75))
         assertEquals(Color.BLACK, both.getPixel(lineEnd, 0))
+    }
+
+    @Test fun aSelectedLoneIconIsInvertedOnARoundedPlateAroundIt() {
+        val density = context.resources.displayMetrics.density
+        val button = iconButton(context, R.drawable.ic_chevron_left, "Назад").apply { isSelected = true }
+        val bitmap = render(button, width = 300, height = 150)
+        val side = ((24 + 2 * 8) * density).roundToInt()
+        val left = (300 - side) / 2
+        val top = (150 - side) / 2
+        assertEquals(Color.TRANSPARENT, bitmap.getPixel(0, 0))
+        assertEquals(Color.TRANSPARENT, bitmap.getPixel(left - 2, 75))
+        assertEquals(Color.TRANSPARENT, bitmap.getPixel(150, top - 2))
+        assertEquals(Color.TRANSPARENT, bitmap.getPixel(left, top))
+        assertEquals(Color.BLACK, bitmap.getPixel(left + 2, 75))
+        assertEquals(Color.BLACK, bitmap.getPixel(150, top + 2))
+        assertEquals(Color.BLACK, bitmap.getPixel(left + side - 3, top + side - side / 4))
     }
 
     private fun pressed(setup: InkButton.() -> Unit) = InkButton(context).apply(setup).apply { isPressed = true }

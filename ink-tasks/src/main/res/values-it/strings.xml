@@ -22,9 +22,11 @@
     <string name="notes_hint">Dettagli</string>
     <string name="due">Scadenza</string>
     <string name="no_due">Nessuna scadenza</string>
-    <string name="in_a_week">Tra una settimana</string>
-    <string name="other_date">Altra data…</string>
-    <string name="remove_due">Rimuovi</string>
+    <string name="set_due">Imposta scadenza</string>
+    <string name="change_due">Cambia scadenza</string>
+    <string name="remove_due">Rimuovi scadenza</string>
+    <string name="set_repeat">Imposta ripetizione</string>
+    <string name="change_repeat">Cambia ripetizione</string>
     <string name="repeat">Ripetizione</string>
     <string name="no_repeat">Non si ripete</string>
     <string name="every_day">Ogni giorno</string>
@@ -41,8 +43,8 @@
     <string name="reminder">Promemoria</string>
     <string name="no_reminder">Nessun promemoria</string>
     <string name="reminder_at">Alle %1$s</string>
-    <string name="set_time">Imposta un orario…</string>
-    <string name="change_time">Cambia orario…</string>
+    <string name="set_time">Imposta un orario</string>
+    <string name="change_time">Cambia orario</string>
     <string name="remove_reminder">Rimuovi orario</string>
     <string name="notifications_off">Le notifiche sono disattivate, quindi il promemoria non apparirà.</string>
     <string name="channel_reminders">Promemoria</string>

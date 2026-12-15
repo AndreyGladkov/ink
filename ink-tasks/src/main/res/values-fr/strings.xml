@@ -22,9 +22,11 @@
     <string name="notes_hint">Détails</string>
     <string name="due">Échéance</string>
     <string name="no_due">Sans échéance</string>
-    <string name="in_a_week">Dans une semaine</string>
-    <string name="other_date">Autre date…</string>
-    <string name="remove_due">Retirer</string>
+    <string name="set_due">Définir une échéance</string>
+    <string name="change_due">Modifier l\'échéance</string>
+    <string name="remove_due">Supprimer l\'échéance</string>
+    <string name="set_repeat">Définir une répétition</string>
+    <string name="change_repeat">Modifier la répétition</string>
     <string name="repeat">Répétition</string>
     <string name="no_repeat">Ne se répète pas</string>
     <string name="every_day">Tous les jours</string>
@@ -41,8 +43,8 @@
     <string name="reminder">Rappel</string>
     <string name="no_reminder">Aucun rappel</string>
     <string name="reminder_at">À %1$s</string>
-    <string name="set_time">Définir une heure…</string>
-    <string name="change_time">Modifier l\'heure…</string>
+    <string name="set_time">Définir une heure</string>
+    <string name="change_time">Modifier l\'heure</string>
     <string name="remove_reminder">Retirer l\'heure</string>
     <string name="notifications_off">Les notifications sont désactivées : le rappel ne s\'affichera pas.</string>
     <string name="channel_reminders">Rappels</string>

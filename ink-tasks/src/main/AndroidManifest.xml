@@ -39,10 +39,6 @@
             android:screenOrientation="portrait"
             android:exported="false" />
         <activity
-            android:name="io.github.andreygladkov.ink.ui.InkDateActivity"
-            android:screenOrientation="portrait"
-            android:exported="false" />
-        <activity
             android:name=".DoneActivity"
             android:screenOrientation="portrait"
             android:exported="false" />
@@ -57,10 +53,6 @@
             android:exported="false" />
         <activity
             android:name=".settings.SettingsActivity"
-            android:screenOrientation="portrait"
-            android:exported="false" />
-        <activity
-            android:name="io.github.andreygladkov.ink.ui.InkTimeActivity"
             android:screenOrientation="portrait"
             android:exported="false" />
         <activity

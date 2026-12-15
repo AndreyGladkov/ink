@@ -130,7 +130,9 @@ open class InkButton @JvmOverloads constructor(
         val h = height.toFloat()
         val radius = if (isBordered || isFillRounded) radiusPx else 0f
         fill.color = style.foreground
-        if (isInverted) {
+        if (isInverted && isPlated) {
+            drawPlate(canvas, w, h)
+        } else if (isInverted) {
             drawShape(canvas, 0f, 0f, w, h, radius)
             if (joinedNeighbour(-1)?.isInverted == true) drawJoinLine(canvas, w, h)
         } else if (isBordered) {
@@ -141,6 +143,17 @@ open class InkButton @JvmOverloads constructor(
         }
         if (icon != 0) drawIcon(canvas)
         super.onDraw(canvas)
+    }
+
+    private val isPlated get() = !isBordered && icon != 0 && text.isNullOrEmpty() && !isJoinedStart && !isJoinedEnd
+
+    /** A lone icon is inverted on a rounded plate around it rather than across its whole touch area, so selected neighbours stay apart. */
+    private fun drawPlate(canvas: Canvas, w: Float, h: Float) {
+        val side = minOf(iconSizePx + 2 * PLATE_PADDING_DP * density, w, h)
+        val left = (w - side) / 2
+        val top = (h - side) / 2
+        val radius = minOf(radiusPx, side / 2)
+        canvas.drawRoundRect(left, top, left + side, top + side, radius, radius, fill)
     }
 
     /** Two inverted neighbours would otherwise merge into one filled strip. */
@@ -227,6 +240,7 @@ open class InkButton @JvmOverloads constructor(
         private const val ICON_DP = 32f
         private const val ICON_GAP_DP = 4f
         private const val BADGE_RADIUS_DP = 10f
+        private const val PLATE_PADDING_DP = 8f
         private const val BADGE_TEXT_TO_RADIUS = 1.4f
     }
 }
