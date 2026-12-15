@@ -22,9 +22,11 @@
     <string name="notes_hint">Details</string>
     <string name="due">Fällig</string>
     <string name="no_due">Ohne Datum</string>
-    <string name="in_a_week">In einer Woche</string>
-    <string name="other_date">Anderes Datum…</string>
-    <string name="remove_due">Entfernen</string>
+    <string name="set_due">Fälligkeit festlegen</string>
+    <string name="change_due">Fälligkeit ändern</string>
+    <string name="remove_due">Fälligkeit entfernen</string>
+    <string name="set_repeat">Wiederholung festlegen</string>
+    <string name="change_repeat">Wiederholung ändern</string>
     <string name="repeat">Wiederholen</string>
     <string name="no_repeat">Keine Wiederholung</string>
     <string name="every_day">Täglich</string>
@@ -41,8 +43,8 @@
     <string name="reminder">Erinnerung</string>
     <string name="no_reminder">Keine Erinnerung</string>
     <string name="reminder_at">Um %1$s</string>
-    <string name="set_time">Uhrzeit festlegen…</string>
-    <string name="change_time">Uhrzeit ändern…</string>
+    <string name="set_time">Uhrzeit festlegen</string>
+    <string name="change_time">Uhrzeit ändern</string>
     <string name="remove_reminder">Uhrzeit entfernen</string>
     <string name="notifications_off">Benachrichtigungen sind aus, daher erscheint die Erinnerung nicht.</string>
     <string name="channel_reminders">Erinnerungen</string>

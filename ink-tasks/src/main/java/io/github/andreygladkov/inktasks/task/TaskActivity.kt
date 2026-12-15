@@ -16,15 +16,15 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import io.github.andreygladkov.ink.eink.InkStyle
 import io.github.andreygladkov.ink.ui.InkButton
-import io.github.andreygladkov.ink.ui.InkButtonRow
-import io.github.andreygladkov.ink.ui.InkDateActivity
 import io.github.andreygladkov.ink.ui.InkEditText
 import io.github.andreygladkov.ink.ui.InkHeader
 import io.github.andreygladkov.ink.ui.InkTextView
-import io.github.andreygladkov.ink.ui.InkTimeActivity
 import io.github.andreygladkov.ink.ui.InkWindow
+import io.github.andreygladkov.ink.ui.InlinePickers
 import io.github.andreygladkov.ink.ui.PermissionGate
 import io.github.andreygladkov.ink.ui.addSection
+import io.github.andreygladkov.ink.ui.iconButton
+import io.github.andreygladkov.ink.ui.valueRow
 import io.github.andreygladkov.ink.ui.confirmBeforeAction
 import io.github.andreygladkov.inktasks.MainActivity
 import io.github.andreygladkov.inktasks.R
@@ -56,9 +56,10 @@ class TaskActivity : Activity() {
     private lateinit var titleField: InkEditText
     private lateinit var notesField: InkEditText
     private lateinit var dueLabel: InkTextView
-    private lateinit var quickDue: List<Pair<LocalDate, InkButton>>
+    private lateinit var dueButton: InkButton
+    private lateinit var removeDueButton: InkButton
     private lateinit var repeatLabel: InkTextView
-    private lateinit var repeatChoices: List<Pair<RepeatChoice, InkButton>>
+    private lateinit var repeatButton: InkButton
     private lateinit var removeRepeatButton: InkButton
     private lateinit var reminderSection: View
     private lateinit var reminderLabel: InkTextView
@@ -72,6 +73,7 @@ class TaskActivity : Activity() {
     private lateinit var doneButton: InkButton
     private lateinit var moveButton: InkButton
     private lateinit var deleteButton: InkButton
+    private lateinit var pickers: InlinePickers
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -92,6 +94,12 @@ class TaskActivity : Activity() {
             window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE or WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
             titleField.requestFocus()
         }
+        pickers.restore(savedInstanceState)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        pickers.save(outState)
     }
 
     override fun onResume() {
@@ -101,17 +109,8 @@ class TaskActivity : Activity() {
 
     override fun onPause() {
         super.onPause()
+        if (isFinishing && !isClosed) pickers.take()
         saveFields()
-    }
-
-    @Deprecated("Deprecated in Java")
-    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        @Suppress("DEPRECATION")
-        super.onActivityResult(requestCode, resultCode, data)
-        when (requestCode) {
-            REQUEST_DATE -> InkDateActivity.chosen(data)?.let(::setDue)
-            REQUEST_TIME -> InkTimeActivity.chosen(data)?.let(::setReminderTime)
-        }
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
@@ -129,6 +128,7 @@ class TaskActivity : Activity() {
         orientation = LinearLayout.VERTICAL
         val padding = dp(PADDING_DP)
         setPadding(padding, padding, padding, padding)
+        pickers = InlinePickers(this@TaskActivity, dp(GAP_DP))
         titleField = InkEditText(this@TaskActivity).apply {
             isBordered = true
             hint = getString(R.string.title_hint)
@@ -154,13 +154,18 @@ class TaskActivity : Activity() {
         }
         addView(notesField, wide().apply { topMargin = dp(GAP_DP) })
         addSection(getString(R.string.due))
-        dueLabel = InkTextView(this@TaskActivity).apply { setPadding(0, dp(GAP_DP), 0, dp(GAP_DP)) }
-        addView(dueLabel, wide())
-        addView(dueButtons(), wide())
+        dueLabel = InkTextView(this@TaskActivity)
+        dueButton = iconButton(this@TaskActivity, R.drawable.ic_edit, getString(R.string.set_due))
+        removeDueButton = iconButton(this@TaskActivity, R.drawable.ic_delete, getString(R.string.remove_due)).apply { setOnClickListener { setDue(null) } }
+        addView(valueRow(this@TaskActivity, dueLabel, dueButton, removeDueButton), wide())
+        addView(pickers.date(DUE, dueButton, { task?.due ?: newDue.takeIf { task == null } }, TaskLists::today, ::setDue), wide())
         addSection(getString(R.string.repeat))
-        repeatLabel = InkTextView(this@TaskActivity).apply { setPadding(0, dp(GAP_DP), 0, dp(GAP_DP)) }
-        addView(repeatLabel, wide())
-        addView(repeatButtons(), wide())
+        repeatLabel = InkTextView(this@TaskActivity)
+        repeatButton = iconButton(this@TaskActivity, R.drawable.ic_edit, getString(R.string.set_repeat))
+        removeRepeatButton = iconButton(this@TaskActivity, R.drawable.ic_delete, getString(R.string.remove_repeat)).apply { setOnClickListener { setRepeat(null) } }
+        addView(valueRow(this@TaskActivity, repeatLabel, repeatButton, removeRepeatButton), wide())
+        val repeats = RepeatChoice.entries.map { it to getString(it.button) }
+        addView(pickers.options(REPEAT, repeatButton, repeats, REPEAT_BUTTONS_PER_ROW, { RepeatChoice.of(shownRepeat()) }) { setRepeat(it.rule) }, wide())
         reminderSection = reminderSection()
         addView(reminderSection, wide())
         subtaskSection = LinearLayout(this@TaskActivity).apply {
@@ -179,69 +184,18 @@ class TaskActivity : Activity() {
         addView(deleteButton, wide().apply { topMargin = dp(GAP_DP) })
     }
 
-    private fun dueButtons(): View {
-        val today = labels.today
-        quickDue = listOf(today to R.string.today, today.plusDays(1) to R.string.tomorrow, today.plusWeeks(1) to R.string.in_a_week).map { (date, label) ->
-            date to InkButton(this).apply {
-                setText(label)
-                setOnClickListener { setDue(date) }
-            }
-        }
-        val gap = dp(BUTTON_GAP_DP)
-        val quick = InkButtonRow(this, gap, InkStyle.SECONDARY_SCALE).apply { quickDue.forEach { addButton(it.second) } }
-        val other = InkButtonRow(this, gap, InkStyle.SECONDARY_SCALE).apply {
-            addButton(InkButton(this@TaskActivity).apply {
-                setText(R.string.other_date)
-                setOnClickListener { pickDate() }
-            })
-            addButton(InkButton(this@TaskActivity).apply {
-                setText(R.string.remove_due)
-                setOnClickListener { setDue(null) }
-            })
-        }
-        return LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            addView(quick, wide())
-            addView(other, wide().apply { topMargin = gap })
-        }
-    }
-
-    private fun repeatButtons(): View {
-        repeatChoices = RepeatChoice.entries.map { choice ->
-            choice to InkButton(this).apply {
-                setText(choice.button)
-                setOnClickListener { setRepeat(choice.rule) }
-            }
-        }
-        removeRepeatButton = InkButton(this).apply {
-            setText(R.string.remove_repeat)
-            setOnClickListener { setRepeat(null) }
-        }
-        val gap = dp(BUTTON_GAP_DP)
-        val buttons = repeatChoices.map { it.second } + removeRepeatButton
-        return LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            buttons.chunked(REPEAT_BUTTONS_PER_ROW).forEachIndexed { index, row ->
-                addView(InkButtonRow(this@TaskActivity, gap, InkStyle.SECONDARY_SCALE).apply { row.forEach(::addButton) },
-                    wide().apply { if (index > 0) topMargin = gap })
-            }
-        }
-    }
-
     private fun reminderSection() = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         addSection(getString(R.string.reminder))
-        reminderLabel = InkTextView(this@TaskActivity).apply { setPadding(0, dp(GAP_DP), 0, dp(GAP_DP)) }
-        addView(reminderLabel, wide())
-        timeButton = InkButton(this@TaskActivity).apply { setOnClickListener { pickTime() } }
-        removeReminderButton = InkButton(this@TaskActivity).apply {
-            setText(R.string.remove_reminder)
+        reminderLabel = InkTextView(this@TaskActivity)
+        timeButton = iconButton(this@TaskActivity, R.drawable.ic_edit, getString(R.string.set_time))
+        val timeSlot = pickers.time(REMINDER, timeButton, { (task?.reminder ?: newReminder().takeIf { task == null })?.toLocalTime() ?: newTime ?: DEFAULT_REMINDER },
+            ::setReminderTime)
+        removeReminderButton = iconButton(this@TaskActivity, R.drawable.ic_delete, getString(R.string.remove_reminder)).apply {
             setOnClickListener { removeReminder() }
         }
-        addView(InkButtonRow(this@TaskActivity, dp(BUTTON_GAP_DP), InkStyle.SECONDARY_SCALE).apply {
-            addButton(timeButton)
-            addButton(removeReminderButton)
-        }, wide())
+        addView(valueRow(this@TaskActivity, reminderLabel, timeButton, removeReminderButton), wide())
+        addView(timeSlot, wide())
         allowNotifications = InkButton(this@TaskActivity)
         notificationsOff = LinearLayout(this@TaskActivity).apply {
             orientation = LinearLayout.VERTICAL
@@ -280,8 +234,9 @@ class TaskActivity : Activity() {
         }
         val due = task?.due ?: newDue.takeIf { task == null }
         dueLabel.text = due?.let(labels::withDate) ?: getString(R.string.no_due)
-        quickDue.forEach { (date, button) -> button.isSelected = date == due }
-        showRepeat(task?.repeat ?: newRepeat.takeIf { task == null })
+        dueButton.contentDescription = getString(if (due == null) R.string.set_due else R.string.change_due)
+        removeDueButton.visibility = if (due != null) View.VISIBLE else View.GONE
+        showRepeat(shownRepeat())
         showReminder(due, task?.reminder ?: newReminder().takeIf { task == null })
         val file = lists.read(list)
         val isTop = task == null && parent == null || file.tasks.any { it.ref == ref }
@@ -297,14 +252,14 @@ class TaskActivity : Activity() {
     private fun showRepeat(rule: String?) {
         val choice = RepeatChoice.of(rule)
         repeatLabel.text = choice?.let { getString(it.label) } ?: rule ?: getString(R.string.no_repeat)
-        repeatChoices.forEach { (each, button) -> button.isSelected = each == choice }
+        repeatButton.contentDescription = getString(if (rule == null) R.string.set_repeat else R.string.change_repeat)
         removeRepeatButton.visibility = if (rule != null) View.VISIBLE else View.GONE
     }
 
     private fun showReminder(due: LocalDate?, reminder: LocalDateTime?) {
         reminderSection.visibility = if (due != null || reminder != null) View.VISIBLE else View.GONE
         reminderLabel.text = reminder?.let { labels.reminder(it, due) } ?: getString(R.string.no_reminder)
-        timeButton.setText(if (reminder == null) R.string.set_time else R.string.change_time)
+        timeButton.contentDescription = getString(if (reminder == null) R.string.set_time else R.string.change_time)
         removeReminderButton.visibility = if (reminder != null) View.VISIBLE else View.GONE
         val notifying = ReminderNotifications.canShow(this)
         notificationsOff.visibility = if (reminder != null && !notifying) View.VISIBLE else View.GONE
@@ -318,6 +273,8 @@ class TaskActivity : Activity() {
             }
         }
     }
+
+    private fun shownRepeat() = task?.repeat ?: newRepeat.takeIf { task == null }
 
     private fun newReminder(): LocalDateTime? = newTime?.let { time -> newDue?.atTime(time) }
 
@@ -366,6 +323,7 @@ class TaskActivity : Activity() {
 
     /** A repeat counts from the due date, else the scheduled or start date, so a task left without any loses its repeat. */
     private fun setDue(date: LocalDate?) {
+        settlePickers()
         saveFields()
         val current = ref
         if (current == null) {
@@ -384,6 +342,7 @@ class TaskActivity : Activity() {
 
     /** A repeat counts from the due date, else the scheduled or start date, so a task without any gets due on its reminder's day, else today. */
     private fun setRepeat(rule: String?) {
+        settlePickers()
         saveFields()
         val current = ref
         if (current == null) {
@@ -397,12 +356,6 @@ class TaskActivity : Activity() {
         show()
     }
 
-    @Suppress("DEPRECATION")
-    private fun pickTime() {
-        val reminder = task?.reminder ?: newReminder().takeIf { task == null }
-        startActivityForResult(InkTimeActivity.intent(this, getString(R.string.reminder), reminder?.toLocalTime() ?: newTime), REQUEST_TIME)
-    }
-
     private fun setReminderTime(time: LocalTime) {
         saveFields()
         val current = ref
@@ -412,29 +365,27 @@ class TaskActivity : Activity() {
             val day = task?.reminder?.toLocalDate() ?: task?.due ?: return show()
             apply { it.setReminder(current, day.atTime(time)) }
         }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) notificationGate.request()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !isFinishing) notificationGate.request()
         show()
     }
 
     private fun removeReminder() {
+        settlePickers()
         saveFields()
         val current = ref
         if (current == null) newTime = null else apply { it.setReminder(current, null) }
         show()
     }
 
-    @Suppress("DEPRECATION")
-    private fun pickDate() {
-        startActivityForResult(InkDateActivity.intent(this, getString(R.string.due), task?.due ?: newDue.takeIf { task == null }, TaskLists.today()), REQUEST_DATE)
-    }
-
     private fun addSubtask() {
+        settlePickers()
         saveFields()
         val current = ref ?: return run { titleField.requestFocus() }
         startActivity(createSubtask(this, list, current))
     }
 
     private fun toggleDone() {
+        settlePickers()
         saveFields()
         val current = ref ?: return
         val done = task?.isDone != true
@@ -444,6 +395,7 @@ class TaskActivity : Activity() {
     }
 
     private fun move() {
+        settlePickers()
         saveFields()
         val current = ref ?: return
         startActivity(MainActivity.move(this, current))
@@ -451,9 +403,15 @@ class TaskActivity : Activity() {
     }
 
     private fun delete() {
+        pickers.close()
         val current = ref ?: return close()
         lists.change(list) { it.delete(current) }
         close()
+    }
+
+    /** Another change takes the date or time being chosen; a time that does not exist is dropped. */
+    private fun settlePickers() {
+        if (!pickers.take()) pickers.close()
     }
 
     private fun close() {
@@ -471,12 +429,13 @@ class TaskActivity : Activity() {
         private const val EXTRA_OCCURRENCE = "occurrence"
         private const val EXTRA_PARENT_LINE = "parent_line"
         private const val EXTRA_PARENT_OCCURRENCE = "parent_occurrence"
-        private const val REQUEST_DATE = 1
-        private const val REQUEST_TIME = 2
+        private const val DUE = "due"
+        private const val REMINDER = "reminder"
+        private const val REPEAT = "repeat"
+        private val DEFAULT_REMINDER = LocalTime.of(9, 0)
         private const val REQUEST_NOTIFICATIONS = 3
         private const val PADDING_DP = 16f
         private const val GAP_DP = 8f
-        private const val BUTTON_GAP_DP = 4f
         private const val SECTION_GAP_DP = 24f
         private const val REPEAT_BUTTONS_PER_ROW = 3
         private const val NOTES_MIN_LINES = 3

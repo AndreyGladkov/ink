@@ -49,7 +49,15 @@
     <string name="event_start">Начало</string>
     <string name="event_end">Конец</string>
     <string name="event_reminder">Напоминание</string>
-    <string name="reminder_none">Нет</string>
+    <string name="start_date">Дата начала</string>
+    <string name="start_time">Время начала</string>
+    <string name="end_date">Дата конца</string>
+    <string name="end_time">Время конца</string>
+    <string name="choose_calendar">Выбрать календарь</string>
+    <string name="set_reminder">Задать напоминание</string>
+    <string name="change_reminder">Изменить напоминание</string>
+    <string name="remove_reminder">Убрать напоминание</string>
+    <string name="no_reminder">Без напоминания</string>
     <string name="reminder_short_start">Сразу</string>
     <string name="reminder_short_minutes">10 мин</string>
     <string name="reminder_short_hour">1 час</string>

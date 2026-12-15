@@ -1,24 +1,23 @@
 package io.github.andreygladkov.inktasks.task
 
 import android.Manifest
-import android.app.Activity
 import android.app.Application
 import android.app.NotificationManager
-import android.content.Intent
 import android.provider.Settings
 import android.view.View
+import android.view.inputmethod.EditorInfo
 import androidx.test.core.app.ApplicationProvider
 import io.github.andreygladkov.ink.A9_QUALIFIERS
 import io.github.andreygladkov.ink.assertPureBlackAndWhite
 import io.github.andreygladkov.ink.contentRoot
 import io.github.andreygladkov.ink.find
 import io.github.andreygladkov.ink.render
+import io.github.andreygladkov.ink.typeDigits
 import io.github.andreygladkov.ink.ui.DayCell
+import io.github.andreygladkov.ink.ui.DigitField
 import io.github.andreygladkov.ink.ui.InkButton
-import io.github.andreygladkov.ink.ui.InkDateActivity
 import io.github.andreygladkov.ink.ui.InkEditText
 import io.github.andreygladkov.ink.ui.InkTextView
-import io.github.andreygladkov.ink.ui.InkTimeActivity
 import io.github.andreygladkov.inktasks.Fixtures
 import io.github.andreygladkov.inktasks.MainActivity
 import io.github.andreygladkov.inktasks.remind.ReminderNotifications
@@ -60,7 +59,11 @@ class TaskActivityTest {
         assertEquals("Купить молоко", fields(activity)[0].text.toString())
         assertEquals("2,5%", fields(activity)[1].text.toString())
         assertTrue(texts(activity).contains("Завтра, 25 нояб."))
-        assertTrue(button(activity, "Завтра").isSelected)
+        assertTrue(icon(activity, "Изменить срок").isShown)
+        assertTrue(icon(activity, "Убрать срок").isShown)
+        assertTrue(icon(activity, "Задать повтор").isShown)
+        assertFalse(icon(activity, "Не повторять").isShown)
+        assertTrue(buttons(activity).none { it.text.toString() in listOf("Сегодня", "Завтра", "Неделя", "Не повторять") })
         assertTrue(buttons(activity).any { it.text.toString() == "Заодно хлеб" })
         assertEquals(View.VISIBLE, button(activity, "Переместить").visibility)
         assertPureBlackAndWhite(render(contentRoot(activity)))
@@ -70,14 +73,14 @@ class TaskActivityTest {
         val controller = create()
         fields(controller.get())[0].setText("Вынести мусор")
         fields(controller.get())[1].setText("до восьми")
-        button(controller.get(), "Через неделю").performClick()
+        pickDue(controller.get(), "Задать срок", LocalDate.of(2026, 12, 1))
         controller.pause()
         assertEquals("# Дом\n- [ ] Вынести мусор 📅 2026-12-01\n\tдо восьми\n- [ ] Купить молоко", Fixtures.read(context, "Дом").substringBefore(" 📅 2026-11-25"))
     }
 
     @Test fun aNewTaskWithoutATitleIsNotWritten() {
         val controller = create()
-        button(controller.get(), "Сегодня").performClick()
+        pickDue(controller.get(), "Задать срок", LocalDate.of(2026, 11, 24))
         controller.pause()
         assertEquals(home, Fixtures.read(context, "Дом"))
     }
@@ -97,28 +100,33 @@ class TaskActivityTest {
         assertEquals(home, Fixtures.read(context, "Дом"))
     }
 
-    @Test fun theDueDateIsSetAndRemovedByButtons() {
+    @Test fun theDueDateIsChangedInAMonthUnderItAndRemovedByItsBin() {
         val activity = edit(milk).get()
-        button(activity, "Сегодня").performClick()
+        pickDue(activity, "Изменить срок", LocalDate.of(2026, 11, 24))
         assertTrue("- [ ] Купить молоко 📅 2026-11-24\n" in Fixtures.read(context, "Дом"))
         assertTrue(texts(activity).contains("Сегодня, 24 нояб."))
-        button(activity, "Убрать").performClick()
+        icon(activity, "Убрать срок").performClick()
         assertTrue("- [ ] Купить молоко\n" in Fixtures.read(context, "Дом"))
         assertTrue(texts(activity).contains("Без срока"))
+        assertFalse(icon(activity, "Убрать срок").isShown)
+        assertTrue(icon(activity, "Задать срок").isShown)
     }
 
     @Test fun aRepeatIsChosenByButtonsAndATaskWithoutADateGetsToday() {
         val flowers = TaskRef("- [ ] Полить цветы", 0)
         val activity = edit(flowers).get()
         assertTrue(texts(activity).contains("Не повторяется"))
-        assertEquals(View.GONE, button(activity, "Не повторять").visibility)
-        button(activity, "Неделя").performClick()
+        assertFalse(icon(activity, "Не повторять").isShown)
+        pickRepeat(activity, "Задать повтор", "Неделя")
         assertTrue("- [ ] Полить цветы 🔁 every week 📅 2026-11-24\n" in Fixtures.read(context, "Дом"))
         assertTrue(texts(activity).contains("Каждую неделю"))
+        assertTrue(buttons(activity).none { it.text.toString() == "Неделя" })
+        icon(activity, "Изменить повтор").performClick()
         assertTrue(button(activity, "Неделя").isSelected)
+        assertPureBlackAndWhite(render(contentRoot(activity)))
         button(activity, "Будни").performClick()
         assertTrue("- [ ] Полить цветы 🔁 every weekday 📅 2026-11-24\n" in Fixtures.read(context, "Дом"))
-        button(activity, "Не повторять").performClick()
+        icon(activity, "Не повторять").performClick()
         assertTrue("- [ ] Полить цветы 📅 2026-11-24\n" in Fixtures.read(context, "Дом"))
         assertTrue(texts(activity).contains("Не повторяется"))
     }
@@ -126,15 +134,15 @@ class TaskActivityTest {
     @Test fun aRepeatOnATaskWithOnlyAReminderIsDueOnTheReminderDay() {
         Fixtures.write(context, "Дом", "- [ ] Позвонить в банк ⏰ 2026-11-28 10:00\n")
         val activity = edit(TaskRef("- [ ] Позвонить в банк ⏰ 2026-11-28 10:00", 0)).get()
-        button(activity, "Неделя").performClick()
+        pickRepeat(activity, "Задать повтор", "Неделя")
         assertEquals("- [ ] Позвонить в банк ⏰ 2026-11-28 10:00 🔁 every week 📅 2026-11-28\n", Fixtures.read(context, "Дом"))
     }
 
     @Test fun removingTheDueDateRemovesTheRepeat() {
         val activity = edit(milk).get()
-        button(activity, "Месяц").performClick()
+        pickRepeat(activity, "Задать повтор", "Месяц")
         assertTrue("- [ ] Купить молоко 🔁 every month 📅 2026-11-25\n" in Fixtures.read(context, "Дом"))
-        button(activity, "Убрать").performClick()
+        icon(activity, "Убрать срок").performClick()
         assertTrue("- [ ] Купить молоко\n" in Fixtures.read(context, "Дом"))
         assertTrue(texts(activity).contains("Не повторяется"))
     }
@@ -142,9 +150,9 @@ class TaskActivityTest {
     @Test fun aRepeatFromTheScheduledDateOutlivesTheDueDate() {
         Fixtures.write(context, "Дом", "- [ ] Зал 🔁 every week ⏳ 2026-11-30 📅 2026-12-01\n")
         val activity = edit(TaskRef("- [ ] Зал 🔁 every week ⏳ 2026-11-30 📅 2026-12-01", 0)).get()
-        button(activity, "Убрать").performClick()
+        icon(activity, "Убрать срок").performClick()
         assertEquals("- [ ] Зал 🔁 every week ⏳ 2026-11-30\n", Fixtures.read(context, "Дом"))
-        button(activity, "День").performClick()
+        pickRepeat(activity, "Изменить повтор", "День")
         assertEquals("- [ ] Зал 🔁 every day ⏳ 2026-11-30\n", Fixtures.read(context, "Дом"))
     }
 
@@ -153,27 +161,42 @@ class TaskActivityTest {
         val activity = edit(TaskRef("- [ ] Отчёт 🔁 every month on the last 📅 2026-11-30", 0)).get()
         assertEquals("Отчёт", fields(activity)[0].text.toString())
         assertTrue(texts(activity).contains("every month on the last"))
+        icon(activity, "Изменить повтор").performClick()
         assertTrue(RepeatChoice.entries.none { button(activity, activity.getString(it.button)).isSelected })
     }
 
     @Test fun aNewTaskIsWrittenWithItsRepeat() {
         val controller = create()
         fields(controller.get())[0].setText("Вынести мусор")
-        button(controller.get(), "Год").performClick()
+        pickRepeat(controller.get(), "Задать повтор", "Год")
         controller.pause()
         assertTrue(Fixtures.read(context, "Дом").startsWith("# Дом\n- [ ] Вынести мусор 🔁 every year 📅 2026-11-24\n"))
     }
 
-    @Test fun anotherDateComesFromTheCalendar() {
+    @Test fun anotherDateIsChosenFromAMonthOpenedOnTheTaskScreen() {
         val activity = edit(milk).get()
-        button(activity, "Другая дата…").performClick()
-        val asked = shadowOf(activity).nextStartedActivityForResult
-        assertEquals(InkDateActivity::class.java.name, asked.intent.component?.className)
-        val picker = Robolectric.buildActivity(InkDateActivity::class.java, asked.intent).setup().get()
-        assertTrue(contentRoot(picker).find<InkTextView>().any { it.text.toString() == "Срок" })
-        assertEquals(listOf("24"), contentRoot(picker).find<DayCell>().filter { it.isToday }.map { it.text.toString() })
-        shadowOf(activity).receiveResult(asked.intent, Activity.RESULT_OK, Intent().putExtra("date", LocalDate.of(2027, 1, 5).toEpochDay()))
+        icon(activity, "Изменить срок").performClick()
+        assertTrue(icon(activity, "Изменить срок").isSelected)
+        assertTrue(texts(activity).contains("Ноябрь 2026"))
+        assertEquals(listOf("24"), days(activity).filter { it.isToday }.map { it.text.toString() })
+        assertEquals(listOf("25"), days(activity).filter { it.isSelected }.map { it.text.toString() })
+        assertPureBlackAndWhite(render(contentRoot(activity)))
+        repeat(2) { icon(activity, "Следующий месяц").performClick() }
+        days(activity).single { it.contentDescription == "2027-01-05" }.performClick()
         assertTrue("- [ ] Купить молоко 📅 2027-01-05\n" in Fixtures.read(context, "Дом"))
+        assertTrue(days(activity).isEmpty())
+        assertFalse(icon(activity, "Изменить срок").isSelected)
+    }
+
+    @Test fun onlyOnePickerIsOpenAtATime() {
+        val activity = edit(milk).get()
+        icon(activity, "Изменить срок").performClick()
+        icon(activity, "Задать повтор").performClick()
+        assertTrue(days(activity).isEmpty())
+        assertTrue(button(activity, "Неделя").isShown)
+        icon(activity, "Задать повтор").performClick()
+        assertTrue(buttons(activity).none { it.text.toString() == "Неделя" })
+        assertEquals(home, Fixtures.read(context, "Дом"))
     }
 
     @Test fun markingATaskDoneReturnsToTheList() {
@@ -233,26 +256,50 @@ class TaskActivityTest {
         val controller = edit(milk)
         fields(controller.get())[0].setText("Купить кефир")
         controller.pause().resume()
-        button(controller.get(), "Сегодня").performClick()
+        pickDue(controller.get(), "Изменить срок", LocalDate.of(2026, 11, 24))
         assertTrue("- [ ] Купить кефир 📅 2026-11-24\n" in Fixtures.read(context, "Дом"))
         assertFalse(controller.get().isFinishing)
     }
 
     @Test fun aTaskWithoutADueDateOffersNoReminder() {
         val activity = edit(TaskRef("- [ ] Полить цветы", 0)).get()
-        assertFalse(button(activity, "Задать время…").isShown)
+        assertFalse(icon(activity, "Задать время").isShown)
     }
 
     @Test fun aTimeSetsAReminderOnTheDueDateAndIsRemoved() {
         val activity = edit(milk).get()
         assertTrue(texts(activity).contains("Без напоминания"))
-        assertFalse(button(activity, "Убрать время").isShown)
-        pickTime(activity, "Задать время…", LocalTime.of(10, 0))
+        assertFalse(icon(activity, "Убрать время").isShown)
+        pickTime(activity, "Задать время", LocalTime.of(10, 0))
         assertTrue("- [ ] Купить молоко ⏰ 2026-11-25 10:00 📅 2026-11-25\n" in Fixtures.read(context, "Дом"))
         assertTrue(texts(activity).contains("В 10:00"))
-        assertTrue(button(activity, "Убрать время").isShown)
-        button(activity, "Убрать время").performClick()
+        assertTrue(contentRoot(activity).find<DigitField>().isEmpty())
+        assertTrue(icon(activity, "Убрать время").isShown)
+        assertPureBlackAndWhite(render(contentRoot(activity)))
+        icon(activity, "Убрать время").performClick()
         assertEquals(home, Fixtures.read(context, "Дом"))
+    }
+
+    @Test fun theTimePickerOpensUnderTheReminderAndATimeTypedThereIsKeptOnLeaving() {
+        val controller = edit(milk)
+        icon(controller.get(), "Задать время").performClick()
+        assertTrue(icon(controller.get(), "Задать время").isSelected)
+        assertTrue(texts(controller.get()).contains("09:00"))
+        assertPureBlackAndWhite(render(contentRoot(controller.get())))
+        contentRoot(controller.get()).typeDigits("0930")
+        controller.get().finish()
+        controller.pause()
+        assertTrue("- [ ] Купить молоко ⏰ 2026-11-25 09:30 📅 2026-11-25\n" in Fixtures.read(context, "Дом"))
+    }
+
+    @Test fun aTimeBeingTypedSurvivesRecreation() {
+        val controller = edit(milk)
+        icon(controller.get(), "Задать время").performClick()
+        contentRoot(controller.get()).typeDigits("1645")
+        controller.recreate()
+        assertTrue(texts(controller.get()).contains("16:45"))
+        done(controller.get())
+        assertTrue("- [ ] Купить молоко ⏰ 2026-11-25 16:45 📅 2026-11-25\n" in Fixtures.read(context, "Дом"))
     }
 
     @Test fun aNewTimeKeepsTheReminderOnItsOwnDay() {
@@ -260,7 +307,7 @@ class TaskActivityTest {
         Fixtures.write(context, "Дом", "$line\n")
         val activity = edit(TaskRef(line, 0)).get()
         assertTrue(texts(activity).contains("Сегодня, 24 нояб., 20:00"))
-        pickTime(activity, "Изменить время…", LocalTime.of(21, 0))
+        pickTime(activity, "Изменить время", LocalTime.of(21, 0))
         assertEquals("- [ ] Заплатить ⏰ 2026-11-24 21:00 📅 2026-11-25\n", Fixtures.read(context, "Дом"))
     }
 
@@ -270,13 +317,13 @@ class TaskActivityTest {
         ReminderNotifications.createChannel(context)
         manager.createNotificationChannel(manager.getNotificationChannel("reminders").apply { importance = NotificationManager.IMPORTANCE_NONE })
         val activity = edit(milk).get()
-        pickTime(activity, "Задать время…", LocalTime.of(10, 0))
+        pickTime(activity, "Задать время", LocalTime.of(10, 0))
         assertTrue(contentRoot(activity).find<InkTextView>().single { it.text.startsWith("Уведомления выключены") }.isShown)
     }
 
     @Test fun theFirstReminderAsksForNotifications() {
         val activity = edit(milk).get()
-        pickTime(activity, "Задать время…", LocalTime.of(10, 0))
+        pickTime(activity, "Задать время", LocalTime.of(10, 0))
         assertEquals(Manifest.permission.POST_NOTIFICATIONS, shadowOf(activity).lastRequestedPermission.requestedPermissions.single())
     }
 
@@ -286,7 +333,7 @@ class TaskActivityTest {
         val activity = edit(milk).get()
         val notice = contentRoot(activity).find<InkTextView>().single { it.text.startsWith("Уведомления выключены") }
         assertFalse(notice.isShown)
-        pickTime(activity, "Задать время…", LocalTime.of(10, 0))
+        pickTime(activity, "Задать время", LocalTime.of(10, 0))
         assertTrue(notice.isShown)
         button(activity, "Открыть настройки").performClick()
         assertEquals(Settings.ACTION_APP_NOTIFICATION_SETTINGS, shadowOf(activity).nextStartedActivity.action)
@@ -295,18 +342,42 @@ class TaskActivityTest {
     @Test fun aNewTaskIsWrittenWithItsReminder() {
         val controller = create()
         fields(controller.get())[0].setText("Вынести мусор")
-        button(controller.get(), "Завтра").performClick()
-        pickTime(controller.get(), "Задать время…", LocalTime.of(8, 15))
+        pickDue(controller.get(), "Задать срок", LocalDate.of(2026, 11, 25))
+        pickTime(controller.get(), "Задать время", LocalTime.of(8, 15))
         controller.pause()
         assertTrue(Fixtures.read(context, "Дом").startsWith("# Дом\n- [ ] Вынести мусор ⏰ 2026-11-25 08:15 📅 2026-11-25\n"))
     }
 
-    private fun pickTime(activity: TaskActivity, label: String, time: LocalTime) {
-        button(activity, label).performClick()
-        val asked = shadowOf(activity).nextStartedActivityForResult
-        assertEquals(InkTimeActivity::class.java.name, asked.intent.component?.className)
-        shadowOf(activity).receiveResult(asked.intent, Activity.RESULT_OK, Intent().putExtra("time", time.toSecondOfDay()))
+    private fun pickTime(activity: TaskActivity, description: String, time: LocalTime) {
+        icon(activity, description).performClick()
+        contentRoot(activity).typeDigits("%02d%02d".format(time.hour, time.minute))
+        done(activity)
     }
+
+    private fun pickDue(activity: TaskActivity, description: String, date: LocalDate) {
+        icon(activity, description).performClick()
+        repeat(12) {
+            val day = days(activity).singleOrNull { it.contentDescription == date.toString() && it.visibility == View.VISIBLE }
+            if (day != null) {
+                day.performClick()
+                return
+            }
+            icon(activity, "Следующий месяц").performClick()
+        }
+        throw AssertionError("$date is not within a year")
+    }
+
+    private fun pickRepeat(activity: TaskActivity, description: String, label: String) {
+        icon(activity, description).performClick()
+        button(activity, label).performClick()
+    }
+
+    private fun done(activity: TaskActivity) =
+        contentRoot(activity).find<DigitField>().single().onCreateInputConnection(EditorInfo()).performEditorAction(EditorInfo.IME_ACTION_DONE)
+
+    private fun icon(activity: TaskActivity, description: String) = buttons(activity).single { it.contentDescription == description }
+
+    private fun days(activity: TaskActivity) = contentRoot(activity).find<DayCell>()
 
     private fun edit(ref: TaskRef): ActivityController<TaskActivity> =
         Robolectric.buildActivity(TaskActivity::class.java, TaskActivity.edit(context, "Дом", ref)).setup()
@@ -320,5 +391,5 @@ class TaskActivityTest {
 
     private fun button(activity: TaskActivity, label: String) = buttons(activity).single { it.text.toString() == label }
 
-    private fun texts(activity: TaskActivity) = contentRoot(activity).find<InkTextView>().map { it.text.toString() }
+    private fun texts(activity: TaskActivity) = contentRoot(activity).find<InkTextView>().filter { it.isShown }.map { it.text.toString() }
 }

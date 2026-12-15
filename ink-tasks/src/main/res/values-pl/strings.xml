@@ -22,9 +22,11 @@
     <string name="notes_hint">Szczegóły</string>
     <string name="due">Termin</string>
     <string name="no_due">Bez terminu</string>
-    <string name="in_a_week">Za tydzień</string>
-    <string name="other_date">Inna data…</string>
-    <string name="remove_due">Usuń</string>
+    <string name="set_due">Ustaw termin</string>
+    <string name="change_due">Zmień termin</string>
+    <string name="remove_due">Usuń termin</string>
+    <string name="set_repeat">Ustaw powtarzanie</string>
+    <string name="change_repeat">Zmień powtarzanie</string>
     <string name="repeat">Powtarzanie</string>
     <string name="no_repeat">Nie powtarza się</string>
     <string name="every_day">Codziennie</string>
@@ -41,8 +43,8 @@
     <string name="reminder">Przypomnienie</string>
     <string name="no_reminder">Bez przypomnienia</string>
     <string name="reminder_at">O %1$s</string>
-    <string name="set_time">Ustaw godzinę…</string>
-    <string name="change_time">Zmień godzinę…</string>
+    <string name="set_time">Ustaw godzinę</string>
+    <string name="change_time">Zmień godzinę</string>
     <string name="remove_reminder">Usuń godzinę</string>
     <string name="notifications_off">Powiadomienia są wyłączone, więc przypomnienie się nie pojawi.</string>
     <string name="channel_reminders">Przypomnienia</string>
