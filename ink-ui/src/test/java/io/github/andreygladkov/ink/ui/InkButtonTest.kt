@@ -2,6 +2,7 @@ package io.github.andreygladkov.ink.ui
 
 import android.content.Context
 import android.graphics.Color
+import android.view.ViewGroup
 import androidx.test.core.app.ApplicationProvider
 import io.github.andreygladkov.ink.A9_QUALIFIERS
 import io.github.andreygladkov.ink.R
@@ -13,6 +14,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlin.math.roundToInt
 
 @RunWith(RobolectricTestRunner::class)
@@ -76,6 +78,32 @@ class InkButtonTest {
         assertEquals(Color.BLACK, bitmap.getPixel(left + 2, 75))
         assertEquals(Color.BLACK, bitmap.getPixel(150, top + 2))
         assertEquals(Color.BLACK, bitmap.getPixel(left + side - 3, top + side - side / 4))
+    }
+
+    @Test fun aSelectedIconWithAShortLabelBesideItIsInvertedOnOnePlateAroundBoth() {
+        val button = arrowWithBadge(ViewGroup.LayoutParams.WRAP_CONTENT)
+        val bitmap = render(button, width = 300, height = 150)
+        val dark = (0 until 300).filter { x -> bitmap.getPixel(x, 75) == Color.BLACK }
+        assertEquals(Color.TRANSPARENT, bitmap.getPixel(0, 0))
+        assertEquals(Color.TRANSPARENT, bitmap.getPixel(0, 75))
+        assertEquals(Color.TRANSPARENT, bitmap.getPixel(299, 75))
+        assertTrue(dark.last() - dark.first() < 250, "plate spans ${dark.first()}..${dark.last()}")
+        assertEquals(Color.TRANSPARENT, bitmap.getPixel(dark.first(), 2))
+    }
+
+    @Test fun aSelectedRowStretchedToItsParentStillFillsItsCell() {
+        val bitmap = render(arrowWithBadge(ViewGroup.LayoutParams.MATCH_PARENT), width = 300, height = 150)
+        assertEquals(Color.BLACK, bitmap.getPixel(0, 0))
+        assertEquals(Color.BLACK, bitmap.getPixel(299, 149))
+    }
+
+    private fun arrowWithBadge(width: Int) = InkButton(context).apply {
+        icon = R.drawable.ic_chevron_left
+        iconPosition = InkButton.IconPosition.START
+        text = "3"
+        isBordered = false
+        isSelected = true
+        layoutParams = ViewGroup.LayoutParams(width, ViewGroup.LayoutParams.WRAP_CONTENT)
     }
 
     private fun pressed(setup: InkButton.() -> Unit) = InkButton(context).apply(setup).apply { isPressed = true }
