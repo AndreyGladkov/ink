@@ -12,7 +12,6 @@ import android.telecom.VideoProfile
 // No locking: Telecom delivers InCallService callbacks on the main thread and the UI calls in from it as well.
 object CallManager {
     private val calls = LinkedHashMap<Call, String>()
-    private val names = HashMap<String, String>()
     private val listeners = LinkedHashSet<() -> Unit>()
     private val main = Handler(Looper.getMainLooper())
     private var service: InCallService? = null
@@ -21,11 +20,16 @@ object CallManager {
 
     private val callback = object : Call.Callback() {
         override fun onStateChanged(call: Call, state: Int) = changed(call)
-        override fun onDetailsChanged(call: Call, details: Call.Details) = changed(call)
+        override fun onDetailsChanged(call: Call, details: Call.Details) {
+            lookUpName(call)
+            changed(call)
+        }
         override fun onConferenceableCallsChanged(call: Call, conferenceableCalls: MutableList<Call>) = notifyListeners()
     }
 
     var nameResolver: (String) -> String? = { null }
+
+    private val names = CallerNames({ nameResolver(it) }, { Thread(it).start() }, { main.post(it) }, ::notifyListeners)
 
     val hasCalls: Boolean get() = calls.isNotEmpty()
 
@@ -49,7 +53,7 @@ object CallManager {
         calls[call] = "call${nextId++}"
         lastEnded = null
         call.registerCallback(callback)
-        resolveName(call)
+        lookUpName(call)
         notifyListeners()
     }
 
@@ -140,16 +144,8 @@ object CallManager {
         listeners.toList().forEach { it() }
     }
 
-    private fun resolveName(call: Call) {
-        val number = numberOf(call) ?: return
-        if (number in names) return
-        Thread {
-            val name = runCatching { nameResolver(number) }.getOrNull() ?: return@Thread
-            main.post {
-                names[number] = name
-                notifyListeners()
-            }
-        }.start()
+    private fun lookUpName(call: Call) {
+        if (call in calls) numberOf(call)?.let(names::lookUp)
     }
 
     private fun snapshot(call: Call): CallSnapshot {

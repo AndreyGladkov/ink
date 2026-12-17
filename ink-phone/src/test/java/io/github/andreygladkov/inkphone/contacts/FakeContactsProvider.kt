@@ -50,8 +50,11 @@ class FakeContactsProvider : ContentProvider() {
     }
 
     private fun phoneLookup(number: String, projection: Array<out String>): Cursor {
-        val digits = number.filter(Char::isDigit).takeLast(10)
-        val match = data.firstOrNull { it[Data.MIMETYPE] == Phone.CONTENT_ITEM_TYPE && (it[Data.DATA1] as String).filter(Char::isDigit).endsWith(digits) }
+        val digits = number.filter(Char::isDigit).let { if (strictLookup) it else it.takeLast(10) }
+        val match = data.firstOrNull { row ->
+            val stored = (row[Data.DATA1] as String).filter(Char::isDigit)
+            row[Data.MIMETYPE] == Phone.CONTENT_ITEM_TYPE && if (strictLookup) stored == digits else stored.endsWith(digits)
+        }
         val contact = match?.let { row -> contacts.first { it[Contacts._ID] == row[Data.CONTACT_ID] } }
         return MatrixCursor(projection).apply {
             if (contact != null) addRow(projection.map { if (it == "display_name") contact[Contacts.DISPLAY_NAME_PRIMARY] else contact[Contacts._ID] })
@@ -87,8 +90,12 @@ class FakeContactsProvider : ContentProvider() {
         val inserted = ArrayList<Map<String, Any?>>()
         var failInserts = false
 
+        /** Compares whole numbers in phone_lookup, as firmwares with strict number comparison do. */
+        var strictLookup = false
+
         fun reset() {
             failInserts = false
+            strictLookup = false
             inserted.clear()
             contacts.clear()
             rawContacts.clear()
