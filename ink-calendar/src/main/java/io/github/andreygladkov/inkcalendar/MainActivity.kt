@@ -240,7 +240,7 @@ class MainActivity : Activity() {
         val first = MonthGrid.firstShown(month, MonthGrid.firstDayOfWeek(locale))
         val until = first.plusDays((MonthGrid.WEEKS * MonthGrid.DAYS_IN_WEEK).toLong())
         val occurrences = EventStore.of(this).occurrences(first, until, zone)
-        grid.show(month, today, selected, occurrences.flatMap { it.days(zone) }.toSet() + tasks.map { it.due })
+        grid.show(month, today, selected, (occurrences.flatMap { it.days(zone) } + tasks.map { it.due }).groupingBy { it }.eachCount())
         dayLabel.text = format.day(selected)
         toToday.visibility = if (selected == today) View.INVISIBLE else View.VISIBLE
         val rows = Occurrence.onDay(occurrences, selected, zone).map(::row) + DueTask.onDay(tasks, selected).map(::row)

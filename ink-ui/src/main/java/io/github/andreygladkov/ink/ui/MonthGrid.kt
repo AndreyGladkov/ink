@@ -29,7 +29,7 @@ class MonthGrid(context: Context) : LinearLayout(context) {
         repeat(WEEKS) { addView(weekRow(), wide()) }
     }
 
-    fun show(month: YearMonth, today: LocalDate, selected: LocalDate?, marked: Set<LocalDate> = emptySet()) {
+    fun show(month: YearMonth, today: LocalDate, selected: LocalDate?, marks: Map<LocalDate, Int> = emptyMap()) {
         val start = firstShown(month, firstDayOfWeek(locale))
         cells.forEachIndexed { index, cell ->
             val date = start.plusDays(index.toLong())
@@ -37,7 +37,7 @@ class MonthGrid(context: Context) : LinearLayout(context) {
             cell.text = String.format(locale, "%d", date.dayOfMonth)
             cell.isToday = date == today
             cell.isSelected = date == selected
-            cell.isMarked = date in marked
+            cell.marks = marks[date] ?: 0
             cell.contentDescription = date.toString()
             cell.setOnClickListener { onDay?.invoke(date) }
         }
