@@ -13,7 +13,7 @@ import androidx.core.graphics.createBitmap
 import io.github.andreygladkov.inkgallery.Background
 import kotlin.math.min
 
-/** Square thumbnails cut from the middle of each picture, from the system's own thumbnail store. */
+/** Square thumbnails cut where each picture's detail is, from the system's own thumbnail store. */
 object Thumbnails {
     private const val CACHE_BYTES = 32 * 1024 * 1024
     private val main = Handler(Looper.getMainLooper())
@@ -51,11 +51,12 @@ object Thumbnails {
         // The system fits its thumbnail inside the requested size, so asking for twice the cell keeps the short
         // side of a wide picture from being enlarged.
         val thumbnail = resolver.loadThumbnail(photo.uri, Size(sizePx * 2, sizePx * 2), null)
-        val side = min(thumbnail.width, thumbnail.height)
-        val crop = Rect((thumbnail.width - side) / 2, (thumbnail.height - side) / 2, 0, 0).apply {
-            right = left + side
-            bottom = top + side
-        }
+        val width = thumbnail.width
+        val height = thumbnail.height
+        val side = min(width, height)
+        val pixels = IntArray(width * height).also { thumbnail.getPixels(it, 0, width, 0, 0, width, height) }
+        val start = SquareCrop.start(pixels, width, height)
+        val crop = if (height > width) Rect(0, start, side, start + side) else Rect(start, 0, start + side, side)
         return createBitmap(sizePx, sizePx).also {
             Canvas(it).drawBitmap(thumbnail, crop, Rect(0, 0, sizePx, sizePx), Paint(Paint.FILTER_BITMAP_FLAG))
         }
