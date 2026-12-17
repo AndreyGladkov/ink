@@ -1,0 +1,1 @@
+Events can now repeat: every day, every weekday, week, month or year. A repeating event can be changed or deleted for this occurrence only or for the whole series. In the month, each day shows a dot for every event and task on it, up to three.
