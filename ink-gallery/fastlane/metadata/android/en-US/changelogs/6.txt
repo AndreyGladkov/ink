@@ -1,0 +1,1 @@
+A square thumbnail is now cut where the picture has detail, so a screenshot drawn near its bottom no longer shows an empty square. Photos are still cut in the middle.
