@@ -83,4 +83,21 @@
     <string name="about_license">Ink Calendar es software libre bajo la GNU General Public License v3.</string>
     <string name="about_privacy">Ink Calendar no envía nada a ningún sitio: lee y escribe los calendarios del teléfono, y solo tus cuentas los sincronizan.</string>
     <string name="settings_tab_calendar">Calendario</string>
+    <string name="set_repeat">Fijar repetición</string>
+    <string name="change_repeat">Cambiar repetición</string>
+    <string name="no_repeat">No se repite</string>
+    <string name="every_day">Cada día</string>
+    <string name="every_weekday">Entre semana</string>
+    <string name="every_week">Cada semana</string>
+    <string name="every_month">Cada mes</string>
+    <string name="every_year">Cada año</string>
+    <string name="repeat_day">Día</string>
+    <string name="repeat_weekday">Lun–vie</string>
+    <string name="repeat_week">Semana</string>
+    <string name="repeat_month">Mes</string>
+    <string name="repeat_year">Año</string>
+    <string name="remove_repeat">No repetir</string>
+    <string name="event_repeat">Repetir</string>
+    <string name="only_this_event">Solo este evento</string>
+    <string name="whole_series">Toda la serie</string>
 </resources>

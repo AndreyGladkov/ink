@@ -26,8 +26,8 @@ class WidgetPainterTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val density = context.resources.displayMetrics.density
     private val content = WidgetContent.of(context, Instant.ofEpochMilli(at(TODAY, 8)), ZONE, listOf(
-        Occurrence(1, at(TODAY, 9), at(TODAY, 10), false, "Стендап", 1, "", "", "", false),
-        Occurrence(2, at(TODAY.plusDays(1), 11), at(TODAY.plusDays(1), 12), false, "Созвон", 1, "", "", "", false),
+        Occurrence(1, at(TODAY, 9), at(TODAY, 10), false, "Стендап", 1, "", "", ""),
+        Occurrence(2, at(TODAY.plusDays(1), 11), at(TODAY.plusDays(1), 12), false, "Созвон", 1, "", "", ""),
     ))
 
     @Test fun everyShapeIsTwoToneAndDrawsSomething() {

@@ -6,6 +6,8 @@ import android.view.Gravity
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.LinearLayout
+import androidx.core.view.isGone
+import androidx.core.view.isVisible
 import io.github.andreygladkov.ink.eink.InkStyle
 import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkHeader
@@ -19,6 +21,7 @@ import io.github.andreygladkov.inklauncher.screentime.AppCategory
 import io.github.andreygladkov.inklauncher.screentime.DayUsage
 import io.github.andreygladkov.inklauncher.screentime.ScreenTimeReport
 import io.github.andreygladkov.inklauncher.screentime.ScreenTimeText
+import io.github.andreygladkov.inklauncher.screentime.TimeKind
 import io.github.andreygladkov.inklauncher.screentime.UsagePeriod
 import java.text.Collator
 import kotlin.math.roundToInt
@@ -48,7 +51,21 @@ class ScreenTimeScreen(private val activity: HomeActivity) : LinearLayout(activi
             topMargin = padding
         })
     }
+    private val chart = ScreenTimeChart(activity)
+    private val toggles = TimeKind.entries.map { KindToggle(activity, it, ::toggle) }
+    private val chartPanel = LinearLayout(activity).apply {
+        orientation = VERTICAL
+        setPadding(padding, padding / 2, padding, 0)
+        addView(chart, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+        toggles.chunked(TOGGLES_PER_ROW).forEach { row ->
+            addView(LinearLayout(activity).apply {
+                orientation = HORIZONTAL
+                row.forEach { addView(it, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f)) }
+            }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+        }
+    }
     private var tab = Tab.DAYS
+    private var kinds: List<TimeKind> = TimeKind.shown(activity)
     private var period: UsagePeriod? = null
     private var days: List<DayUsage> = emptyList()
     private var apps: List<AppUsage> = emptyList()
@@ -60,6 +77,7 @@ class ScreenTimeScreen(private val activity: HomeActivity) : LinearLayout(activi
             tab = Tab.entries[index]
             show(keepPage = false)
         })
+        addView(chartPanel, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
         addView(FrameLayout(activity).apply {
             addView(list)
             addView(access)
@@ -91,7 +109,16 @@ class ScreenTimeScreen(private val activity: HomeActivity) : LinearLayout(activi
 
     private fun label(packageName: String) = labels.getOrPut(packageName) { activity.catalog.appLabel(packageName) }
 
+    private fun toggle(kind: TimeKind, shown: Boolean) {
+        if (!TimeKind.setShown(activity, kind, shown)) return
+        kinds = TimeKind.shown(activity)
+        show(keepPage = true)
+    }
+
     private fun show(keepPage: Boolean) {
+        chartPanel.isVisible = tab == Tab.DAYS && access.isGone
+        toggles.forEach { it.isOn = it.kind in kinds }
+        chart.show(days.withIndex().reversed().map { (back, usage) -> ScreenTimeChart.Day(weekday(usage.day.start), back == 0, usage) }, kinds)
         list.setAdapter(if (tab == Tab.DAYS) daysAdapter() else appsAdapter(), if (keepPage) list.firstPosition else 0)
     }
 
@@ -100,7 +127,7 @@ class ScreenTimeScreen(private val activity: HomeActivity) : LinearLayout(activi
         override fun itemId(position: Int) = days[position].day.start
         override fun createView(position: Int): View = days[position].let { usage ->
             column(dayName(position, usage.day.start), listOf(
-                "${activity.getString(R.string.drifting)} ${duration(usage.drifting)} · ${activity.getString(R.string.on_purpose)} ${duration(usage.onPurpose)}",
+                kinds.joinToString(" · ") { "${activity.getString(it.label)} ${duration(it.of(usage))}".replace(' ', NO_BREAK) },
                 ScreenTimeText.unlocks(activity, usage.unlocks),
             ).joinToString("\n"))
         }
@@ -149,10 +176,15 @@ class ScreenTimeScreen(private val activity: HomeActivity) : LinearLayout(activi
             DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_NO_YEAR or DateUtils.FORMAT_ABBREV_ALL)
     }
 
+    private fun weekday(start: Long): String =
+        DateUtils.formatDateTime(activity, start, DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_ABBREV_WEEKDAY)
+
     private fun duration(millis: Long) = ScreenTimeText.duration(activity, millis)
 
     private companion object {
         const val DAYS = 7
         const val PADDING_DP = 16f
+        const val TOGGLES_PER_ROW = 2
+        const val NO_BREAK = '\u00A0'
     }
 }

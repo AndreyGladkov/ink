@@ -40,7 +40,7 @@ class ScreenTimeTest {
         assertEquals(mapOf(reader to 40 * MINUTE, launcher to MINUTE, maps to 15 * MINUTE), report.byApp)
     }
 
-    @Test fun anUncountedAppIsListedButLeftOutOfTheDay() {
+    @Test fun anUncountedAppIsTalliedApartAndCountsOnlyInTheTotal() {
         val report = ScreenTime.tally(
             UsageLog(at(6, 18, 0), at(8, 12, 0), listOf(
                 event(8, 10, 0, FOREGROUND, launcher),
@@ -51,7 +51,8 @@ class ScreenTimeTest {
             days,
             AppCategories(emptyMap(), uncountedByDefault = setOf(launcher)),
         )
-        assertEquals(DayUsage(days[0], 0, 15 * MINUTE, 0), report.days[0])
+        assertEquals(DayUsage(days[0], 0, 15 * MINUTE, 0, uncounted = 5 * MINUTE), report.days[0])
+        assertEquals(20 * MINUTE, report.days[0].total)
         assertEquals(mapOf(launcher to 5 * MINUTE, maps to 15 * MINUTE), report.byApp)
     }
 

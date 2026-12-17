@@ -62,5 +62,5 @@ class WidgetContentTest {
     }
 
     private fun occurrence(title: String, begin: Long, end: Long, allDay: Boolean = false) =
-        Occurrence(1, begin, end, allDay, title, 1, "", "", "", repeats = false)
+        Occurrence(1, begin, end, allDay, title, 1, "", "", "")
 }

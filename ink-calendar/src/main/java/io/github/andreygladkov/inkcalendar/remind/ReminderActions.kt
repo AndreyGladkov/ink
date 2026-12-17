@@ -56,7 +56,7 @@ class ReminderActions : BroadcastReceiver() {
             if (!intent.hasExtra(EXTRA_EVENT)) return null
             return Occurrence(intent.getLongExtra(EXTRA_EVENT, 0), intent.getLongExtra(EXTRA_BEGIN, 0), intent.getLongExtra(EXTRA_END, 0),
                 intent.getBooleanExtra(EXTRA_ALL_DAY, false), intent.getStringExtra(EXTRA_TITLE).orEmpty(), 0, "",
-                intent.getStringExtra(EXTRA_LOCATION).orEmpty(), "", repeats = false)
+                intent.getStringExtra(EXTRA_LOCATION).orEmpty(), "")
         }
     }
 }

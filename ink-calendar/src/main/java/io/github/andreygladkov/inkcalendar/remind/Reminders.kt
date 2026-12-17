@@ -23,7 +23,7 @@ object Reminders {
                 while (cursor.moveToNext()) {
                     if (cursor.getLong(6) in hidden) continue
                     add(Occurrence(cursor.getLong(0), cursor.getLong(1), cursor.getLong(2), cursor.getInt(3) != 0, cursor.getString(4).orEmpty(),
-                        cursor.getLong(6), "", cursor.getString(5).orEmpty(), "", repeats = false))
+                        cursor.getLong(6), "", cursor.getString(5).orEmpty(), ""))
                 }
             }
         }.orEmpty().distinctBy { it.eventId to it.begin }

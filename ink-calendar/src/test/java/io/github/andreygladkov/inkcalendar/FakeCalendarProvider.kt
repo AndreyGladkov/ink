@@ -32,6 +32,7 @@ class FakeCalendarProvider : ContentProvider() {
             }
             "reminders" -> reminders.filter { it[CalendarContract.Reminders.EVENT_ID].toString() == selectionArgs?.firstOrNull() }
             "calendar_alerts" -> alerts.filter { it[CalendarContract.CalendarAlerts.ALARM_TIME].toString() == selectionArgs?.firstOrNull() }
+            "events" -> listOfNotNull(events[segments[1].toLong()]?.let { row -> row.keySet().associateWith { row.get(it) } })
             else -> error("unexpected query $uri")
         }
         val columns = projection ?: rows.firstOrNull()?.keys?.toTypedArray() ?: emptyArray()
@@ -45,6 +46,7 @@ class FakeCalendarProvider : ContentProvider() {
         val row = values ?: ContentValues()
         when (uri.pathSegments.first()) {
             "events" -> events[id] = row
+            "exception" -> events[id] = ContentValues(row).apply { put(CalendarContract.Events.ORIGINAL_ID, uri.pathSegments[1].toLong()) }
             "reminders" -> reminders += row.keySet().associateWith { row.get(it) }
             "calendars" -> {
                 check(uri.getQueryParameter(CalendarContract.CALLER_IS_SYNCADAPTER) == "true") { "only a sync adapter may add a calendar" }
@@ -57,8 +59,11 @@ class FakeCalendarProvider : ContentProvider() {
 
     override fun delete(uri: Uri, selection: String?, selectionArgs: Array<out String>?): Int = when (uri.pathSegments.first()) {
         "events" -> {
-            deletedEvents += ContentUris.parseId(uri)
-            1
+            val ids = if (uri.pathSegments.size > 1) listOf(ContentUris.parseId(uri))
+            else events.filterValues { it.getAsString(CalendarContract.Events.ORIGINAL_ID) == selectionArgs?.firstOrNull() }.keys.toList()
+            deletedEvents += ids
+            ids.forEach(events::remove)
+            ids.size
         }
         "reminders" -> {
             val before = reminders.size
@@ -94,6 +99,7 @@ class FakeCalendarProvider : ContentProvider() {
         location: String? = null,
         notes: String? = null,
         rrule: String? = null,
+        originalId: Long? = null,
     ) {
         val calendar = calendars.firstOrNull { it[CalendarContract.Calendars._ID] == calendarId }
         instances += mapOf(
@@ -107,9 +113,17 @@ class FakeCalendarProvider : ContentProvider() {
             CalendarContract.Instances.EVENT_LOCATION to location,
             CalendarContract.Instances.DESCRIPTION to notes,
             CalendarContract.Instances.RRULE to rrule,
+            CalendarContract.Instances.ORIGINAL_ID to originalId,
             CalendarContract.Instances.VISIBLE to (calendar?.get(CalendarContract.Calendars.VISIBLE) ?: 1),
             CalendarContract.Instances.CALENDAR_ACCESS_LEVEL to (calendar?.get(CalendarContract.Calendars.CALENDAR_ACCESS_LEVEL) ?: CalendarContract.Calendars.CAL_ACCESS_OWNER),
         )
+    }
+
+    fun event(eventId: Long, start: Long, rule: String?) {
+        events[eventId] = ContentValues().apply {
+            put(CalendarContract.Events.DTSTART, start)
+            put(CalendarContract.Events.RRULE, rule)
+        }
     }
 
     fun reminder(eventId: Long, minutes: Int, method: Int = CalendarContract.Reminders.METHOD_ALERT) {

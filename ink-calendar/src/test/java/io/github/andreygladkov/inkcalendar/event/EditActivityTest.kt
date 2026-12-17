@@ -179,6 +179,48 @@ class EditActivityTest {
         assertEquals(listOf(10, 1440), provider.reminders.map { it[Reminders.MINUTES] })
     }
 
+    @Test fun aNewEventIsMadeToRepeatFromTheRepeatLine() {
+        val activity = create(TODAY.plusDays(1))
+        assertTrue(texts(activity).contains("Не повторяется"))
+        assertFalse(icon(activity, "Не повторять").isShown)
+        icon(activity, "Задать повтор").performClick()
+        assertTrue(listOf("День", "Будни", "Неделя", "Месяц", "Год").all { button(activity, it).isShown })
+        assertPureBlackAndWhite(render(contentRoot(activity)))
+        button(activity, "Неделя").performClick()
+        assertTrue(texts(activity).contains("Каждую неделю"))
+        assertTrue(icon(activity, "Не повторять").isShown)
+        contentRoot(activity).find<InkEditText>().single().setText("Йога")
+        back(activity)
+        val values = provider.events.values.single()
+        assertEquals(listOf<Any?>(at(TODAY.plusDays(1), 13), null, "P3600S", "FREQ=WEEKLY;BYDAY=FR"),
+            listOf(Events.DTSTART, Events.DTEND, Events.DURATION, Events.RRULE).map(values::get))
+    }
+
+    @Test fun aSeriesThatStopsRepeatingStaysOnTheShownDay() {
+        provider.instance(7, at(TODAY, 9), at(TODAY, 10), "Зарядка", rrule = "FREQ=DAILY")
+        provider.event(7, at(TODAY.minusDays(3), 9), "FREQ=DAILY")
+        val activity = Robolectric.buildActivity(EditActivity::class.java, EditActivity.edit(application, 7, at(TODAY, 9))).setup().get()
+        assertTrue(texts(activity).contains("Каждый день"))
+        icon(activity, "Изменить повтор").performClick()
+        assertTrue(button(activity, "День").isSelected)
+        icon(activity, "Не повторять").performClick()
+        assertTrue(texts(activity).contains("Не повторяется"))
+        back(activity)
+        assertEquals(listOf<Any?>(at(TODAY, 9), at(TODAY, 10), null), listOf(Events.DTSTART, Events.DTEND, Events.RRULE).map(provider.events.getValue(7)::get))
+    }
+
+    @Test fun oneOccurrenceIsChangedApartFromItsSeriesAndHasNoRepeatOfItsOwn() {
+        provider.instance(7, at(TODAY, 9), at(TODAY, 10), "Зарядка", rrule = "FREQ=DAILY")
+        val activity = Robolectric.buildActivity(EditActivity::class.java, EditActivity.edit(application, 7, at(TODAY, 9), onlyThis = true)).setup().get()
+        assertTrue(texts(activity).none { it == "Повтор" || it == "Каждый день" })
+        contentRoot(activity).find<InkEditText>().single().setText("Зарядка в парке")
+        back(activity)
+        val (id, values) = provider.events.entries.single()
+        assertEquals(listOf<Any?>(7L, at(TODAY, 9), "Зарядка в парке"),
+            listOf(Events.ORIGINAL_ID, Events.ORIGINAL_INSTANCE_TIME, Events.TITLE).map(values::get))
+        assertEquals(id, EditActivity.savedEvent(shadowOf(activity).resultIntent))
+    }
+
     @Test fun aTimeIsChosenOnTheEventScreenItself() {
         val activity = create(TODAY)
         icon(activity, "Время начала").performClick()

@@ -123,4 +123,6 @@
     <string name="about_license">Ink Launcher est un logiciel libre sous licence GNU General Public License v3.</string>
     <string name="about_privacy">Ink Launcher n\'a pas accès à Internet : il ne demande pas l\'autorisation INTERNET.</string>
     <string name="settings_tab_home">Accueil</string>
+    <string name="total">Total</string>
+    <string name="duration_hours">%1$d h</string>
 </resources>

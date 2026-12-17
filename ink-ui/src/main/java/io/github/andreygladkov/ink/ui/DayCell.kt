@@ -18,7 +18,8 @@ class DayCell(context: Context) : InkTextView(context) {
             invalidate()
         }
 
-    var isMarked: Boolean = false
+    /** How many things fall on this day, drawn as up to [MAX_DOTS] dots under it. */
+    var marks: Int = 0
         set(value) {
             field = value
             invalidate()
@@ -72,13 +73,21 @@ class DayCell(context: Context) : InkTextView(context) {
             canvas.drawCircle(centerX, centerY, circle - ringPx / 2f, fill)
             fill.style = Paint.Style.FILL
         }
-        if (isMarked) canvas.drawCircle(centerX, centerY + circle + dotGap + dotRadius, dotRadius, fill)
+        drawDots(canvas, centerX, centerY + circle + dotGap + dotRadius)
         super.onDraw(canvas)
     }
 
-    private companion object {
-        const val CIRCLE_TO_TEXT_SIZE = 0.9f
-        const val DOT_RADIUS_DP = 2.5f
-        const val DOT_GAP_DP = 3f
+    private fun drawDots(canvas: Canvas, centerX: Float, y: Float) {
+        val dots = marks.coerceIn(0, MAX_DOTS)
+        val step = 2 * dotRadius + dotGap
+        val first = centerX - step * (dots - 1) / 2
+        repeat(dots) { canvas.drawCircle(first + it * step, y, dotRadius, fill) }
+    }
+
+    companion object {
+        const val MAX_DOTS = 3
+        private const val CIRCLE_TO_TEXT_SIZE = 0.9f
+        private const val DOT_RADIUS_DP = 2.5f
+        private const val DOT_GAP_DP = 3f
     }
 }
