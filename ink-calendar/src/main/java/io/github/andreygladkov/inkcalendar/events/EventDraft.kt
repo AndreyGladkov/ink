@@ -11,6 +11,7 @@ data class EventDraft(
     val end: LocalDateTime,
     val calendarId: Long,
     val reminder: Int?,
+    val rule: String? = null,
 ) {
     val endsBeforeItStarts: Boolean get() = if (allDay) end.toLocalDate() < start.toLocalDate() else end < start
 
@@ -24,6 +25,7 @@ data class EventDraft(
             end = if (occurrence.allDay) occurrence.lastDay(zone).atStartOfDay() else occurrence.finish(zone),
             calendarId = occurrence.calendarId,
             reminder = reminder,
+            rule = occurrence.rule,
         )
     }
 }

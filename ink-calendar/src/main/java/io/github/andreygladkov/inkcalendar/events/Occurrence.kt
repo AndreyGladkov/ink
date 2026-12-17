@@ -17,9 +17,13 @@ data class Occurrence(
     val calendarName: String,
     val location: String,
     val notes: String,
-    val repeats: Boolean,
+    val rule: String? = null,
     val editable: Boolean = false,
+    /** The series this occurrence was changed apart from. */
+    val originalId: Long? = null,
 ) {
+    val repeats: Boolean get() = rule != null
+
     /** The provider keeps all-day events at midnight UTC, whatever the phone's zone. */
     private fun zone(local: ZoneId): ZoneId = if (allDay) ZoneOffset.UTC else local
 

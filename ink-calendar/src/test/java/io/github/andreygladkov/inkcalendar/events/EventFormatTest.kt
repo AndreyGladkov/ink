@@ -59,5 +59,5 @@ class EventFormatTest {
         assertEquals("За 90 минут", format.reminder(90))
     }
 
-    private fun occurrence(begin: Long, end: Long, allDay: Boolean = false) = Occurrence(1, begin, end, allDay, "", 1, "", "", "", repeats = false)
+    private fun occurrence(begin: Long, end: Long, allDay: Boolean = false) = Occurrence(1, begin, end, allDay, "", 1, "", "", "")
 }

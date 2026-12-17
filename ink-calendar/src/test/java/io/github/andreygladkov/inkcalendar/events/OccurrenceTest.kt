@@ -38,5 +38,5 @@ class OccurrenceTest {
     }
 
     private fun occurrence(begin: Long, end: Long, allDay: Boolean = false, title: String = "") =
-        Occurrence(1, begin, end, allDay, title, 1, "", "", "", repeats = false)
+        Occurrence(1, begin, end, allDay, title, 1, "", "", "")
 }

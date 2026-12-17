@@ -72,8 +72,9 @@ class EventStore(private val resolver: ContentResolver, private val hidden: Set<
         calendarName = cursor.getString(6).orEmpty(),
         location = cursor.getString(7).orEmpty(),
         notes = cursor.getString(8).orEmpty(),
-        repeats = !cursor.getString(9).isNullOrEmpty(),
+        rule = cursor.getString(9)?.takeIf { it.isNotBlank() },
         editable = cursor.getInt(11) >= Calendars.CAL_ACCESS_CONTRIBUTOR,
+        originalId = if (cursor.isNull(12)) null else cursor.getLong(12),
     )
 
     companion object {
@@ -83,7 +84,7 @@ class EventStore(private val resolver: ContentResolver, private val hidden: Set<
             Calendars.CALENDAR_ACCESS_LEVEL)
         private val INSTANCE_COLUMNS = arrayOf(Instances.EVENT_ID, Instances.BEGIN, Instances.END, Instances.ALL_DAY, Instances.TITLE,
             Instances.CALENDAR_ID, Instances.CALENDAR_DISPLAY_NAME, Instances.EVENT_LOCATION, Instances.DESCRIPTION, Instances.RRULE,
-            Instances.VISIBLE, Instances.CALENDAR_ACCESS_LEVEL)
+            Instances.VISIBLE, Instances.CALENDAR_ACCESS_LEVEL, Instances.ORIGINAL_ID)
 
         fun of(context: Context) = EventStore(context.contentResolver, hidden(context))
 
