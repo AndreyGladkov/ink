@@ -125,4 +125,6 @@
     <string name="about_license">Ink Launcher — свободная программа под лицензией GNU General Public License v3.</string>
     <string name="about_privacy">Ink Launcher не выходит в интернет: у него нет разрешения INTERNET.</string>
     <string name="settings_tab_home">Главный экран</string>
+    <string name="total">Всего</string>
+    <string name="duration_hours">%1$d ч</string>
 </resources>

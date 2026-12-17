@@ -12,7 +12,9 @@ data class UsageLog(val since: Long, val until: Long, val events: List<UsageEven
 
 data class Span(val start: Long, val end: Long)
 
-data class DayUsage(val day: Span, val drifting: Long, val onPurpose: Long, val unlocks: Int)
+data class DayUsage(val day: Span, val drifting: Long, val onPurpose: Long, val unlocks: Int, val uncounted: Long = 0) {
+    val total: Long get() = drifting + onPurpose + uncounted
+}
 
 data class ScreenTimeReport(val days: List<DayUsage>, val byApp: Map<String, Long>)
 
@@ -29,18 +31,19 @@ object ScreenTime {
         val usage = days.map { day ->
             var driftingMs = 0L
             var onPurposeMs = 0L
+            var uncountedMs = 0L
             sessions.forEach { session ->
                 val overlap = minOf(session.end, day.end) - maxOf(session.start, day.start)
                 if (overlap <= 0) return@forEach
                 when (categories[session.packageName]) {
                     AppCategory.DRIFTING -> driftingMs += overlap
                     AppCategory.ON_PURPOSE -> onPurposeMs += overlap
-                    AppCategory.UNCOUNTED -> Unit
+                    AppCategory.UNCOUNTED -> uncountedMs += overlap
                 }
                 byApp.merge(session.packageName, overlap, Long::plus)
             }
             val unlocks = log.events.count { it.kind == UsageKind.UNLOCK && it.at >= day.start && it.at < day.end }
-            DayUsage(day, driftingMs, onPurposeMs, unlocks)
+            DayUsage(day, driftingMs, onPurposeMs, unlocks, uncountedMs)
         }
         return ScreenTimeReport(usage, byApp)
     }

@@ -10,6 +10,8 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import io.github.andreygladkov.ink.eink.InkStyle
 import io.github.andreygladkov.ink.eink.StemFit
+import io.github.andreygladkov.ink.haptics.HapticChannel
+import io.github.andreygladkov.ink.haptics.Haptics
 import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkTextView
 import io.github.andreygladkov.inklauncher.R
@@ -105,6 +107,12 @@ class PagerBar(context: Context, onPrev: () -> Unit, onNext: () -> Unit, onDots:
         }
         private var page = 0
         private var count = 1
+        private val haptics by lazy { Haptics.of(context) }
+
+        override fun setPressed(pressed: Boolean) {
+            if (pressed && !isPressed && isEnabled && isClickable) haptics.perform(HapticChannel.BUTTONS)
+            super.setPressed(pressed)
+        }
 
         fun show(page: Int, count: Int) {
             if (page == this.page && count == this.count) return
