@@ -19,7 +19,9 @@ import io.github.andreygladkov.ink.render
 import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkPagedList
 import io.github.andreygladkov.ink.ui.InkTabBar
+import io.github.andreygladkov.ink.ui.InkTextView
 import io.github.andreygladkov.inkphone.MainActivity
+import io.github.andreygladkov.inkphone.R
 import io.github.andreygladkov.inkphone.Tab
 import io.github.andreygladkov.inkphone.contacts.FakeContactsProvider
 import org.junit.Before
@@ -31,6 +33,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
@@ -110,6 +113,107 @@ class CallLogScreenTest {
         shadowOf(android.os.Looper.getMainLooper()).idle()
         assertTrue(firstRow === list.find<InkButton>().first { "\n" in it.text.toString() }, "list was rebuilt")
     }
+
+    @Test fun aLongPressPicksTheRowAndASecondTapOnDeleteRemovesEveryCallInIt() {
+        val activity = open()
+        val root = contentRoot(activity)
+        val list = root.find<InkPagedList>().single { it.isShown }
+        idleUntil { rows(list).isNotEmpty() }
+        row(list, "Мама (2)").performLongClick()
+        assertEquals("Выбрано: 1", shownTexts(root).single { it.startsWith("Выбрано") })
+        assertTrue(shownButtons(root).none { it.contentDescription == "SMS" || it.contentDescription == "Вызов" })
+        assertTrue(shownButtons(root).none { it.text.toString() == "Все" })
+        assertEquals(listOf(true, false, false), listOf("Мама", "+77020000000", "Неизвестный номер").map { box(root, it).icon == R.drawable.ic_check_box })
+        assertPureBlackAndWhite(render(root))
+        val delete = shownButtons(root).single { it.contentDescription == "Удалить" }
+        delete.performClick()
+        assertEquals("Удалить 1?", shownTexts(root).single { it.startsWith("Удалить ") })
+        assertTrue(delete.text.isEmpty())
+        assertEquals(4, FakeCallLogProvider.calls.size)
+        row(list, "+77020000000").performClick()
+        assertEquals("Выбрано: 2", shownTexts(root).single { it.startsWith("Выбрано") })
+        row(list, "+77020000000").performClick()
+        delete.performClick()
+        delete.performClick()
+        idleUntil { FakeCallLogProvider.calls.size == 2 && rows(list).size == 2 }
+        assertEquals(listOf(3L, 4L), FakeCallLogProvider.calls.map { it[Calls._ID] })
+        assertTrue(shownButtons(root).any { it.text.toString() == "Все" })
+        assertTrue(shownButtons(root).any { it.contentDescription == "Вызов" })
+    }
+
+    @Test fun pickingFromTheHeaderAndSelectingAllEmptiesTheLog() {
+        val activity = open()
+        val root = contentRoot(activity)
+        val list = root.find<InkPagedList>().single { it.isShown }
+        idleUntil { rows(list).isNotEmpty() }
+        shownButtons(root).single { it.contentDescription == "Выбрать звонки для удаления" }.performClick()
+        assertEquals("Выбрано: 0", shownTexts(root).single { it.startsWith("Выбрано") })
+        val delete = shownButtons(root).single { it.contentDescription == "Удалить" }
+        assertFalse(delete.isEnabled)
+        shownButtons(root).single { it.contentDescription == "Выбрать все" }.performClick()
+        assertEquals("Выбрано: 3", shownTexts(root).single { it.startsWith("Выбрано") })
+        assertTrue(shownButtons(root).any { it.contentDescription == "Снять выбор" })
+        delete.performClick()
+        delete.performClick()
+        idleUntil { FakeCallLogProvider.calls.isEmpty() && shownTexts(root).contains("Звонков нет") }
+        assertTrue(shownButtons(root).any { it.text.toString() == "Все" })
+    }
+
+    @Test fun whilePickingATapOnARowPicksItInsteadOfOpeningTheContact() {
+        val activity = open()
+        val root = contentRoot(activity)
+        val list = root.find<InkPagedList>().single { it.isShown }
+        idleUntil { rows(list).isNotEmpty() }
+        row(list, "Мама (2)").performLongClick()
+        row(list, "+77020000000").performClick()
+        row(list, "Неизвестный номер").performClick()
+        row(list, "Мама (2)").performClick()
+        assertEquals(null, shadowOf(activity).nextStartedActivity)
+        assertEquals("Выбрано: 2", shownTexts(root).single { it.startsWith("Выбрано") })
+        assertEquals(listOf(false, true, true), listOf("Мама", "+77020000000", "Неизвестный номер").map { box(root, it).icon == R.drawable.ic_check_box })
+    }
+
+    @Test fun backAndAnotherTabEndPickingWithoutDeleting() {
+        val activity = open()
+        val root = contentRoot(activity)
+        val list = root.find<InkPagedList>().single { it.isShown }
+        idleUntil { rows(list).isNotEmpty() }
+        row(list, "Мама (2)").performLongClick()
+        @Suppress("DEPRECATION") activity.onBackPressed()
+        assertFalse(activity.isFinishing)
+        assertTrue(shownButtons(root).any { it.text.toString() == "Все" })
+        row(list, "Мама (2)").performLongClick()
+        val tabs = root.find<InkTabBar<Tab>>().single()
+        tabs.select(Tab.CONTACTS)
+        tabs.select(Tab.CALL_LOG)
+        assertTrue(shownButtons(root).any { it.text.toString() == "Все" })
+        assertTrue(shownTexts(root).none { it.startsWith("Выбрано") })
+        assertEquals(4, FakeCallLogProvider.calls.size)
+    }
+
+    @Test fun pickingWithoutLeaveToChangeTheLogAsksForIt() {
+        shadowOf(context as Application).denyPermissions(Manifest.permission.WRITE_CALL_LOG)
+        val activity = open()
+        val root = contentRoot(activity)
+        val list = root.find<InkPagedList>().single { it.isShown }
+        idleUntil { rows(list).isNotEmpty() }
+        row(list, "Мама (2)").performLongClick()
+        assertTrue(Manifest.permission.WRITE_CALL_LOG in shadowOf(activity).lastRequestedPermission.requestedPermissions)
+        assertTrue(shownTexts(root).none { it.startsWith("Выбрано") })
+    }
+
+    private fun open(): MainActivity {
+        context.inkPrefs().edit { putString("last_tab", Tab.CALL_LOG.name) }
+        return Robolectric.buildActivity(MainActivity::class.java).setup().get()
+    }
+
+    private fun row(list: InkPagedList, title: String) = list.find<InkButton>().single { it.text.toString().startsWith("$title\n") }
+
+    private fun box(root: View, title: String) = shownButtons(root).single { it.contentDescription == title }
+
+    private fun shownButtons(root: View) = root.find<InkButton>().filter { it.isShown }
+
+    private fun shownTexts(root: View) = root.find<InkTextView>().filter { it.isShown }.map { it.text.toString() }
 
     private fun openCallLog(): View {
         context.inkPrefs().edit { putString("last_tab", Tab.CALL_LOG.name) }

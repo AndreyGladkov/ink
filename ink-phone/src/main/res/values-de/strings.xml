@@ -149,4 +149,9 @@
         <item>Bitte per SMS schreiben.</item>
     </string-array>
     <string name="settings_tab_phone">Telefon</string>
+    <string name="call_log_select">Anrufe zum Löschen auswählen</string>
+    <string name="call_log_select_all">Alle auswählen</string>
+    <string name="call_log_select_none">Auswahl aufheben</string>
+    <string name="call_log_delete">Löschen</string>
+    <string name="call_log_delete_question">Löschen: %1$d?</string>
 </resources>

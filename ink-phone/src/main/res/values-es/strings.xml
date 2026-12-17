@@ -149,4 +149,9 @@
         <item>Por favor, escríbeme un SMS.</item>
     </string-array>
     <string name="settings_tab_phone">Teléfono</string>
+    <string name="call_log_select">Elegir llamadas para borrar</string>
+    <string name="call_log_select_all">Seleccionar todo</string>
+    <string name="call_log_select_none">Quitar selección</string>
+    <string name="call_log_delete">Borrar</string>
+    <string name="call_log_delete_question">¿Borrar %1$d?</string>
 </resources>

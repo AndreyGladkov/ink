@@ -149,4 +149,9 @@
         <item>Scrivimi un messaggio, per favore.</item>
     </string-array>
     <string name="settings_tab_phone">Telefono</string>
+    <string name="call_log_select">Scegli chiamate da eliminare</string>
+    <string name="call_log_select_all">Seleziona tutto</string>
+    <string name="call_log_select_none">Deseleziona</string>
+    <string name="call_log_delete">Elimina</string>
+    <string name="call_log_delete_question">Eliminare %1$d?</string>
 </resources>
