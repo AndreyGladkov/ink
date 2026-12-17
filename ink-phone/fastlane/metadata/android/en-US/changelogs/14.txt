@@ -1,0 +1,1 @@
+An outgoing call now shows the contact's name even when the number was dialed with the trunk prefix 8 and the contact keeps it as +7, or the other way round.
