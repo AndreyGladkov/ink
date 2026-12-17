@@ -1,0 +1,1 @@
+Screen time is now drawn as columns per day: drifting, on purpose, uncounted and total. Toggles under the chart choose what is shown. The page dots that open all apps vibrate like a button.
