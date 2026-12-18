@@ -39,12 +39,28 @@ class PickingBarTest {
     @Test fun theFirstTapOnDeleteAsksAndTheSecondDeletes() {
         bar.show(picked = 2, allPicked = false)
         val delete = button("Удалить")
-        delete.performClick()
-        assertEquals("Удалить 2?", title())
         assertTrue(delete.text.isEmpty())
+        delete.performClick()
+        assertEquals("Удалить 2?", delete.text.toString())
+        assertTrue(delete.isSelected)
+        assertEquals("Выбрано: 2", title())
         assertTrue(events.isEmpty())
         delete.performClick()
         assertEquals(listOf("delete"), events)
+    }
+
+    @Test fun theQuestionIsAnInvertedButtonInPlaceOfSelectAll() {
+        bar.show(picked = 105, allPicked = true)
+        button("Удалить").performClick()
+        bar.setBackgroundColor(Color.WHITE)
+        val bitmap = render(bar, height = 200)
+        assertPureBlackAndWhite(bitmap)
+        assertFalse(button("Снять выбор").isShown)
+        val delete = button("Удалить")
+        val area = (delete.left until delete.right).flatMap { x -> (delete.top until delete.bottom).map { y -> bitmap.getPixel(x, y) } }
+        assertTrue(area.count { it == Color.BLACK } > area.size / 3)
+        assertEquals(1, delete.lineCount)
+        assertTrue(title().isNotEmpty())
     }
 
     @Test fun anyOtherChangeTakesTheQuestionBack() {
@@ -52,6 +68,8 @@ class PickingBarTest {
         button("Удалить").performClick()
         bar.show(picked = 3, allPicked = false)
         assertEquals("Выбрано: 3", title())
+        assertTrue(button("Удалить").text.isEmpty())
+        assertFalse(button("Удалить").isSelected)
         button("Удалить").performClick()
         assertTrue(events.isEmpty())
     }

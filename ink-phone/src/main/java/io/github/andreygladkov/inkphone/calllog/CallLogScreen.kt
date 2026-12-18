@@ -186,6 +186,8 @@ class CallLogScreen(private val activity: Activity, private val onMissedRead: ()
 
     private fun deletePicked() {
         val ids = shown.filter { key(it) in picking }.flatMap { group -> group.entries.map { it.id } }
+        val deleted = ids.toSet()
+        entries = entries.filter { it.id !in deleted }
         picking.stop()
         show()
         loader.execute {
