@@ -21,24 +21,31 @@ import io.github.andreygladkov.ink.inkPrefs
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-/** With [anchorEnd] the list opens on its last, full page and the up button leads to earlier items, like a chat. */
+/**
+ * With [anchorEnd] the list opens on its last, full page and the up button leads to earlier items, like a chat.
+ * Without [insetDividers] the dotted lines run from edge to edge, as between the rows of a grid.
+ */
 class InkPagedList(
     context: Context,
     private val anchorEnd: Boolean = false,
     private val dividers: Boolean = true,
+    insetDividers: Boolean = true,
 ) : LinearLayout(context) {
     interface Adapter {
         val count: Int
         fun itemId(position: Int): Long
         fun createView(position: Int): View
 
-        /** The height of every item at [widthPx] when all are alike, so pages are known at once without building each item. */
-        fun uniformHeight(widthPx: Int): Int? = null
+        /**
+         * The height of every item at [widthPx] when all are alike, so pages are known at once without building each
+         * item. [pageHeightPx] lets the items share out a page's height among themselves.
+         */
+        fun uniformHeight(widthPx: Int, pageHeightPx: Int): Int? = null
     }
 
     var onPageShown: ((firstPosition: Int) -> Unit)? = null
 
-    private val dividerInsetPx = (InkButton.PADDING_DP * resources.displayMetrics.density).roundToInt()
+    private val dividerInsetPx = if (insetDividers) (InkButton.PADDING_DP * resources.displayMetrics.density).roundToInt() else 0
     private val scrolls = context.inkPrefs().getBoolean(PREF_SCROLL, false)
     private val scrollList: ListView? = if (scrolls) scrollList(context) else null
 
@@ -257,7 +264,7 @@ class InkPagedList(
             heights.clear()
             heightsWidth = width
         }
-        val uniform = adapter.uniformHeight(width)
+        val uniform = adapter.uniformHeight(width, height)
         val heightOf = { position: Int ->
             uniform ?: heights.getOrPut(adapter.itemId(position)) { measureHeight(adapter.createView(position), width) }
         }

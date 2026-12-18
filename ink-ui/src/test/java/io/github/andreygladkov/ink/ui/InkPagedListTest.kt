@@ -33,7 +33,7 @@ class InkPagedListTest {
         list.setAdapter(object : InkPagedList.Adapter {
             override val count = 10_000
             override fun itemId(position: Int) = position.toLong()
-            override fun uniformHeight(widthPx: Int) = 100
+            override fun uniformHeight(widthPx: Int, pageHeightPx: Int) = 100
             override fun createView(position: Int): View = TextView(activity).apply {
                 built += position
                 text = "item $position"

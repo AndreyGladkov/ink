@@ -6,12 +6,14 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
 import android.net.Uri
+import android.util.Size
 import android.util.TypedValue
 import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import io.github.andreygladkov.ink.eink.InkStyle
 import io.github.andreygladkov.ink.eink.StemFit
+import io.github.andreygladkov.ink.ui.DottedDrawable
 import io.github.andreygladkov.ink.ui.InkPagedList
 import io.github.andreygladkov.inkgallery.R
 import io.github.andreygladkov.inkgallery.media.Item
@@ -20,13 +22,14 @@ import io.github.andreygladkov.inkgallery.media.formatDuration
 import kotlin.math.roundToInt
 
 /**
- * Photos and videos as square thumbnails, three to a row, a page at a time. A video is marked with a play sign and
+ * Photos and videos as thumbnails, three to a row, a page at a time, divided by dotted lines. Rows are as tall as they
+ * are wide, stretched just enough to fill a page down to its buttons. A video is marked with a play sign and
  * its length. Thumbnails of the next page are fetched while this one is looked at, so turning the page draws them at
  * once. A long press starts picking several items; while some are picked a tap picks or drops one instead of
  * opening it, and the picks stay across pages.
  */
 class PhotoGrid(private val context: Context, private val onOpen: (Item) -> Unit) {
-    val view = InkPagedList(context, dividers = false)
+    val view = InkPagedList(context, insetDividers = false)
     var photos: List<Item> = emptyList()
         private set
     var onSelectionChanged: (() -> Unit)? = null
@@ -37,6 +40,7 @@ class PhotoGrid(private val context: Context, private val onOpen: (Item) -> Unit
     val selection: List<Item> get() = photos.filter { it.uri in selected }
 
     private val gapPx = (GAP_DP * context.resources.displayMetrics.density).roundToInt()
+    private val dotPx = DottedDrawable(context).intrinsicHeight
     private val inkStyle = InkStyle.of(context)
     private val markPaint = Paint().apply {
         isAntiAlias = false
@@ -47,12 +51,12 @@ class PhotoGrid(private val context: Context, private val onOpen: (Item) -> Unit
     private val playSign = Path()
     private val checkMark = Path()
     private var isFilled = false
-    private val rowHeights = HashMap<Int, Int>()
+    private var rowHeightPx = 0
     private val rows = object : InkPagedList.Adapter {
         override val count: Int get() = (photos.size + COLUMNS - 1) / COLUMNS
         override fun itemId(position: Int) = position.toLong()
         override fun createView(position: Int) = row(position)
-        override fun uniformHeight(widthPx: Int) = rowHeights.getOrPut(widthPx) { heightOf(row(0), widthPx) }
+        override fun uniformHeight(widthPx: Int, pageHeightPx: Int) = rowHeight(widthPx, pageHeightPx).also { rowHeightPx = it }
     }
 
     /** After the shown page is laid out, so its own thumbnails are asked for before the next page's. */
@@ -95,29 +99,37 @@ class PhotoGrid(private val context: Context, private val onOpen: (Item) -> Unit
     private fun row(position: Int) = LinearLayout(context).apply {
         orientation = LinearLayout.HORIZONTAL
         setPadding(gapPx / 2, 0, gapPx / 2, 0)
+        showDividers = LinearLayout.SHOW_DIVIDER_MIDDLE
+        dividerDrawable = DottedDrawable(context, vertical = true)
         for (column in 0 until COLUMNS) {
             val photo = photos.getOrNull(position * COLUMNS + column)
             addView(ThumbnailCell(context, photo), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         }
     }
 
+    private fun cellWidth(rowWidth: Int) = (rowWidth - gapPx / 2 * 2 - (COLUMNS - 1) * dotPx) / COLUMNS
+
+    private fun rowHeight(rowWidth: Int, pageHeight: Int): Int {
+        val square = cellWidth(rowWidth)
+        val rows = ((pageHeight + dotPx) / (square + dotPx)).coerceAtLeast(1)
+        return (pageHeight - (rows - 1) * dotPx) / rows
+    }
+
     /**
      * One thumbnail size for every column: a row's spare pixel goes to one of its cells, and a size of its own would
-     * miss the thumbnails fetched ahead for the others.
+     * miss the thumbnails fetched ahead for the others. A scrolling list knows no page, so its rows stay square.
      */
-    private fun cellSide(rowWidth: Int) = (rowWidth - gapPx / 2 * 2) / COLUMNS - gapPx / 2 * 2
-
-    private fun heightOf(row: View, widthPx: Int): Int {
-        row.measure(View.MeasureSpec.makeMeasureSpec(widthPx, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
-        return row.measuredHeight
+    private fun thumbnailSize(rowWidth: Int): Size? {
+        val cell = cellWidth(rowWidth)
+        val size = Size(cell - gapPx / 2 * 2, (if (rowHeightPx > 0) rowHeightPx else cell) - gapPx / 2 * 2)
+        return size.takeIf { it.width > 0 && it.height > 0 }
     }
 
     private fun fetchNextPage() {
-        val side = cellSide(view.width)
-        if (side <= 0) return
+        val size = thumbnailSize(view.width) ?: return
         val next = view.positionsOf(view.page + 1) ?: return
         photos.subList((next.first * COLUMNS).coerceAtMost(photos.size), ((next.last + 1) * COLUMNS).coerceAtMost(photos.size))
-            .forEach { Thumbnails.load(context.contentResolver, it, side) }
+            .forEach { Thumbnails.load(context.contentResolver, it, size.width, size.height) }
     }
 
     private inner class ThumbnailCell(context: Context, private val photo: Item?) : View(context) {
@@ -137,15 +149,15 @@ class PhotoGrid(private val context: Context, private val onOpen: (Item) -> Unit
 
         override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
             val width = MeasureSpec.getSize(widthMeasureSpec)
-            setMeasuredDimension(width, width)
+            setMeasuredDimension(width, if (rowHeightPx > 0) rowHeightPx else width)
         }
 
         override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
-            val side = cellSide((parent as View).width)
-            if (photo == null || side <= 0) return
-            thumbnail = Thumbnails.cached(photo, side)
-            if (thumbnail == null) Thumbnails.load(context.contentResolver, photo, side) { loaded ->
-                if (cellSide((parent as View).width) != side) return@load
+            val size = thumbnailSize((parent as View).width)
+            if (photo == null || size == null) return
+            thumbnail = Thumbnails.cached(photo, size.width, size.height)
+            if (thumbnail == null) Thumbnails.load(context.contentResolver, photo, size.width, size.height) { loaded ->
+                if (thumbnailSize((parent as View).width) != size) return@load
                 thumbnail = loaded
                 invalidate()
             }

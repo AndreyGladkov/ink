@@ -1,22 +1,29 @@
 package io.github.andreygladkov.inkgallery.media
 
 import android.graphics.Color
+import android.graphics.Rect
 import kotlin.math.abs
 
 /**
- * Where a thumbnail's square is cut along a picture's long side: from the middle, unless the picture's detail lies
- * clearly elsewhere, as in a screenshot drawn only near its bottom. A photo, busy all over, keeps its middle.
+ * Where a thumbnail is cut from a picture along the side it is too long on: from the middle, unless the picture's
+ * detail lies clearly elsewhere, as in a screenshot drawn only near its bottom. A photo, busy all over, keeps its middle.
  */
-object SquareCrop {
+object ThumbnailCrop {
     private const val MIDDLE_IS_ENOUGH_PERCENT = 90
 
-    /** [pixels] is a [width] × [height] picture; returns how far into its long side the square starts. */
-    fun start(pixels: IntArray, width: Int, height: Int): Int {
-        val tall = height > width
-        return start(detail(pixels, width, height, tall), if (tall) width else height)
+    /** The part of [pixels], a [width] × [height] picture, that a [cellWidth] × [cellHeight] thumbnail shows. */
+    fun rect(pixels: IntArray, width: Int, height: Int, cellWidth: Int, cellHeight: Int): Rect {
+        if (width.toLong() * cellHeight > height.toLong() * cellWidth) {
+            val cut = (height.toLong() * cellWidth / cellHeight).toInt().coerceIn(1, width)
+            val start = start(detail(pixels, width, height, byRow = false), cut)
+            return Rect(start, 0, start + cut, height)
+        }
+        val cut = (width.toLong() * cellHeight / cellWidth).toInt().coerceIn(1, height)
+        val start = start(detail(pixels, width, height, byRow = true), cut)
+        return Rect(0, start, width, start + cut)
     }
 
-    /** [lines] is the detail of each line across the long side, [side] the square's length in lines. */
+    /** [lines] is the detail of each line along the long side, [side] the cut's length in lines. */
     fun start(lines: LongArray, side: Int): Int {
         val last = lines.size - side
         if (last <= 0) return 0
