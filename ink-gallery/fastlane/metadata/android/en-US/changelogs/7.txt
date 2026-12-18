@@ -1,0 +1,1 @@
+The photo grid now fills the page down to the page buttons, with no white band at the bottom. Dotted lines divide the photos.

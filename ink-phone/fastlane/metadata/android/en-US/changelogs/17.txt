@@ -1,0 +1,1 @@
+A page of contacts now holds ten rows instead of eight, also while picking.
