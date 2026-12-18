@@ -141,12 +141,14 @@ class CallLogScreenTest {
         assertTrue(shownButtons(root).any { it.contentDescription == "Вызов" })
     }
 
-    @Test fun pickingFromTheHeaderAndSelectingAllEmptiesTheLog() {
+    @Test fun selectingAllEmptiesTheLog() {
         val activity = open()
         val root = contentRoot(activity)
         val list = root.find<InkPagedList>().single { it.isShown }
         idleUntil { rows(list).isNotEmpty() }
-        shownButtons(root).single { it.contentDescription == "Выбрать звонки для удаления" }.performClick()
+        assertTrue(shownButtons(root).none { it.contentDescription == "Удалить" })
+        row(list, "Мама (2)").performLongClick()
+        row(list, "Мама (2)").performClick()
         assertEquals("Выбрано: 0", shownTexts(root).single { it.startsWith("Выбрано") })
         val delete = shownButtons(root).single { it.contentDescription == "Удалить" }
         assertFalse(delete.isEnabled)

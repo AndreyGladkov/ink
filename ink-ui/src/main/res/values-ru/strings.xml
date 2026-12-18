@@ -44,4 +44,11 @@
     <string name="erase">Стереть</string>
     <string name="prev_month">Предыдущий месяц</string>
     <string name="next_month">Следующий месяц</string>
+    <string name="picking_count">Выбрано: %1$d</string>
+    <string name="picking_delete_question">Удалить %1$d?</string>
+    <string name="picking_select_all">Выбрать все</string>
+    <string name="picking_select_none">Снять выбор</string>
+    <string name="picking_delete">Удалить</string>
+    <string name="picking_cancel">Отмена</string>
+    <string name="picking_delete_failed">Не удалось удалить: %1$d</string>
 </resources>

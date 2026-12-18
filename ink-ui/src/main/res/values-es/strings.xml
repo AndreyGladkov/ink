@@ -44,4 +44,11 @@
     <string name="erase">Borrar</string>
     <string name="prev_month">Mes anterior</string>
     <string name="next_month">Mes siguiente</string>
+    <string name="picking_count">Seleccionadas: %1$d</string>
+    <string name="picking_delete_question">¿Borrar %1$d?</string>
+    <string name="picking_select_all">Seleccionar todo</string>
+    <string name="picking_select_none">Quitar selección</string>
+    <string name="picking_delete">Borrar</string>
+    <string name="picking_cancel">Cancelar</string>
+    <string name="picking_delete_failed">No se pudo borrar: %1$d</string>
 </resources>
