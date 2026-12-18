@@ -44,4 +44,11 @@
     <string name="erase">Usuń</string>
     <string name="prev_month">Poprzedni miesiąc</string>
     <string name="next_month">Następny miesiąc</string>
+    <string name="picking_count">Wybrano: %1$d</string>
+    <string name="picking_delete_question">Usunąć %1$d?</string>
+    <string name="picking_select_all">Zaznacz wszystkie</string>
+    <string name="picking_select_none">Odznacz</string>
+    <string name="picking_delete">Usuń</string>
+    <string name="picking_cancel">Anuluj</string>
+    <string name="picking_delete_failed">Nie usunięto: %1$d</string>
 </resources>

@@ -48,4 +48,11 @@
     <string name="erase">Erase</string>
     <string name="prev_month">Previous month</string>
     <string name="next_month">Next month</string>
+    <string name="picking_count">Selected: %1$d</string>
+    <string name="picking_delete_question">Delete %1$d?</string>
+    <string name="picking_select_all">Select all</string>
+    <string name="picking_select_none">Clear selection</string>
+    <string name="picking_delete">Delete</string>
+    <string name="picking_cancel">Cancel</string>
+    <string name="picking_delete_failed">Could not delete: %1$d</string>
 </resources>

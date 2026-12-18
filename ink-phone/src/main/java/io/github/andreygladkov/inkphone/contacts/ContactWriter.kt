@@ -69,9 +69,8 @@ class ContactWriter(private val resolver: ContentResolver) {
         )?.use { if (it.moveToFirst()) it.getLong(0) else null }
     }
 
-    fun delete(contactId: Long) {
-        resolver.delete(ContentUris.withAppendedId(Contacts.CONTENT_URI, contactId), null, null)
-    }
+    fun delete(contactId: Long): Boolean =
+        resolver.delete(ContentUris.withAppendedId(Contacts.CONTENT_URI, contactId), null, null) > 0
 
     fun setStarred(contactId: Long, starred: Boolean) {
         val values = ContentValues().apply { put(Contacts.STARRED, if (starred) 1 else 0) }

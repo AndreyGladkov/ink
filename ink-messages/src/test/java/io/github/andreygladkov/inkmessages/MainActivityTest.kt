@@ -155,7 +155,7 @@ class MainActivityTest {
         val column = root.find<LinearLayout>().first { it.orientation == LinearLayout.VERTICAL && it.childCount > 2 }
         val settings = root.find<InkButton>().single { it.contentDescription == "Настройки" }
         val top = column.getChildAt(0)
-        assertTrue(settings.parent === top)
+        assertTrue(settings in top.find<InkButton>())
         val line = column.getChildAt(1)
         assertTrue(line.isShown && line.height in 1..10 && line.width == column.width, "${line.width}x${line.height}")
     }

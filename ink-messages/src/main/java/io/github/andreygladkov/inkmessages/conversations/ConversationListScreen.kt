@@ -7,6 +7,7 @@ import android.widget.FrameLayout
 import io.github.andreygladkov.ink.eink.InkStyle
 import io.github.andreygladkov.ink.ui.InkPagedList
 import io.github.andreygladkov.ink.ui.InkTextView
+import io.github.andreygladkov.ink.ui.Picking
 import io.github.andreygladkov.inkmessages.Category
 import io.github.andreygladkov.inkmessages.Labels
 import io.github.andreygladkov.inkmessages.MessageDates
@@ -18,7 +19,10 @@ class ConversationListScreen(
     private val category: Category,
     private val labels: Labels,
     private val dates: MessageDates,
+    private val picking: Picking<Long>,
     private val open: (Conversation) -> Unit,
+    private val startPicking: (Conversation) -> Unit,
+    private val toggle: (Conversation) -> Unit,
 ) : FrameLayout(context) {
     private val list = InkPagedList(context)
     private val empty = InkTextView(context).apply {
@@ -30,20 +34,33 @@ class ConversationListScreen(
         setBackgroundColor(InkStyle.of(context).background)
     }
 
+    private var visible: List<Conversation> = emptyList()
+    private var now = 0L
+    private var drafts: Map<Long, String> = emptyMap()
+
+    val shownThreads: List<Long> get() = visible.map { it.threadId }
+
     init {
         addView(list)
         addView(empty)
     }
 
     fun show(conversations: List<Conversation>, now: Long, drafts: Map<Long, String>) {
-        val visible = conversations.filter(category::includes)
-        val anchor = list.firstPosition.takeIf { it < visible.size } ?: 0
+        visible = conversations.filter(category::includes)
+        this.now = now
+        this.drafts = drafts
+        redraw()
+    }
+
+    fun redraw() {
+        val shown = visible
+        val anchor = list.firstPosition.takeIf { it < shown.size } ?: 0
         list.setAdapter(object : InkPagedList.Adapter {
-            override val count = visible.size
-            override fun itemId(position: Int) = visible[position].threadId
-            override fun createView(position: Int): View = row(visible[position], now, drafts[visible[position].threadId])
+            override val count = shown.size
+            override fun itemId(position: Int) = shown[position].threadId
+            override fun createView(position: Int): View = row(shown[position], now, drafts[shown[position].threadId])
         }, anchor)
-        empty.visibility = if (visible.isEmpty()) VISIBLE else GONE
+        empty.visibility = if (shown.isEmpty()) VISIBLE else GONE
     }
 
     private fun row(conversation: Conversation, now: Long, draft: String?) = ConversationRow(context).apply {
@@ -52,7 +69,12 @@ class ConversationListScreen(
         date.text = dates.listLabel(conversation.last.date, now)
         preview.text = draft?.let { context.getString(R.string.draft_prefix, it) } ?: labels.preview(conversation.last)
         isUnread = conversation.unread > 0
-        setOnClickListener { open(conversation) }
+        picked = if (picking.isActive) conversation.threadId in picking else null
+        setOnClickListener { if (picking.isActive) toggle(conversation) else open(conversation) }
+        setOnLongClickListener {
+            if (!picking.isActive) startPicking(conversation)
+            true
+        }
     }
 
     private companion object {

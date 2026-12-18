@@ -150,9 +150,4 @@
         <item>Напишите, пожалуйста, SMS.</item>
     </string-array>
     <string name="settings_tab_phone">Телефон</string>
-    <string name="call_log_select">Выбрать звонки для удаления</string>
-    <string name="call_log_select_all">Выбрать все</string>
-    <string name="call_log_select_none">Снять выбор</string>
-    <string name="call_log_delete">Удалить</string>
-    <string name="call_log_delete_question">Удалить %1$d?</string>
 </resources>

@@ -149,9 +149,4 @@
         <item>Envoyez-moi plutôt un SMS.</item>
     </string-array>
     <string name="settings_tab_phone">Téléphone</string>
-    <string name="call_log_select">Choisir des appels à supprimer</string>
-    <string name="call_log_select_all">Tout sélectionner</string>
-    <string name="call_log_select_none">Tout désélectionner</string>
-    <string name="call_log_delete">Supprimer</string>
-    <string name="call_log_delete_question">Supprimer %1$d ?</string>
 </resources>

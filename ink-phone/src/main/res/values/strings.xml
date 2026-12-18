@@ -154,9 +154,4 @@
         <item>Please text me.</item>
     </string-array>
     <string name="settings_tab_phone">Phone</string>
-    <string name="call_log_select">Choose calls to delete</string>
-    <string name="call_log_select_all">Select all</string>
-    <string name="call_log_select_none">Clear selection</string>
-    <string name="call_log_delete">Delete</string>
-    <string name="call_log_delete_question">Delete %1$d?</string>
 </resources>
