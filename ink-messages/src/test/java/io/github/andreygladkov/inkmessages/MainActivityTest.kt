@@ -36,6 +36,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import kotlin.math.roundToInt
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -70,6 +71,18 @@ class MainActivityTest {
         assertEquals(listOf("Позвони мне", "Я: Буду в 7", "Код 1234", "[Фото]"), rows.map { it.preview.text.toString() })
         assertTrue(rows[0].title.isBold && !rows[1].title.isBold)
         assertPureBlackAndWhite(render(contentRoot(activity)))
+    }
+
+    @Test fun conversationRowsAreNoTallerThanATouchTargetSoTenFitTheA9() {
+        (1..8).forEach { i ->
+            FakeTelephonyProvider.sms(FakeTelephonyProvider.thread("Банк $i"), "Длинное сообщение номер $i, которое никак не уместится в одну строку на экране телефона", now - i * 86_400_000L, INBOX)
+        }
+        val activity = open()
+        render(contentRoot(activity))
+        val rows = rows(activity).filter { it.isShown }
+        val touchTarget = (TOUCH_TARGET_DP * activity.resources.displayMetrics.density).roundToInt()
+        assertTrue(rows.all { it.height <= touchTarget }, "${rows.map { it.height }} px")
+        assertTrue(rows.all { it.preview.lineCount == 1 })
     }
 
     @Test fun categoriesFilterConversations() {
@@ -189,5 +202,10 @@ class MainActivityTest {
         shadowOf(Looper.getMainLooper()).idle()
         assertNotSame(shown, controller.get())
         assertEquals(other, selectedTab(controller.get()))
+    }
+
+    private companion object {
+        // The list body of the Hisense A9 is 1131 px: ten rows of 48 dp and their dotted lines fit it.
+        const val TOUCH_TARGET_DP = 48f
     }
 }

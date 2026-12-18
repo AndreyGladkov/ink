@@ -251,6 +251,7 @@ class ContactsScreen(private val activity: Activity) : LinearLayout(activity), T
     private fun row(entry: ContactEntry): View {
         val name = InkButton(activity).apply {
             text = entry.displayName
+            minHeight = (ROW_HEIGHT_DP * density).roundToInt()
             isBordered = false
             gravity = Gravity.START or Gravity.CENTER_VERTICAL
             if (picking.isActive) setOnClickListener { toggle(entry) } else {
@@ -267,6 +268,7 @@ class ContactsScreen(private val activity: Activity) : LinearLayout(activity), T
             gravity = Gravity.CENTER_VERTICAL
             addView(name, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
             addView(iconButton(activity, if (picked) R.drawable.ic_check_box else R.drawable.ic_check_box_blank, entry.displayName).apply {
+                minHeight = (ROW_HEIGHT_DP * density).roundToInt()
                 setOnClickListener { toggle(entry) }
             })
         }
@@ -300,6 +302,9 @@ class ContactsScreen(private val activity: Activity) : LinearLayout(activity), T
     companion object {
         const val REQUEST_CONTACTS = 1
         private const val PADDING_DP = 24f
+
+        // Ten contacts fill a page of the Hisense A9; 48 dp is still Android's smallest comfortable touch target.
+        private const val ROW_HEIGHT_DP = 48f
         private const val INDEX_GAP_DP = 8f
         private const val RELOAD_DEBOUNCE_MS = 500L
         private val loader = Executors.newSingleThreadExecutor()
