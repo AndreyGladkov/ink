@@ -112,20 +112,29 @@ class HomeActivity : Activity() {
         override fun onReceive(context: Context, intent: Intent) {
             val pkg = intent.data?.schemeSpecificPart ?: return
             val removed = intent.action == Intent.ACTION_PACKAGE_REMOVED && !intent.getBooleanExtra(Intent.EXTRA_REPLACING, false)
-            catalog.invalidate()
-            screenTimeDefaultsChanged()
             IconPack.forget(pkg)
             icons.forgetMemory()
-            val before = layout
             if (removed) {
                 layout.widgetsOf(pkg).forEach { widgets.remove(it.widgetId) }
                 update { it.withoutPackage(pkg) }
-            } else {
-                update { it.relinked(launchable()) }
             }
-            if (layout !== before) return
-            if (removed && pkg != icons.selectedPack) side?.refresh() else refresh()
+            if (!removed || pkg == icons.selectedPack) homeOutdated = true
+            catalog.reload()
         }
+    }
+
+    private var homeOutdated = false
+
+    private fun appsReloaded() {
+        screenTimeDefaultsChanged()
+        val before = layout
+        update { it.relinked(launchable()) }
+        when {
+            layout !== before -> Unit
+            homeOutdated -> refresh()
+            else -> side?.refresh()
+        }
+        homeOutdated = false
     }
 
     private val keyboards by lazy {
@@ -137,7 +146,7 @@ class HomeActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         style = InkStyle.of(this)
-        catalog = AppCatalog(this)
+        catalog = AppCatalog(this).apply { onReloaded = ::appsReloaded }
         icons = IconRepository(this, catalog).apply {
             onPackLoaded = {
                 forgetMemory()
@@ -171,6 +180,7 @@ class HomeActivity : Activity() {
 
     override fun onDestroy() {
         NotificationFeed.stopObserving(onNotifications)
+        catalog.onReloaded = null
         unregisterReceiver(packages)
         unregisterReceiver(screenOff)
         contentResolver.unregisterContentObserver(keyboards)

@@ -34,6 +34,7 @@ import io.github.andreygladkov.ink.assertPureBlackAndWhite
 import io.github.andreygladkov.ink.contentRoot
 import io.github.andreygladkov.ink.find
 import io.github.andreygladkov.ink.firstOnPages
+import io.github.andreygladkov.ink.idleUntil
 import io.github.andreygladkov.ink.render
 import io.github.andreygladkov.ink.ui.DottedDrawable
 import io.github.andreygladkov.ink.ui.InkButton
@@ -851,8 +852,7 @@ class HomeActivityTest {
         shadowOf(context.packageManager).removeActivity(ComponentName(chat.packageName, chat.className))
         install(moved, "Чат")
         activity.sendBroadcast(Intent(Intent.ACTION_PACKAGE_REPLACED, android.net.Uri.fromParts("package", chat.packageName, null)).setPackage(context.packageName))
-        shadowOf(Looper.getMainLooper()).idle()
-        assertEquals(moved, (store.load()!!.find(1)!!.tile as AppTile).app)
+        idleUntil { (store.load()!!.find(1)!!.tile as AppTile).app == moved }
     }
 
     @Test fun anUninstalledAppLeavesTheHomeScreen() {
@@ -878,9 +878,10 @@ class HomeActivityTest {
         shadowOf(context.packageManager).removeActivity(ComponentName(chat.packageName, chat.className))
         shadowOf(context.packageManager).removePackage(chat.packageName)
         activity.sendBroadcast(Intent(Intent.ACTION_PACKAGE_REMOVED, android.net.Uri.fromParts("package", chat.packageName, null)).setPackage(context.packageName))
-        shadowOf(Looper.getMainLooper()).idle()
-        laidOut(activity)
-        assertEquals(listOf("Карты", "Почта"), listed(screen))
+        idleUntil {
+            laidOut(activity)
+            listed(screen) == listOf("Карты", "Почта")
+        }
         assertNotNull(homeTile.parent)
     }
 
