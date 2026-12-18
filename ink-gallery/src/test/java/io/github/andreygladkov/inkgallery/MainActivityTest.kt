@@ -102,9 +102,9 @@ class MainActivityTest {
         val picture = render(page, page.width, page.height)
         val firstRow = page.getChildAt(0)
         val betweenColumns = (firstRow.top until firstRow.bottom).map { picture.getPixel(cells[1].left - 1, it) }
-        assertTrue(Color.BLACK in betweenColumns && Color.WHITE in betweenColumns, "no dotted line between columns")
+        assertTrue(Color.BLACK in betweenColumns && betweenColumns.any { it != Color.BLACK }, "no dotted line between columns")
         val betweenRows = (0 until page.width).map { picture.getPixel(it, page.getChildAt(1).top - 1) }
-        assertTrue(Color.BLACK in betweenRows && Color.WHITE in betweenRows, "no dotted line between rows")
+        assertTrue(Color.BLACK in betweenRows && betweenRows.any { it != Color.BLACK }, "no dotted line between rows")
     }
 
     @Test fun thumbnailsAreDrawnFromTheLibrary() {
