@@ -149,6 +149,20 @@ class InkPagedListTest {
         assertTrue(abs(center - A9_WIDTH / 2) <= 1, "number centred at $center")
     }
 
+    @Test fun thePageNumberActionStaysInAScrollingList() {
+        val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
+        activity.inkPrefs().edit().putBoolean(InkPagedList.PREF_SCROLL, true).commit()
+        val list = InkPagedList(activity)
+        var opened = 0
+        list.addFooterView(iconButton(activity, R.drawable.ic_page_down, "end"))
+        list.setPageNumberAction(R.drawable.ic_settings, "Настройки") { opened++ }
+        render(list, A9_WIDTH, 1200)
+        val settings = list.find<InkButton>().single { it.contentDescription == "Настройки" }
+        assertTrue(settings.isShown && settings.width > 0)
+        settings.performClick()
+        assertEquals(1, opened)
+    }
+
     @Test fun aCenterViewSitsUnderThePageNumbersWhichKeepTheirPlaceWhenThereAreNone() {
         val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
         val paged = InkPagedList(activity)
