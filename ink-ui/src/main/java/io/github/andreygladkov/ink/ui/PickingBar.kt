@@ -4,12 +4,14 @@ import android.content.Context
 import android.view.Gravity
 import android.widget.LinearLayout
 import android.widget.Toast
+import androidx.core.view.isGone
 import io.github.andreygladkov.ink.R
 import io.github.andreygladkov.ink.eink.InkStyle
 
 /**
  * The header while rows are picked for deletion. There is no room for a dialog on e-ink, so the first tap on delete
- * turns the title into the question and the second deletes; [show], called after any other change, takes it back.
+ * turns it into an inverted «Delete N?» button and the second deletes; [show], called after any other change, takes it
+ * back. A changed title alone went unnoticed on the panel, and the first tap read as one that did nothing.
  */
 class PickingBar(
     context: Context,
@@ -32,7 +34,7 @@ class PickingBar(
         addView(InkHeader.button(context, R.drawable.ic_close, context.getString(R.string.picking_cancel)) { onCancel() })
         addView(title, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
         addView(pickAll)
-        addView(delete)
+        addView(delete.apply { iconPosition = InkButton.IconPosition.START })
         pickAll.setOnClickListener { if (allPicked) onClearAll() else onPickAll() }
         delete.setOnClickListener {
             if (deleteAsked) onDelete() else {
@@ -56,9 +58,12 @@ class PickingBar(
     }
 
     private fun render() {
-        title.text = context.getString(if (deleteAsked) R.string.picking_delete_question else R.string.picking_count, picked)
+        title.text = context.getString(R.string.picking_count, picked)
         pickAll.icon = if (allPicked) R.drawable.ic_check_box else R.drawable.ic_check_box_blank
         pickAll.contentDescription = context.getString(if (allPicked) R.string.picking_select_none else R.string.picking_select_all)
+        pickAll.isGone = deleteAsked
+        delete.text = if (deleteAsked) context.getString(R.string.picking_delete_question, picked) else ""
+        delete.isSelected = deleteAsked
         delete.isEnabled = picked > 0
     }
 }

@@ -69,10 +69,13 @@ class ConversationPickingTest {
         assertPureBlackAndWhite(render(root))
         val delete = shown(root).single { it.contentDescription == "Удалить" }
         delete.performClick()
-        assertEquals("Удалить 1?", title(root))
+        assertEquals("Удалить 1?", delete.text.toString())
+        assertTrue(delete.isSelected)
+        assertEquals("Выбрано: 1", title(root))
         delete.performClick()
-        awaitReload { titles(activity) == listOf("Петя", "Kaspi") }
-        assertTrue(FakeTelephonyProvider.sms.none { it["thread_id"] == motherThread })
+        assertEquals(listOf("Петя", "Kaspi"), titles(activity))
+        awaitReload { FakeTelephonyProvider.sms.none { it["thread_id"] == motherThread } }
+        assertEquals(listOf("Петя", "Kaspi"), titles(activity))
         assertNull(ShadowToast.getTextOfLatestToast())
         assertEquals("", Drafts(context.inkPrefs()).get(motherThread))
         assertTrue(rows(activity).all { it.picked == null })
@@ -148,6 +151,7 @@ class ConversationPickingTest {
         idleUntil { ShadowToast.getTextOfLatestToast() != null }
         assertEquals("Не удалось удалить: 1", ShadowToast.getTextOfLatestToast())
         assertEquals(3, FakeTelephonyProvider.sms.size)
+        awaitReload { "Мама" in titles(activity) }
     }
 
     @Test fun withoutTheSmsRoleALongPressAsksForIt() {

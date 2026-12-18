@@ -205,11 +205,20 @@ class ContactsScreen(private val activity: Activity) : LinearLayout(activity), T
 
     private fun deletePicked() {
         val ids = shown.map { it.contact.id }.filter { it in picking }
+        val deleted = ids.toSet()
+        entries = entries.filter { it.contact.id !in deleted }
+        shownSignature = shownSignature.filter { (contact, _) -> contact.id !in deleted }
         picking.stop()
-        showPicking()
+        applyQuery()
         loader.execute {
             val failed = ids.count { !runCatching { writer.delete(it) }.getOrDefault(false) }
-            mainHandler.post { PickingBar.reportFailedDeletes(activity, failed) }
+            mainHandler.post {
+                PickingBar.reportFailedDeletes(activity, failed)
+                if (failed > 0) {
+                    shownSignature = emptyList()
+                    load()
+                }
+            }
         }
     }
 

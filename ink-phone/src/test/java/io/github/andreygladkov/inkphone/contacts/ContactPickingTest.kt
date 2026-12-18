@@ -65,9 +65,12 @@ class ContactPickingTest {
         assertPureBlackAndWhite(render(root))
         val delete = shown(root).single { it.contentDescription == "Удалить" }
         delete.performClick()
-        assertEquals("Удалить 1?", title(root))
+        assertEquals("Удалить 1?", delete.text.toString())
+        assertTrue(delete.isSelected)
+        assertEquals("Выбрано: 1", title(root))
         delete.performClick()
-        awaitReload { names(root) == listOf("Анна", "Вера") }
+        assertEquals(listOf("Анна", "Вера"), names(root))
+        awaitReload { FakeContactsProvider.contacts.size == 2 && names(root) == listOf("Анна", "Вера") }
         assertNull(ShadowToast.getTextOfLatestToast())
         assertNull(titleOrNull(root))
         assertTrue(checks(root).isEmpty())

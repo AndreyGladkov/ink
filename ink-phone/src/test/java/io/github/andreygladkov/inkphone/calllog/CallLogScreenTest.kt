@@ -127,15 +127,17 @@ class CallLogScreenTest {
         assertPureBlackAndWhite(render(root))
         val delete = shownButtons(root).single { it.contentDescription == "Удалить" }
         delete.performClick()
-        assertEquals("Удалить 1?", shownTexts(root).single { it.startsWith("Удалить ") })
-        assertTrue(delete.text.isEmpty())
+        assertEquals("Удалить 1?", delete.text.toString())
+        assertTrue(delete.isSelected)
+        assertEquals("Выбрано: 1", shownTexts(root).single { it.startsWith("Выбрано") })
         assertEquals(4, FakeCallLogProvider.calls.size)
         row(list, "+77020000000").performClick()
         assertEquals("Выбрано: 2", shownTexts(root).single { it.startsWith("Выбрано") })
         row(list, "+77020000000").performClick()
         delete.performClick()
         delete.performClick()
-        idleUntil { FakeCallLogProvider.calls.size == 2 && rows(list).size == 2 }
+        assertEquals(2, rows(list).size)
+        idleUntil { FakeCallLogProvider.calls.size == 2 }
         assertEquals(listOf(3L, 4L), FakeCallLogProvider.calls.map { it[Calls._ID] })
         assertTrue(shownButtons(root).any { it.text.toString() == "Все" })
         assertTrue(shownButtons(root).any { it.contentDescription == "Вызов" })

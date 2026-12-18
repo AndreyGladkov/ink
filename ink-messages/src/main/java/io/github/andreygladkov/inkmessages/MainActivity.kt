@@ -189,6 +189,10 @@ class MainActivity : Activity() {
     private fun show(loaded: List<Conversation>) {
         val currentDrafts = Drafts(inkPrefs()).all()
         if (loaded == conversations && currentDrafts == drafts) return
+        display(loaded, currentDrafts)
+    }
+
+    private fun display(loaded: List<Conversation>, currentDrafts: Map<Long, String>) {
         conversations = loaded
         drafts = currentDrafts
         val now = System.currentTimeMillis()
@@ -226,12 +230,16 @@ class MainActivity : Activity() {
             MessageNotifications.cancel(this, threadId)
         }
         picking.stop()
-        showPicking(redraw = true)
+        val deleted = threads.toSet()
+        display(conversations.orEmpty().filter { it.threadId !in deleted }, draftStore.all())
         val edits = MessageEdits(applicationContext.contentResolver)
         val app = applicationContext
         Loader.executor.execute {
             val failed = threads.count { !edits.deleteThread(it) }
-            main.post { PickingBar.reportFailedDeletes(app, failed) }
+            main.post {
+                PickingBar.reportFailedDeletes(app, failed)
+                if (failed > 0 && !isDestroyed) load()
+            }
         }
     }
 
