@@ -18,6 +18,8 @@ class DigitField(context: Context, private val onKey: (String) -> Unit, private 
     init {
         isFocusable = true
         isFocusableInTouchMode = true
+        // In touch mode the first tap on a view that is focusable in touch mode only takes the focus and is not a click.
+        setOnFocusChangeListener { _, focused -> if (focused) showKeyboard() }
         setOnClickListener { showKeyboard() }
     }
 
