@@ -79,7 +79,9 @@ class MainActivityTest {
         val activity = open()
         render(contentRoot(activity))
         val rows = rows(activity).filter { it.isShown }
-        assertTrue(rows.size >= 10, "${rows.size}")
+        val page = rows.first().parent as View
+        assertTrue(rows.size >= 10, "${rows.size} rows of ${rows.map { it.height }} px, titles ${rows.first().title.height} px, " +
+            "previews ${rows.first().preview.height} px, in a page of ${page.height} px")
         assertTrue(rows.all { it.preview.lineCount == 1 })
     }
 
