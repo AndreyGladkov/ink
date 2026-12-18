@@ -1,0 +1,1 @@
+Conversations can be deleted one, several or all at once. A long press starts selecting, ✕ cancels it, and the bin takes two taps: the first asks how many to delete, the second deletes them along with their drafts and notifications.
