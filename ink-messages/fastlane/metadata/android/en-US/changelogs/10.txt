@@ -1,0 +1,1 @@
+A page now holds ten conversations instead of six: the message preview takes one line.
