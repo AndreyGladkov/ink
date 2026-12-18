@@ -1,0 +1,1 @@
+The timer keypad now opens only on a tap on the digits, on the first tap. The tabs stay under the keypad, while the digits and Start move above it. The time field in the alarm editor also opens the keypad on the first tap.
