@@ -8,23 +8,52 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.drawable.Drawable
 import android.net.Uri
+import android.os.Handler
+import android.os.Looper
 import android.provider.MediaStore
 import android.provider.Settings
 import android.provider.Telephony
 import androidx.core.net.toUri
 import io.github.andreygladkov.inklauncher.home.AppKey
 import java.text.Collator
+import java.util.concurrent.Executors
 
 data class LauncherApp(val key: AppKey, val label: String)
 
 class AppCatalog(private val context: Context) {
     private val pm = context.packageManager
-    private var cached: List<LauncherApp>? = null
+    private val loader = Executors.newSingleThreadExecutor()
+    private val main = Handler(Looper.getMainLooper())
+
+    @Volatile private var cached: List<LauncherApp>? = null
+    private var reloading = false
+    private var reloadAgain = false
+
+    var onReloaded: (() -> Unit)? = null
 
     fun apps(): List<LauncherApp> = cached ?: load().also { cached = it }
 
-    fun invalidate() {
-        cached = null
+    // Labels are read from every app's APK. Under I/O pressure on the Hisense A9 a reload on the main thread
+    // took 10 s and the home screen was killed as not responding; package events also come in bursts.
+    fun reload() {
+        if (reloading) {
+            reloadAgain = true
+            return
+        }
+        reloading = true
+        loader.execute {
+            val apps = load()
+            main.post {
+                cached = apps
+                reloading = false
+                if (reloadAgain) {
+                    reloadAgain = false
+                    reload()
+                } else {
+                    onReloaded?.invoke()
+                }
+            }
+        }
     }
 
     fun label(key: AppKey): String = apps().firstOrNull { it.key == key }?.label ?: key.packageName
