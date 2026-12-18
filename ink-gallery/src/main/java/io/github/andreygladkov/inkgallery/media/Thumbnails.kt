@@ -11,9 +11,9 @@ import android.util.LruCache
 import android.util.Size
 import androidx.core.graphics.createBitmap
 import io.github.andreygladkov.inkgallery.Background
-import kotlin.math.min
+import kotlin.math.max
 
-/** Square thumbnails cut where each picture's detail is, from the system's own thumbnail store. */
+/** Thumbnails cut to their cell where each picture's detail is, from the system's own thumbnail store. */
 object Thumbnails {
     private const val CACHE_BYTES = 32 * 1024 * 1024
     private val main = Handler(Looper.getMainLooper())
@@ -22,13 +22,13 @@ object Thumbnails {
         override fun sizeOf(key: String, value: Bitmap) = value.byteCount
     }
 
-    fun cached(photo: Item, sizePx: Int): Bitmap? = cache.get(key(photo, sizePx))
+    fun cached(photo: Item, widthPx: Int, heightPx: Int): Bitmap? = cache.get(key(photo, widthPx, heightPx))
 
     fun clear() = cache.evictAll()
 
     /** Calls [onLoaded] on the main thread, unless the picture cannot be read. */
-    fun load(resolver: ContentResolver, photo: Item, sizePx: Int, onLoaded: (Bitmap) -> Unit = {}) {
-        val key = key(photo, sizePx)
+    fun load(resolver: ContentResolver, photo: Item, widthPx: Int, heightPx: Int, onLoaded: (Bitmap) -> Unit = {}) {
+        val key = key(photo, widthPx, heightPx)
         cache.get(key)?.let { return onLoaded(it) }
         val pending = waiting[key]
         if (pending != null) {
@@ -37,30 +37,29 @@ object Thumbnails {
         }
         waiting[key] = mutableListOf(onLoaded)
         Background.thumbnails.execute {
-            val square = runCatching { square(resolver, photo, sizePx) }.getOrNull()
+            val cut = runCatching { cut(resolver, photo, widthPx, heightPx) }.getOrNull()
             main.post {
                 val callbacks = waiting.remove(key).orEmpty()
-                if (square == null) return@post
-                cache.put(key, square)
-                callbacks.forEach { it(square) }
+                if (cut == null) return@post
+                cache.put(key, cut)
+                callbacks.forEach { it(cut) }
             }
         }
     }
 
-    private fun square(resolver: ContentResolver, photo: Item, sizePx: Int): Bitmap {
-        // The system fits its thumbnail inside the requested size, so asking for twice the cell keeps the short
-        // side of a wide picture from being enlarged.
-        val thumbnail = resolver.loadThumbnail(photo.uri, Size(sizePx * 2, sizePx * 2), null)
+    private fun cut(resolver: ContentResolver, photo: Item, widthPx: Int, heightPx: Int): Bitmap {
+        // The system fits its thumbnail inside the requested size, so asking for twice the cell's long side keeps
+        // the short side of a wide picture from being enlarged.
+        val asked = max(widthPx, heightPx) * 2
+        val thumbnail = resolver.loadThumbnail(photo.uri, Size(asked, asked), null)
         val width = thumbnail.width
         val height = thumbnail.height
-        val side = min(width, height)
         val pixels = IntArray(width * height).also { thumbnail.getPixels(it, 0, width, 0, 0, width, height) }
-        val start = SquareCrop.start(pixels, width, height)
-        val crop = if (height > width) Rect(0, start, side, start + side) else Rect(start, 0, start + side, side)
-        return createBitmap(sizePx, sizePx).also {
-            Canvas(it).drawBitmap(thumbnail, crop, Rect(0, 0, sizePx, sizePx), Paint(Paint.FILTER_BITMAP_FLAG))
+        val crop = ThumbnailCrop.rect(pixels, width, height, widthPx, heightPx)
+        return createBitmap(widthPx, heightPx).also {
+            Canvas(it).drawBitmap(thumbnail, crop, Rect(0, 0, widthPx, heightPx), Paint(Paint.FILTER_BITMAP_FLAG))
         }
     }
 
-    private fun key(photo: Item, sizePx: Int) = "${photo.uri}@$sizePx"
+    private fun key(photo: Item, widthPx: Int, heightPx: Int) = "${photo.uri}@${widthPx}x$heightPx"
 }

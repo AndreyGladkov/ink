@@ -4,8 +4,10 @@ import android.Manifest
 import android.app.Activity
 import android.app.Application
 import android.content.Intent
+import android.graphics.Color
 import android.os.Looper
 import android.view.View
+import android.view.ViewGroup
 import androidx.core.content.edit
 import androidx.test.core.app.ApplicationProvider
 import io.github.andreygladkov.ink.A9_QUALIFIERS
@@ -87,6 +89,22 @@ class MainActivityTest {
         assertTrue(grid.pageCount > 1)
         grid.showPage(1)
         assertEquals("photo${20 - firstPage.size}.png", activity.cells().first().contentDescription)
+    }
+
+    @Test fun rowsFillThePageDownToItsButtonsAndDottedLinesDivideThePhotos() {
+        shadowOf(context).grantPermissions(Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO)
+        val activity = launch()
+        idleUntil { activity.cells().isNotEmpty() }
+        val cells = activity.cells()
+        val page = cells.first().parent.parent as ViewGroup
+        val lastRow = cells.last().parent as View
+        assertTrue(page.height - lastRow.bottom < page.childCount, "${page.height - lastRow.bottom} px left under ${page.childCount} rows")
+        val picture = render(page, page.width, page.height)
+        val firstRow = page.getChildAt(0)
+        val betweenColumns = (firstRow.top until firstRow.bottom).map { picture.getPixel(cells[1].left - 1, it) }
+        assertTrue(Color.BLACK in betweenColumns && betweenColumns.any { it != Color.BLACK }, "no dotted line between columns")
+        val betweenRows = (0 until page.width).map { picture.getPixel(it, page.getChildAt(1).top - 1) }
+        assertTrue(Color.BLACK in betweenRows && betweenRows.any { it != Color.BLACK }, "no dotted line between rows")
     }
 
     @Test fun thumbnailsAreDrawnFromTheLibrary() {
