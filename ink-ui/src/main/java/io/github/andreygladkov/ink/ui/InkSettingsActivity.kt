@@ -48,12 +48,12 @@ abstract class InkSettingsActivity : InkPagedActivity() {
 
     override fun InkPagedItems.build() = tab.build(this)
 
-    override fun bottomBar(): View = InkTabBar(this, tabs, inkPrefs().getBoolean(InkTabBar.PREF_LABELS, true)) { chosen ->
+    override fun bottomBar(): View = InkTabBar(this, tabs, inkPrefs().getBoolean(InkTabBar.PREF_LABELS, InkTabBar.LABELS_BY_DEFAULT), onSelect = { chosen ->
         if (chosen != tab) {
             tab = chosen
             rebuildFromTop()
         }
-    }.apply { select(tab) }
+    }, floating = true).apply { select(tab) }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
@@ -75,7 +75,8 @@ abstract class InkSettingsActivity : InkPagedActivity() {
     private fun InkPagedItems.addGeneral() {
         val activity = this@InkSettingsActivity
         section(getString(R.string.settings_display))
-        listOf(InkSettings::textSize, InkSettings::weight, InkSettings::lists, InkSettings::cornerRadius, InkSettings::colors, InkSettings::tabLabels)
+        listOf(InkSettings::textSize, InkSettings::weight, InkSettings::lists, InkSettings::cornerRadius, InkSettings::colors, InkSettings::tabLabels,
+            InkSettings::tabChosenName)
             .forEach { item { it(activity) } }
         InkSettings.addHaptics(activity, this, hapticChannels())
     }

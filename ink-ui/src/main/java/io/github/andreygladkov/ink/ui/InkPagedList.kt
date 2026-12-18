@@ -2,6 +2,7 @@ package io.github.andreygladkov.ink.ui
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.InsetDrawable
@@ -14,6 +15,7 @@ import android.widget.AbsListView
 import android.widget.BaseAdapter
 import android.widget.LinearLayout
 import android.widget.ListView
+import androidx.annotation.DrawableRes
 import io.github.andreygladkov.ink.R
 import io.github.andreygladkov.ink.eink.A9Panel
 import io.github.andreygladkov.ink.eink.InkStyle
@@ -55,9 +57,14 @@ class InkPagedList(
     private val towardsTop = if (anchorEnd) 1 else -1
     private val prev = pagerButton(R.drawable.ic_page_up, R.string.page_prev) { flip(page + towardsTop) }
     private val next = pagerButton(R.drawable.ic_page_down, R.string.page_next) { flip(page - towardsTop) }
-    private val label = InkTextView(context).apply {
-        gravity = Gravity.CENTER
+    private val startSlot = FooterSlot(context, lineAtEnd = true)
+    private val endSlot = FooterSlot(context, lineAtEnd = false)
+    private val label = InkButton(context).apply {
         textScale = InkStyle.SECONDARY_SCALE
+        isBordered = false
+        isClickable = false
+        isFocusable = false
+        paddingDp = 0f
     }
     private val middle = LinearLayout(context).apply {
         orientation = VERTICAL
@@ -109,11 +116,13 @@ class InkPagedList(
     }
 
     private fun addPager() {
-        footer = FooterRow(context).apply {
-            addView(prev, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.MATCH_PARENT))
-            middle.addView(label, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+        middle.addView(label, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT))
+        footer = FooterRow(context, label).apply {
+            addView(startSlot, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.MATCH_PARENT))
+            addView(prev, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT))
             addView(middle, LayoutParams(0, LayoutParams.MATCH_PARENT, 1f))
-            addView(next, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.MATCH_PARENT))
+            addView(next, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT))
+            addView(endSlot, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.MATCH_PARENT))
         }.also { addView(it, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT)) }
     }
 
@@ -122,28 +131,72 @@ class InkPagedList(
      * where the thumb already is. A scrolling list gets a row of its own for it.
      */
     fun addFooterView(view: View, atStart: Boolean = false) {
-        val row = footerRow()
-        val divider = FooterDivider(context, view).takeIf { scrollList == null }
-        val parts = listOfNotNull(divider, view).let { if (atStart) it.reversed() else it }
-        parts.forEachIndexed { index, part ->
-            row.addView(part, if (atStart) index else row.childCount, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.MATCH_PARENT))
+        if (scrollList == null) {
+            val params = LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.MATCH_PARENT)
+            if (atStart) startSlot.addView(view, 0, params) else endSlot.addView(view, params)
+            return
         }
+        val row = footerRow()
+        row.addView(view, if (atStart) 0 else row.childCount, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.MATCH_PARENT))
     }
 
-    /**
-     * A view keeps its last measure while the spec it is given stays the same, so a line beside a view that was just
-     * hidden would keep its width; the row, laid out again by that change, makes its lines measure afresh.
-     */
-    private class FooterRow(context: Context) : LinearLayout(context) {
+    /** [centered] stands in the middle of the whole row, not of the room left between the ends, as far as that room allows. */
+    private class FooterRow(context: Context, private val centered: View) : LinearLayout(context) {
         init {
             orientation = HORIZONTAL
         }
 
-        override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-            for (index in 0 until childCount) (getChildAt(index) as? FooterDivider)?.forceLayout()
-            super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+        override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
+            super.onLayout(changed, l, t, r, b)
+            val room = centered.parent as View
+            val left = ((width - centered.width) / 2 - room.left).coerceIn(0, (room.width - centered.width).coerceAtLeast(0))
+            centered.offsetLeftAndRight(left - centered.left)
         }
     }
+
+    /**
+     * An end of the page row, as wide as a button even while empty, so the page buttons beside it keep their place
+     * from screen to screen. A short line sets what it holds apart from the page buttons.
+     */
+    private class FooterSlot(context: Context, private val lineAtEnd: Boolean) : LinearLayout(context) {
+        private val line = VerticalLineDrawable(context)
+
+        init {
+            orientation = HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            showDividers = SHOW_DIVIDER_MIDDLE
+            dividerDrawable = VerticalLineDrawable(context)
+            if (lineAtEnd) setPadding(0, 0, line.intrinsicWidth, 0) else setPadding(line.intrinsicWidth, 0, 0, 0)
+            minimumWidth = (InkButton.MIN_HEIGHT_DP * resources.displayMetrics.density).roundToInt() + line.intrinsicWidth
+        }
+
+        override fun dispatchDraw(canvas: Canvas) {
+            super.dispatchDraw(canvas)
+            if ((0 until childCount).none { getChildAt(it).visibility == VISIBLE }) return
+            val left = if (lineAtEnd) width - line.intrinsicWidth else 0
+            line.setBounds(left, 0, left + line.intrinsicWidth, height)
+            line.draw(canvas)
+        }
+    }
+
+    /**
+     * Makes the page number a button for [onClick], marked by a small [icon] under it, so the row needs no button of
+     * its own for a rarely used action. With nothing to number the icon stays, alone.
+     */
+    fun setPageNumberAction(@DrawableRes icon: Int, description: String, onClick: () -> Unit) {
+        label.icon = icon
+        label.iconPosition = InkButton.IconPosition.BOTTOM
+        label.iconSizeDp = NUMBER_ICON_DP
+        label.paddingDp = NUMBER_PADDING_DP
+        val sides = (NUMBER_SIDE_PADDING_DP * resources.displayMetrics.density).roundToInt()
+        label.setPadding(sides, label.paddingTop, sides, label.paddingBottom)
+        label.minHeight = 0
+        label.contentDescription = description
+        label.setOnClickListener { onClick() }
+    }
+
+    /** Takes the page row out of the list, for a screen that puts it elsewhere, such as under its tabs. */
+    fun detachFooter(): View? = footer?.also { removeView(it) }
 
     fun addFooterCenterView(view: View) {
         footerRow()
@@ -156,22 +209,6 @@ class InkPagedList(
     }.also {
         footer = it
         addView(it, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
-    }
-
-    /**
-     * Takes the row's height without adding to it: a plain View asks for all the height offered, and a fixed
-     * height makes the row's LinearLayout size every match-parent button to that line instead of the buttons.
-     */
-    private class FooterDivider(context: Context, private val partner: View) : View(context) {
-        init {
-            background = VerticalLineDrawable(context)
-        }
-
-        override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-            if (partner.visibility == GONE) return setMeasuredDimension(0, 0)
-            val height = if (MeasureSpec.getMode(heightMeasureSpec) == MeasureSpec.EXACTLY) MeasureSpec.getSize(heightMeasureSpec) else 0
-            setMeasuredDimension(background.intrinsicWidth, height)
-        }
     }
 
     fun setAdapter(adapter: Adapter, position: Int = 0) {
@@ -278,10 +315,7 @@ class InkPagedList(
         return view.measuredHeight
     }
 
-    private fun pagerButton(icon: Int, description: Int, onClick: () -> Unit) = InkButton(context).apply {
-        this.icon = icon
-        contentDescription = context.getString(description)
-        isBordered = false
+    private fun pagerButton(icon: Int, description: Int, onClick: () -> Unit) = iconButton(context, icon, context.getString(description)).apply {
         visibility = INVISIBLE
         setOnClickListener { onClick() }
     }
@@ -373,6 +407,9 @@ class InkPagedList(
     companion object {
         const val PREF_SCROLL = "lists_scroll"
         const val ROW_PADDING_DP = 8f
+        private const val NUMBER_ICON_DP = 16f
+        private const val NUMBER_PADDING_DP = 6f
+        private const val NUMBER_SIDE_PADDING_DP = 16f
         private const val BACKGROUND_CHUNK = 3
         private const val BACKGROUND_PAUSE_MS = 16L
     }

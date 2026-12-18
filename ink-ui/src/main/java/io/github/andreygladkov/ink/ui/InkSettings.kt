@@ -45,8 +45,13 @@ object InkSettings {
         InkStyle.of(activity).inverted,
     ) { inverted -> restyle(activity) { putBoolean(InkStyle.PREF_INVERTED, inverted) } }
 
-    fun tabLabels(activity: Activity): View = onOff(activity, R.string.settings_tab_labels, activity.inkPrefs().getBoolean(InkTabBar.PREF_LABELS, true)) { labels ->
+    fun tabLabels(activity: Activity): View = onOff(activity, R.string.settings_tab_labels, activity.inkPrefs().getBoolean(InkTabBar.PREF_LABELS, InkTabBar.LABELS_BY_DEFAULT)) { labels ->
         restyle(activity) { putBoolean(InkTabBar.PREF_LABELS, labels) }
+    }
+
+    fun tabChosenName(activity: Activity): View = onOff(activity, R.string.settings_tab_chosen_name,
+        activity.inkPrefs().getBoolean(InkTabBar.PREF_CHOSEN_NAME, InkTabBar.CHOSEN_NAME_BY_DEFAULT)) { named ->
+        restyle(activity) { putBoolean(InkTabBar.PREF_CHOSEN_NAME, named) }
     }
 
     fun onOff(activity: Activity, title: Int, current: Boolean, onChange: (Boolean) -> Unit): View = InkChoiceRow(activity, activity.getString(title),

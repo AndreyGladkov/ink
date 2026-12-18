@@ -28,6 +28,7 @@ import io.github.andreygladkov.inkmessages.conversations.ConversationListScreen
 import io.github.andreygladkov.inkmessages.conversations.ConversationRow
 import io.github.andreygladkov.inkmessages.data.FakePhoneLookupProvider
 import io.github.andreygladkov.inkmessages.data.FakeTelephonyProvider
+import io.github.andreygladkov.inkmessages.settings.SettingsActivity
 import io.github.andreygladkov.inkmessages.thread.ThreadActivity
 import org.junit.Before
 import org.junit.runner.RunWith
@@ -36,6 +37,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -162,23 +164,28 @@ class MainActivityTest {
         return rows(activity).map { it.title.text.toString() }
     }
 
-    @Test fun aLineSeparatesTheTopBarFromTheContentWhileComposeIsThere() {
+    @Test fun theListStartsAtTheTopAndThePageNumberBetweenComposeAndSearchOpensSettings() {
         TestData.makeDefaultSmsApp()
-        val root = contentRoot(open())
+        val activity = open()
+        val root = contentRoot(activity)
         val column = root.find<LinearLayout>().first { it.orientation == LinearLayout.VERTICAL && it.childCount > 2 }
-        val settings = root.find<InkButton>().single { it.contentDescription == "Настройки" }
-        val top = column.getChildAt(0)
-        assertTrue(settings in top.find<InkButton>())
-        val line = column.getChildAt(1)
-        assertTrue(line.isShown && line.height in 1..10 && line.width == column.width, "${line.width}x${line.height}")
+        assertFalse(column.getChildAt(0).isShown)
+        render(root)
+        assertEquals(root.paddingTop, (visibleScreen(root).parent as View).top)
+        val actions = root.find<InkButton>().filter { it.isShown && it.contentDescription in listOf("Написать", "Настройки", "Поиск") }
+        val left = { view: View -> IntArray(2).also(view::getLocationInWindow)[0] }
+        assertEquals(listOf("Написать", "Настройки", "Поиск"), actions.sortedBy(left).map { it.contentDescription })
+        val settings = actions[1]
+        assertTrue(settings.text.contains("/"), settings.text.toString())
+        assertTrue(abs(left(settings) + settings.width / 2 - root.width / 2) <= 1, "settings centred at ${left(settings) + settings.width / 2}")
+        settings.performClick()
+        assertEquals(SettingsActivity::class.java.name, shadowOf(activity).nextStartedActivity.component?.className)
     }
 
     @Test fun withoutTheSmsRoleOffersToBecomeDefaultAndHidesCompose() {
         val root = contentRoot(open())
         assertTrue(root.find<InkButton>().single { it.text.toString() == "Сделать основным" }.isShown)
-        assertTrue(root.find<InkButton>().none { it.isShown && it.text.toString() == "Написать" })
-        val column = root.find<LinearLayout>().first { it.orientation == LinearLayout.VERTICAL && it.childCount > 2 }
-        assertFalse(column.getChildAt(1).isShown)
+        assertTrue(root.find<InkButton>().none { it.isShown && it.contentDescription == "Написать" })
     }
 
     @Test fun defaultAppShowsComposeAndDraftPreviews() {
@@ -187,7 +194,7 @@ class MainActivityTest {
         val activity = open()
         val root = contentRoot(activity)
         assertTrue(root.find<InkButton>().none { it.isShown && it.text.toString() == "Сделать основным" })
-        assertTrue(root.find<InkButton>().single { it.text.toString() == "Написать" }.isShown)
+        assertEquals(1, root.find<InkButton>().count { it.isShown && it.contentDescription == "Написать" })
         assertEquals("Черновик: Скоро буду", rows(activity).first().preview.text.toString())
     }
 

@@ -56,7 +56,7 @@ class MainActivity : Activity() {
             setText(R.string.no_photos)
             gravity = Gravity.CENTER
         }
-        tabBar = InkTabBar(this, Tab.entries, inkPrefs().getBoolean(InkTabBar.PREF_LABELS, true), ::showTab)
+        tabBar = InkTabBar(this, Tab.entries, inkPrefs().getBoolean(InkTabBar.PREF_LABELS, InkTabBar.LABELS_BY_DEFAULT), ::showTab)
         selection = GridSelection(this, grid, header, tabBar, ::refresh)
         InkWindow.setContent(this, LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL

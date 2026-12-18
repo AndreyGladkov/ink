@@ -22,6 +22,7 @@
     <string name="colors_black_on_white">Negro sobre blanco</string>
     <string name="colors_white_on_black">Blanco sobre negro</string>
     <string name="settings_tab_labels">Nombres de pestañas</string>
+    <string name="settings_tab_chosen_name">Nombre de la pestaña elegida</string>
     <string name="on">Sí</string>
     <string name="off">No</string>
     <string name="settings_haptics">Vibración</string>

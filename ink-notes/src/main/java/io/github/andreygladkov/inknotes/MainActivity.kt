@@ -54,7 +54,7 @@ class MainActivity : Activity() {
         header = InkHeader.of(this, InkHeader.title(this, ""), null,
             InkHeader.button(this, R.drawable.ic_search, getString(R.string.search)) { if (listing != null) startActivity(SearchActivity.intent(this)) },
             InkHeader.settings(this) { startActivity(SettingsActivity.intent(this)) })
-        tabBar = InkTabBar(this, Tab.entries, inkPrefs().getBoolean(InkTabBar.PREF_LABELS, true), ::showTab)
+        tabBar = InkTabBar(this, Tab.entries, inkPrefs().getBoolean(InkTabBar.PREF_LABELS, InkTabBar.LABELS_BY_DEFAULT), ::showTab)
         lists = FrameLayout(this).apply {
             addView(folders.view)
             addView(recent.view)
@@ -160,7 +160,7 @@ class MainActivity : Activity() {
 
     private fun currentAppearance(): List<Any> = listOf(
         InkStyle.of(this),
-        inkPrefs().getBoolean(InkTabBar.PREF_LABELS, true),
+        inkPrefs().getBoolean(InkTabBar.PREF_LABELS, InkTabBar.LABELS_BY_DEFAULT),
         inkPrefs().getBoolean(InkPagedList.PREF_SCROLL, false),
     )
 

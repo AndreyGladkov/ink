@@ -22,6 +22,7 @@
     <string name="colors_black_on_white">Noir sur blanc</string>
     <string name="colors_white_on_black">Blanc sur noir</string>
     <string name="settings_tab_labels">Libellés des onglets</string>
+    <string name="settings_tab_chosen_name">Nom de l\'onglet choisi</string>
     <string name="on">Activé</string>
     <string name="off">Désactivé</string>
     <string name="settings_haptics">Vibration</string>

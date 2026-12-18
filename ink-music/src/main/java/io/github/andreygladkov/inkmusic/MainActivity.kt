@@ -70,7 +70,7 @@ class MainActivity : Activity() {
         reindex = InkHeader.button(this, R.drawable.ic_refresh, getString(R.string.reindex), ::reindex)
         header = InkHeader.of(this, InkHeader.title(this, getString(R.string.app_name)), null, reindex, search,
             InkHeader.settings(this) { startActivity(SettingsActivity.intent(this)) })
-        tabBar = InkTabBar(this, Tab.entries, inkPrefs().getBoolean(InkTabBar.PREF_LABELS, true), ::selectTab)
+        tabBar = InkTabBar(this, Tab.entries, inkPrefs().getBoolean(InkTabBar.PREF_LABELS, InkTabBar.LABELS_BY_DEFAULT), ::selectTab)
         lists = FrameLayout(this).apply {
             addView(shelf.view)
             addView(artists.view)
@@ -216,7 +216,7 @@ class MainActivity : Activity() {
 
     private fun currentAppearance(): List<Any> = listOf(
         InkStyle.of(this),
-        inkPrefs().getBoolean(InkTabBar.PREF_LABELS, true),
+        inkPrefs().getBoolean(InkTabBar.PREF_LABELS, InkTabBar.LABELS_BY_DEFAULT),
         inkPrefs().getBoolean(InkPagedList.PREF_SCROLL, false),
     )
 

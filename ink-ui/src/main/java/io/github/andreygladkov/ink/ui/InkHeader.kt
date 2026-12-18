@@ -11,7 +11,10 @@ import io.github.andreygladkov.ink.eink.InkStyle
 import kotlin.math.roundToInt
 
 object InkHeader {
-    const val MIN_HEIGHT_DP = 56f
+    const val MIN_HEIGHT_DP = 44f
+    private const val BUTTON_PADDING_DP = 10f
+    private const val ICON_DP = 24f
+    private const val LINE_DP = 1f
     private const val TITLE_PADDING_DP = 16f
     private const val TITLE_TAG = "ink_header_title"
 
@@ -25,24 +28,31 @@ object InkHeader {
         addView(LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            if (leading != null) addView(leading) else setPadding((TITLE_PADDING_DP * density).roundToInt(), 0, 0, 0)
+            if (leading != null) addView(fit(leading)) else setPadding((TITLE_PADDING_DP * density).roundToInt(), 0, 0, 0)
             addView(center, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-            trailing.forEach { addView(it) }
+            trailing.forEach { addView(fit(it)) }
             minimumHeight = (MIN_HEIGHT_DP * density).roundToInt()
         })
         addView(line(context))
     }
 
+    /** Sizes [view] to the header when it is a button, so a button meant for elsewhere does not stretch the header. */
+    fun fit(view: View): View = view.apply {
+        if (this !is InkButton) return@apply
+        paddingDp = BUTTON_PADDING_DP
+        if (icon != 0) iconSizeDp = ICON_DP
+        minHeight = (MIN_HEIGHT_DP * resources.displayMetrics.density).roundToInt()
+    }
+
     fun line(context: Context) = View(context).apply {
         setBackgroundColor(InkStyle.of(context).foreground)
         layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
-            (InkStyle.LINE_DP * resources.displayMetrics.density).roundToInt().coerceAtLeast(1))
+            (LINE_DP * resources.displayMetrics.density).roundToInt().coerceAtLeast(1))
     }
 
     fun title(context: Context, text: String) = InkTextView(context).apply {
         this.text = text
         tag = TITLE_TAG
-        textScale = InkStyle.TITLE_SCALE
         isBold = true
         maxLines = 1
         ellipsize = TextUtils.TruncateAt.END

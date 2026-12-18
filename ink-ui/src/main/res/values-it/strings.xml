@@ -22,6 +22,7 @@
     <string name="colors_black_on_white">Nero su bianco</string>
     <string name="colors_white_on_black">Bianco su nero</string>
     <string name="settings_tab_labels">Etichette delle schede</string>
+    <string name="settings_tab_chosen_name">Nome della scheda scelta</string>
     <string name="on">On</string>
     <string name="off">Off</string>
     <string name="settings_haptics">Vibrazione</string>

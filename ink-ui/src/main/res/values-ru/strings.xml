@@ -22,6 +22,7 @@
     <string name="colors_black_on_white">Чёрным по белому</string>
     <string name="colors_white_on_black">Белым по чёрному</string>
     <string name="settings_tab_labels">Подписи вкладок</string>
+    <string name="settings_tab_chosen_name">Название выбранной вкладки</string>
     <string name="on">Вкл</string>
     <string name="off">Выкл</string>
     <string name="settings_haptics">Вибрация</string>

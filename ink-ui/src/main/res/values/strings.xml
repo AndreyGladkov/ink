@@ -26,6 +26,7 @@
     <string name="colors_black_on_white">Black on white</string>
     <string name="colors_white_on_black">White on black</string>
     <string name="settings_tab_labels">Tab labels</string>
+    <string name="settings_tab_chosen_name">Name the chosen tab</string>
     <string name="on">On</string>
     <string name="off">Off</string>
     <string name="settings_haptics">Vibration</string>

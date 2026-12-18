@@ -49,7 +49,7 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         content = FrameLayout(this)
-        tabBar = InkTabBar(this, Tab.entries, inkPrefs().getBoolean(InkTabBar.PREF_LABELS, true), ::showTab).apply {
+        tabBar = InkTabBar(this, Tab.entries, inkPrefs().getBoolean(InkTabBar.PREF_LABELS, InkTabBar.LABELS_BY_DEFAULT), ::showTab).apply {
             setOnApplyWindowInsetsListener { bar, insets ->
                 bar.visibility = if (insets.isVisible(WindowInsets.Type.ime())) View.GONE else View.VISIBLE
                 insets
@@ -134,7 +134,7 @@ class MainActivity : Activity() {
 
     private fun currentAppearance(): List<Any> = listOf(
         InkStyle.of(this),
-        inkPrefs().getBoolean(InkTabBar.PREF_LABELS, true),
+        inkPrefs().getBoolean(InkTabBar.PREF_LABELS, InkTabBar.LABELS_BY_DEFAULT),
         inkPrefs().getBoolean(InkPagedList.PREF_SCROLL, false),
         DialerScreen.numberScale(inkPrefs()),
     )

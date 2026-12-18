@@ -65,7 +65,6 @@ class ConversationPickingTest {
         row(activity, "Мама").performLongClick()
         assertEquals("Выбрано: 1", title(root))
         assertEquals(listOf(true, false, false), rows(activity).map { it.picked })
-        assertTrue(shown(root).none { it.text.toString() == "Написать" })
         assertPureBlackAndWhite(render(root))
         val delete = shown(root).single { it.contentDescription == "Удалить" }
         delete.performClick()
@@ -79,7 +78,7 @@ class ConversationPickingTest {
         assertNull(ShadowToast.getTextOfLatestToast())
         assertEquals("", Drafts(context.inkPrefs()).get(motherThread))
         assertTrue(rows(activity).all { it.picked == null })
-        assertTrue(shown(root).any { it.text.toString() == "Написать" })
+        assertNull(titleOrNull(root))
     }
 
     @Test fun pickingAllInACategoryDeletesOnlyItsConversations() {

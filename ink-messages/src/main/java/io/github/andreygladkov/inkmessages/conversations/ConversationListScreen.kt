@@ -4,6 +4,7 @@ import android.content.Context
 import android.view.Gravity
 import android.view.View
 import android.widget.FrameLayout
+import androidx.annotation.DrawableRes
 import io.github.andreygladkov.ink.eink.InkStyle
 import io.github.andreygladkov.ink.ui.InkPagedList
 import io.github.andreygladkov.ink.ui.InkTextView
@@ -33,6 +34,13 @@ class ConversationListScreen(
         setPadding(padding, padding, padding, padding)
         setBackgroundColor(InkStyle.of(context).background)
     }
+
+    fun addFooterView(view: View, atStart: Boolean = false) = list.addFooterView(view, atStart)
+
+    fun detachFooter() = list.detachFooter()
+
+    fun setPageNumberAction(@DrawableRes icon: Int, description: String, onClick: () -> Unit) =
+        list.setPageNumberAction(icon, description, onClick)
 
     private var visible: List<Conversation> = emptyList()
     private var now = 0L
