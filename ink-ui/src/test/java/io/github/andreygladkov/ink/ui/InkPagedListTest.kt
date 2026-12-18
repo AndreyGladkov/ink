@@ -142,7 +142,8 @@ class InkPagedListTest {
         assertTrue(prev.left >= buttonWidth && A9_WIDTH - next.right >= buttonWidth, "${prev.left}, ${next.right}")
         assertEquals(listOf(prev.minHeight, next.minHeight), listOf(prev.height, next.height))
         val iconOnly = iconButton(activity, R.drawable.ic_settings, "")
-        assertEquals(listOf(iconOnly.iconSizeDp, iconOnly.iconSizeDp), listOf(prev.iconSizeDp, next.iconSizeDp))
+        assertEquals(listOf(iconOnly.minWidth, iconOnly.minWidth), listOf(prev.minWidth, next.minWidth))
+        assertTrue(prev.iconSizeDp > iconOnly.iconSizeDp && next.iconSizeDp > iconOnly.iconSizeDp)
         val label = full.find<InkTextView>().single { it.text.toString().contains("/") }
         val middle = label.parent as View
         val center = middle.left + label.left + label.width / 2

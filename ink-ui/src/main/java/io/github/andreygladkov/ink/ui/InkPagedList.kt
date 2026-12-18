@@ -316,6 +316,8 @@ class InkPagedList(
     }
 
     private fun pagerButton(icon: Int, description: Int, onClick: () -> Unit) = iconButton(context, icon, context.getString(description)).apply {
+        iconSizeDp = PAGER_ICON_DP
+        minWidth = minHeight
         visibility = INVISIBLE
         setOnClickListener { onClick() }
     }
@@ -408,6 +410,7 @@ class InkPagedList(
         const val PREF_SCROLL = "lists_scroll"
         const val ROW_PADDING_DP = 8f
         private const val NUMBER_ICON_DP = 16f
+        private const val PAGER_ICON_DP = 28f
         private const val NUMBER_PADDING_DP = 6f
         private const val NUMBER_SIDE_PADDING_DP = 16f
         private const val BACKGROUND_CHUNK = 3
