@@ -69,6 +69,7 @@ class MainActivity : Activity() {
     @SuppressLint("GestureBackNavigation")
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
+        if ((screen as? TabScreen)?.onBackPressed() == true) return
         if (!backToStart.onBackPressed()) @Suppress("DEPRECATION") super.onBackPressed()
     }
 
@@ -154,6 +155,7 @@ class MainActivity : Activity() {
         val view = ensureScreen(tab)
         // Hidden tabs stay INVISIBLE rather than GONE so they are still laid out and their pages are ready.
         screens.forEach { (t, v) -> v.visibility = if (t == tab) View.VISIBLE else View.INVISIBLE }
+        screen?.takeIf { it !== view }?.let { (it as? TabScreen)?.onHidden() }
         screen = view
         (view as? TabScreen)?.onShown()
         pendingNumber?.let { number -> (view as? DialerScreen)?.setNumber(number) }

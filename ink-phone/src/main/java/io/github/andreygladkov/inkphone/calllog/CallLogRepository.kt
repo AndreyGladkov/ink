@@ -36,6 +36,12 @@ class CallLogRepository(private val resolver: ContentResolver) {
         resolver.update(Calls.CONTENT_URI, values, UNREAD_MISSED, null)
     }
 
+    fun delete(ids: List<Long>) {
+        ids.chunked(DELETE_CHUNK).forEach { chunk ->
+            resolver.delete(Calls.CONTENT_URI, "${Calls._ID} IN (${chunk.joinToString(",") { "?" }})", chunk.map(Long::toString).toTypedArray())
+        }
+    }
+
     private fun typeOf(type: Int) = when (type) {
         Calls.INCOMING_TYPE, Calls.ANSWERED_EXTERNALLY_TYPE -> CallType.INCOMING
         Calls.OUTGOING_TYPE -> CallType.OUTGOING
@@ -48,6 +54,8 @@ class CallLogRepository(private val resolver: ContentResolver) {
 
     private companion object {
         const val LIMIT = 500
+        // SQLite refuses more than 999 bound arguments in one statement before 3.32.
+        const val DELETE_CHUNK = 500
         const val UNREAD_MISSED = "${Calls.TYPE}=${Calls.MISSED_TYPE} AND ${Calls.NEW}=1 AND ${Calls.IS_READ}=0"
     }
 }

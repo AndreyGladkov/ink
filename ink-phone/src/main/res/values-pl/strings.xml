@@ -149,4 +149,9 @@
         <item>Proszę o SMS-a.</item>
     </string-array>
     <string name="settings_tab_phone">Telefon</string>
+    <string name="call_log_select">Wybierz połączenia do usunięcia</string>
+    <string name="call_log_select_all">Zaznacz wszystkie</string>
+    <string name="call_log_select_none">Odznacz</string>
+    <string name="call_log_delete">Usuń</string>
+    <string name="call_log_delete_question">Usunąć %1$d?</string>
 </resources>
