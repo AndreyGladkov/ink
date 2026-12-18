@@ -1,0 +1,1 @@
+The first tap on the bin is now easy to see: it turns into a black «Delete N?» button, and the second tap deletes. Deleted conversations leave the list at once.
