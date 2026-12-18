@@ -72,6 +72,17 @@ class MainActivityTest {
         assertPureBlackAndWhite(render(contentRoot(activity)))
     }
 
+    @Test fun tenConversationsWithOneLinePreviewsFitAPage() {
+        (1..8).forEach { i ->
+            FakeTelephonyProvider.sms(FakeTelephonyProvider.thread("Банк $i"), "Длинное сообщение номер $i, которое никак не уместится в одну строку на экране телефона", now - i * 86_400_000L, INBOX)
+        }
+        val activity = open()
+        render(contentRoot(activity))
+        val rows = rows(activity).filter { it.isShown }
+        assertTrue(rows.size >= 10, "${rows.size}")
+        assertTrue(rows.all { it.preview.lineCount == 1 })
+    }
+
     @Test fun categoriesFilterConversations() {
         val activity = open()
         val tabs = tabBar(activity)

@@ -86,6 +86,17 @@ class ContactsScreenTest {
         assertEquals(names.size, allRows(list).size)
     }
 
+    @Test fun tenContactsFitAPageAlsoWhilePicking() {
+        grantContactWrites()
+        val root = contentRoot(launch())
+        val list = awaitList(root)
+        render(root)
+        assertTrue(rows(list).size >= 10, "${rows(list)}")
+        list.find<InkButton>().single { it.text.toString() == "Анна Ахматова" }.performLongClick()
+        render(root)
+        assertTrue(rows(list).size >= 10, "${rows(list)}")
+    }
+
     @Test fun searchBarHasCompactIconsAndSmallerHint() {
         grantContacts()
         val root = contentRoot(launch())
