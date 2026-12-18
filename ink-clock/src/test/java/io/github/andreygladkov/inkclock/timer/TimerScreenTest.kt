@@ -1,7 +1,11 @@
 package io.github.andreygladkov.inkclock.timer
 
 import android.app.Application
+import android.graphics.Insets
+import android.graphics.Rect
 import android.os.Looper
+import android.view.View
+import android.view.WindowInsets
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.LinearLayout
@@ -16,6 +20,7 @@ import io.github.andreygladkov.ink.ui.DigitField
 import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkTextView
 import io.github.andreygladkov.ink.ui.InkButtonRow
+import io.github.andreygladkov.ink.ui.InkTabBar
 import io.github.andreygladkov.inkclock.MainActivity
 import io.github.andreygladkov.inkclock.Tab
 import org.junit.runner.RunWith
@@ -57,18 +62,41 @@ class TimerScreenTest {
         button(activity, "Сброс").performClick()
         assertEquals(Timer.Idle, store.timer())
         assertTrue(button(activity, "5 мин").isShown)
+        shadowOf(Looper.getMainLooper()).idle()
+        assertFalse(shadowOf(activity.getSystemService(InputMethodManager::class.java)).isSoftInputVisible)
     }
 
-    @Test fun theNumberPadOpensOnTheTimerAndItsDoneKeyStartsIt() {
+    @Test fun theNumberPadOpensOnlyOnATapOnTheTimerAndItsDoneKeyStartsIt() {
         val activity = open()
         shadowOf(Looper.getMainLooper()).idle()
         val keyboard = shadowOf(activity.getSystemService(InputMethodManager::class.java))
+        assertFalse(keyboard.isSoftInputVisible)
+        render(contentRoot(activity))
+        val field = contentRoot(activity).find<DigitField>().single()
+        assertTrue(field.width < (field.parent as View).width)
+        field.requestFocus()
+        shadowOf(Looper.getMainLooper()).idle()
         assertTrue(keyboard.isSoftInputVisible)
-        val connection = contentRoot(activity).find<DigitField>().single().onCreateInputConnection(EditorInfo())
+        val connection = field.onCreateInputConnection(EditorInfo())
         connection.commitText("130", 1)
         connection.performEditorAction(EditorInfo.IME_ACTION_DONE)
         assertEquals(90_000, (store.timer() as Timer.Running).durationMs)
         assertFalse(keyboard.isSoftInputVisible)
+    }
+
+    @Test fun theKeyboardCoversTheTabsAndLiftsOnlyTheTimerAboveIt() {
+        val activity = open()
+        val root = contentRoot(activity)
+        render(root)
+        val tabs = root.find<InkTabBar<Tab>>().single()
+        val tabsTop = tabs.top
+        root.dispatchApplyWindowInsets(WindowInsets.Builder().setInsets(WindowInsets.Type.ime(), Insets.of(0, 0, 0, KEYBOARD_PX))
+            .setVisible(WindowInsets.Type.ime(), true).build())
+        render(root)
+        assertEquals(tabsTop, tabs.top)
+        val start = button(activity, "Старт")
+        val bounds = Rect().also { start.getDrawingRect(it); root.offsetDescendantRectToMyCoords(start, it) }
+        assertTrue(bounds.bottom <= root.height - KEYBOARD_PX, "${bounds.bottom}")
     }
 
     @Test fun recentDurationsAreBorderlessAndDividedAndStartAtOnce() {
@@ -115,4 +143,8 @@ class TimerScreenTest {
         contentRoot(activity).find<InkButton>().filter { it.isShown || label == "Новый будильник" }.first { it.text.toString() == label }
 
     private fun texts(activity: MainActivity) = contentRoot(activity).find<InkTextView>().filter { it.isShown }.map { it.text.toString() }
+
+    private companion object {
+        const val KEYBOARD_PX = 700
+    }
 }

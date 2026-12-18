@@ -30,7 +30,7 @@ class TimerScreen(private val activity: Activity) : LinearLayout(activity), TabS
     private val recent = LinearLayout(activity).apply { orientation = VERTICAL }
     private val setup = LinearLayout(activity).apply {
         orientation = VERTICAL
-        addView(entryView, wide())
+        addView(entryView, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply { gravity = Gravity.CENTER_HORIZONTAL })
         addView(View(activity), LayoutParams(0, 0, 1f))
         addView(recent, wide())
         addView(InkButton(activity).apply {
@@ -84,10 +84,7 @@ class TimerScreen(private val activity: Activity) : LinearLayout(activity), TabS
         setup.visibility = if (timer == Timer.Idle) VISIBLE else GONE
         running.visibility = if (timer == Timer.Idle) GONE else VISIBLE
         when (timer) {
-            Timer.Idle -> {
-                showRecent()
-                entryView.showKeyboard()
-            }
+            Timer.Idle -> showRecent()
             is Timer.Running -> {
                 val left = timer.remaining(now())
                 remaining.text = labels.remaining(left)

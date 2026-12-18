@@ -12,12 +12,14 @@ import android.os.Bundle
 import android.provider.Settings
 import android.view.Gravity
 import android.view.View
+import android.view.WindowInsets
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import androidx.core.content.edit
 import androidx.core.view.isVisible
+import androidx.core.view.updatePadding
 import io.github.andreygladkov.ink.eink.InkStyle
 import io.github.andreygladkov.ink.inkPrefs
 import io.github.andreygladkov.ink.shared.SharedSettings
@@ -66,6 +68,11 @@ class MainActivity : Activity() {
             Tab.POMODORO to PomodoroScreen(this))
         val content = FrameLayout(this).apply { screens.values.forEach { addView(it.apply { visibility = View.INVISIBLE }) } }
         tabBar = InkTabBar(this, Tab.entries, inkPrefs().getBoolean(InkTabBar.PREF_LABELS, true), ::showTab)
+        content.setOnApplyWindowInsetsListener { view, insets ->
+            val keyboard = insets.getInsets(WindowInsets.Type.ime()).bottom - insets.getInsets(WindowInsets.Type.systemBars()).bottom
+            view.updatePadding(bottom = (keyboard - tabBar.height).coerceAtLeast(0))
+            insets
+        }
         InkWindow.setContent(this, LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             addView(topBar(), LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
@@ -74,7 +81,7 @@ class MainActivity : Activity() {
             addView(banner(), LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
             addView(content, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
             addView(tabBar, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
-        })
+        }, padForKeyboard = false)
         startTab = savedInstanceState?.getString(STATE_START_TAB)?.let(::tabNamed) ?: requestedTab(intent) ?: lastTab()
         tabBar.select(tabBar.savedSelection(savedInstanceState) ?: startTab)
     }
