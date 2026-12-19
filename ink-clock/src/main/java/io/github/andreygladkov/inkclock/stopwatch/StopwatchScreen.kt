@@ -5,9 +5,9 @@ import android.view.Gravity
 import android.widget.LinearLayout
 import io.github.andreygladkov.ink.eink.InkStyle
 import io.github.andreygladkov.ink.ui.InkButton
-import io.github.andreygladkov.ink.ui.InkButtonRow
 import io.github.andreygladkov.ink.ui.InkPagedList
 import io.github.andreygladkov.ink.ui.InkTextView
+import io.github.andreygladkov.ink.ui.iconButton
 import io.github.andreygladkov.inkclock.R
 import io.github.andreygladkov.inkclock.TabScreen
 import java.time.Instant
@@ -24,7 +24,9 @@ class StopwatchScreen(private val activity: Activity) : LinearLayout(activity), 
         maxLines = 1
     }
     private val secondaryAction = InkButton(activity)
-    private val primaryAction = InkButton(activity)
+
+    /** Start, pause or resume, from the page row where the other tabs keep their main action. */
+    val primaryAction = iconButton(activity, R.drawable.ic_play, "")
     private val laps = InkPagedList(activity)
     private var shownLaps: List<Long>? = null
     private val tick = Runnable { show() }
@@ -33,11 +35,9 @@ class StopwatchScreen(private val activity: Activity) : LinearLayout(activity), 
         orientation = VERTICAL
         addView(elapsed, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply { topMargin = padding })
         addView(laps, LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f).apply { topMargin = padding })
-        addView(InkButtonRow(activity, padding / 2, 1f).apply {
-            setPadding(padding, padding / 2, padding, padding)
-            addButton(secondaryAction)
-            addButton(primaryAction)
-        }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+        addView(secondaryAction, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply {
+            setMargins(padding, padding / 2, padding, padding)
+        })
     }
 
     override fun onResume() = show()
@@ -55,18 +55,18 @@ class StopwatchScreen(private val activity: Activity) : LinearLayout(activity), 
         when {
             stopwatch.isIdle -> {
                 secondaryAction.visibility = GONE
-                bind(primaryAction, R.string.start) { StopwatchActions.start(activity) }
+                bindIcon(R.drawable.ic_play, R.string.start) { StopwatchActions.start(activity) }
             }
             stopwatch.isRunning -> {
                 secondaryAction.visibility = VISIBLE
                 bind(secondaryAction, R.string.lap) { StopwatchActions.lap(activity) }
-                bind(primaryAction, R.string.pause) { StopwatchActions.pause(activity) }
+                bindIcon(R.drawable.ic_pause, R.string.pause) { StopwatchActions.pause(activity) }
                 postDelayed(tick, SECOND_MS - ms % SECOND_MS)
             }
             else -> {
                 secondaryAction.visibility = VISIBLE
                 bind(secondaryAction, R.string.reset) { StopwatchActions.reset(activity) }
-                bind(primaryAction, R.string.resume) { StopwatchActions.start(activity) }
+                bindIcon(R.drawable.ic_play, R.string.resume) { StopwatchActions.start(activity) }
             }
         }
         showLaps(stopwatch)
@@ -75,6 +75,15 @@ class StopwatchScreen(private val activity: Activity) : LinearLayout(activity), 
     private fun bind(button: InkButton, label: Int, action: () -> Unit) {
         button.setText(label)
         button.setOnClickListener {
+            action()
+            show()
+        }
+    }
+
+    private fun bindIcon(icon: Int, description: Int, action: () -> Unit) {
+        primaryAction.icon = icon
+        primaryAction.contentDescription = activity.getString(description)
+        primaryAction.setOnClickListener {
             action()
             show()
         }

@@ -196,6 +196,7 @@ class MainActivity : Activity() {
             setOnClickListener { startActivity(AlarmEditActivity.create(this@MainActivity)) }
         }
         Tab.TIMER -> (screens[tab] as TimerScreen).startAction
+        Tab.STOPWATCH -> (screens[tab] as StopwatchScreen).primaryAction
         else -> null
     }
 
