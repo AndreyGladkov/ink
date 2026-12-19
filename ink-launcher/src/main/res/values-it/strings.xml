@@ -67,6 +67,7 @@
 
     <string name="notifications">Notifiche</string>
     <string name="clear_all">Cancella tutto</string>
+    <string name="clear_all_question">Cancellare tutto?</string>
     <string name="dismiss">Ignora</string>
     <string name="notifications_empty">Nessuna notifica</string>
     <string name="notification_access_needed">Per mostrare qui le notifiche, Ink Launcher ha bisogno dell\'accesso alle notifiche.</string>

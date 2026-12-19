@@ -67,6 +67,7 @@
 
     <string name="notifications">Уведомления</string>
     <string name="clear_all">Очистить всё</string>
+    <string name="clear_all_question">Очистить всё?</string>
     <string name="dismiss">Закрыть</string>
     <string name="notifications_empty">Уведомлений нет</string>
     <string name="notification_access_needed">Чтобы показывать здесь уведомления, Ink Launcher нужен доступ к ним.</string>

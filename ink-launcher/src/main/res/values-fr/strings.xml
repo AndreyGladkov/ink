@@ -67,6 +67,7 @@
 
     <string name="notifications">Notifications</string>
     <string name="clear_all">Tout effacer</string>
+    <string name="clear_all_question">Tout effacer ?</string>
     <string name="dismiss">Fermer</string>
     <string name="notifications_empty">Aucune notification</string>
     <string name="notification_access_needed">Pour afficher les notifications ici, Ink Launcher doit y avoir accès.</string>

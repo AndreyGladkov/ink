@@ -28,7 +28,8 @@ class NotificationsScreen(private val activity: HomeActivity) : LinearLayout(act
     private val density = resources.displayMetrics.density
     private val padding = (PADDING_DP * density).roundToInt()
     private val list = InkPagedList(activity)
-    private val clearAll = footerButton(activity, InkR.drawable.ic_delete, R.string.clear_all) { NotificationFeed.dismissAll() }
+    private val clearAll = footerButton(activity, InkR.drawable.ic_delete, R.string.clear_all) { if (clearArmed) NotificationFeed.dismissAll() else armClear(true) }
+    private var clearArmed = false
     private val message = InkTextView(activity).apply { gravity = Gravity.CENTER }
     private val action = InkButton(activity).apply {
         setText(R.string.grant_notification_access)
@@ -64,10 +65,18 @@ class NotificationsScreen(private val activity: HomeActivity) : LinearLayout(act
         val anchor = rows.getOrNull(list.firstPosition)
         rows = groups.flatMap { group -> listOf(Row.App(group.packageName)) + group.notifications.map { Row.Item(it) } }
         list.setAdapter(adapter(), rows.indexOf(anchor).coerceAtLeast(0))
+        armClear(false)
         clearAll.visibility = if (rows.any { it is Row.Item && it.notification.isClearable }) VISIBLE else INVISIBLE
         state.visibility = if (granted && rows.isNotEmpty()) GONE else VISIBLE
         message.setText(if (granted) R.string.notifications_empty else R.string.notification_access_needed)
         action.visibility = if (granted) GONE else VISIBLE
+    }
+
+    private fun armClear(armed: Boolean) {
+        clearArmed = armed
+        clearAll.iconPosition = InkButton.IconPosition.START
+        clearAll.text = if (armed) activity.getString(R.string.clear_all_question) else null
+        clearAll.isSelected = armed
     }
 
     private fun adapter() = object : InkPagedList.Adapter {

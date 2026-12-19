@@ -334,6 +334,10 @@ class HomeActivityTest {
         assertTrue(screen.find<InkTextView>().none { it.tag == "ink_header_title" })
         val clear = screen.find<InkButton>().single { it.contentDescription == "Очистить всё" }
         assertTrue(windowRect(clear).left < windowRect(homeButton(screen)).left)
+        clear.performClick()
+        assertEquals("Очистить всё?", clear.text.toString())
+        assertTrue(clear.isSelected)
+        assertTrue(screen.find<InkTextView>().any { it.text.toString() == "Письмо" })
         screen.find<InkButton>().single { it.contentDescription == "Настройки" }.performClick()
         assertEquals(SettingsActivity::class.java.name, shadowOf(activity).nextStartedActivity.component?.className)
     }
