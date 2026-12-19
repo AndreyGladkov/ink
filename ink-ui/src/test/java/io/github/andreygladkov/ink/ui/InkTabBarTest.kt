@@ -13,11 +13,13 @@ import io.github.andreygladkov.ink.render
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = A9_QUALIFIERS)
 class InkTabBarTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()

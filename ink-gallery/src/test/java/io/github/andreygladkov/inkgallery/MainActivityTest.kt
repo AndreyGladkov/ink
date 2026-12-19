@@ -20,6 +20,7 @@ import io.github.andreygladkov.ink.inkPrefs
 import io.github.andreygladkov.ink.openTab
 import io.github.andreygladkov.ink.render
 import io.github.andreygladkov.ink.selectedTab
+import io.github.andreygladkov.ink.tabBar
 import io.github.andreygladkov.ink.tabLabels
 import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkPagedList
@@ -68,7 +69,7 @@ class MainActivityTest {
 
     private fun Activity.grid() = contentRoot(this).find<InkPagedList>().first { it.isShown }
 
-    private fun Activity.tab(label: String) = contentRoot(this).find<InkButton>().single { it.text.toString() == label }
+    private fun Activity.tab(label: String) = tabBar(this).find<InkButton>().single { (it.contentDescription ?: it.text).toString() == label }
 
     @Test fun withoutAccessItAsksForIt() {
         val activity = launch()

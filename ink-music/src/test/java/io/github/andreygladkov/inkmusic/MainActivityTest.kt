@@ -10,6 +10,7 @@ import io.github.andreygladkov.ink.contentRoot
 import io.github.andreygladkov.ink.find
 import io.github.andreygladkov.ink.idleUntil
 import io.github.andreygladkov.ink.render
+import io.github.andreygladkov.ink.tabBar
 import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkTextView
 import io.github.andreygladkov.inkmusic.browse.ShelfActivity
@@ -190,7 +191,7 @@ class MainActivityTest {
         assertFalse(reindex.isSelected)
     }
 
-    private fun tab(activity: Activity, label: String) = contentRoot(activity).find<InkButton>().first { it.text.toString() == label && it.icon != 0 }
+    private fun tab(activity: Activity, label: String) = tabBar(activity).find<InkButton>().single { (it.contentDescription ?: it.text).toString() == label }
 
     private fun header(activity: Activity) = contentRoot(activity).find<InkTextView>().first { it.tag == "ink_header_title" }.text.toString()
 

@@ -159,7 +159,7 @@ class InkPagedListTest {
         list.setPageNumberAction(R.drawable.ic_settings, "Настройки") { opened++ }
         render(list, A9_WIDTH, 1200)
         val settings = list.find<InkButton>().single { it.contentDescription == "Настройки" }
-        assertTrue(settings.isShown && settings.width > 0)
+        assertTrue(settings.visibility == View.VISIBLE && settings.width > 0)
         assertTrue(settings.isFillRounded)
         settings.performClick()
         assertEquals(1, opened)

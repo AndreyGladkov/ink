@@ -59,12 +59,9 @@ class InkPagedList(
     private val next = pagerButton(R.drawable.ic_page_down, R.string.page_next) { flip(page - towardsTop) }
     private val startSlot = FooterSlot(context, lineAtEnd = true)
     private val endSlot = FooterSlot(context, lineAtEnd = false)
-    private val label = InkButton(context).apply {
+    private var label: InkTextView = InkTextView(context).apply {
+        gravity = Gravity.CENTER
         textScale = InkStyle.SECONDARY_SCALE
-        isBordered = false
-        isClickable = false
-        isFocusable = false
-        paddingDp = 0f
     }
     private val middle = LinearLayout(context).apply {
         orientation = VERTICAL
@@ -117,7 +114,7 @@ class InkPagedList(
 
     private fun addPager() {
         middle.addView(label, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT))
-        footer = FooterRow(context, label).apply {
+        footer = FooterRow(context) { label }.apply {
             addView(startSlot, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.MATCH_PARENT))
             addView(prev, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT))
             addView(middle, LayoutParams(0, LayoutParams.MATCH_PARENT, 1f))
@@ -141,16 +138,17 @@ class InkPagedList(
     }
 
     /** [centered] stands in the middle of the whole row, not of the room left between the ends, as far as that room allows. */
-    private class FooterRow(context: Context, private val centered: View) : LinearLayout(context) {
+    private class FooterRow(context: Context, private val centered: () -> View) : LinearLayout(context) {
         init {
             orientation = HORIZONTAL
         }
 
         override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
             super.onLayout(changed, l, t, r, b)
-            val room = centered.parent as? View ?: return
-            val left = ((width - centered.width) / 2 - room.left).coerceIn(0, (room.width - centered.width).coerceAtLeast(0))
-            centered.offsetLeftAndRight(left - centered.left)
+            val view = centered()
+            val room = view.parent as? View ?: return
+            val left = ((width - view.width) / 2 - room.left).coerceIn(0, (room.width - view.width).coerceAtLeast(0))
+            view.offsetLeftAndRight(left - view.left)
         }
     }
 
@@ -184,17 +182,26 @@ class InkPagedList(
      * its own for a rarely used action. With nothing to number, or in a scrolling list, the icon stays, alone.
      */
     fun setPageNumberAction(@DrawableRes icon: Int, description: String, onClick: () -> Unit) {
-        label.icon = icon
-        label.iconPosition = InkButton.IconPosition.BOTTOM
-        label.iconSizeDp = NUMBER_ICON_DP
-        label.paddingDp = NUMBER_PADDING_DP
-        val sides = (NUMBER_SIDE_PADDING_DP * resources.displayMetrics.density).roundToInt()
-        label.setPadding(sides, label.paddingTop, sides, label.paddingBottom)
-        label.minHeight = 0
-        label.isFillRounded = true
-        label.contentDescription = description
-        label.setOnClickListener { onClick() }
-        if (scrollList != null) footerRow().also { middle.addView(label, 0, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT)) }
+        val number = InkButton(context).apply {
+            text = label.text
+            textScale = InkStyle.SECONDARY_SCALE
+            isBordered = false
+            isFillRounded = true
+            this.icon = icon
+            iconPosition = InkButton.IconPosition.BOTTOM
+            iconSizeDp = NUMBER_ICON_DP
+            paddingDp = NUMBER_PADDING_DP
+            val sides = (NUMBER_SIDE_PADDING_DP * resources.displayMetrics.density).roundToInt()
+            setPadding(sides, paddingTop, sides, paddingBottom)
+            minHeight = 0
+            contentDescription = description
+            setOnClickListener { onClick() }
+        }
+        footerRow()
+        val index = middle.indexOfChild(label)
+        if (index >= 0) middle.removeViewAt(index)
+        middle.addView(number, index.coerceAtLeast(0), LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT))
+        label = number
     }
 
     /** Takes the page row out of the list, for a screen that puts it elsewhere, such as under its tabs. */
@@ -205,7 +212,7 @@ class InkPagedList(
         middle.addView(view, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
     }
 
-    private fun footerRow(): LinearLayout = footer ?: FooterRow(context, label).apply {
+    private fun footerRow(): LinearLayout = footer ?: FooterRow(context) { label }.apply {
         addView(middle, LayoutParams(0, LayoutParams.MATCH_PARENT, 1f))
     }.also {
         footer = it

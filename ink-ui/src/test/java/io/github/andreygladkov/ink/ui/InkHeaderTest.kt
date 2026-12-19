@@ -31,7 +31,7 @@ class InkHeaderTest {
         render(header, height = 300)
         val minHeight = (InkHeader.MIN_HEIGHT_DP * context.resources.displayMetrics.density).roundToInt()
         val line = context.resources.displayMetrics.density.roundToInt()
-        assertEquals(minHeight + line, header.height)
+        assertEquals(listOf(minHeight, line), listOf(header.getChildAt(0).height, header.getChildAt(1).height))
         header.find<InkButton>().single { it.contentDescription == "Назад" }.performClick()
         assertEquals(1, backs)
         assertTrue(header.find<InkButton>().any { it.contentDescription == "Настройки" })

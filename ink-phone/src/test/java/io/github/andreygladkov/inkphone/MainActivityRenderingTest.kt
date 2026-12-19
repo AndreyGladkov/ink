@@ -81,6 +81,7 @@ class MainActivityRenderingTest {
     }
 
     @Test fun selectedTabFillsItsCellSquare() {
+        context.inkPrefs().edit { putBoolean(InkTabBar.PREF_LABELS, true) }
         val root = contentRoot(launch())
         val bitmap = render(root)
         val bar = tabBar(root)
