@@ -9,7 +9,8 @@ import android.os.Handler
 import android.os.Looper
 import android.widget.LinearLayout
 import io.github.andreygladkov.ink.eink.InkStyle
-import io.github.andreygladkov.ink.ui.InkHeader
+import io.github.andreygladkov.ink.ui.InkButton
+import io.github.andreygladkov.ink.ui.InkFloatingBar
 import io.github.andreygladkov.ink.ui.InkWindow
 import io.github.andreygladkov.inkweather.forecast.ForecastCache
 import io.github.andreygladkov.inkweather.forecast.Source
@@ -22,13 +23,15 @@ import io.github.andreygladkov.inkweather.settings.SettingsActivity
 import io.github.andreygladkov.inkweather.ui.ForecastView
 import io.github.andreygladkov.inkweather.ui.PlaceBar
 import io.github.andreygladkov.inkweather.widget.WidgetUpdater
+import io.github.andreygladkov.ink.R as InkR
 
 class MainActivity : Activity() {
     private val main = Handler(Looper.getMainLooper())
     private val store by lazy { PlaceStore.of(this) }
     private val cache by lazy { ForecastCache(this) }
     private lateinit var style: InkStyle
-    private lateinit var header: LinearLayout
+    private lateinit var floating: InkFloatingBar
+    private lateinit var placeName: InkButton
     private lateinit var forecast: ForecastView
     private lateinit var bar: PlaceBar
     private val loading = HashMap<Long, Source>()
@@ -41,13 +44,13 @@ class MainActivity : Activity() {
         showRequested(intent)
         forecast = ForecastView(this, WeatherFormat(this)) { refresh(force = true) }
         bar = PlaceBar(this, onPrev = { step(-1) }, onNext = { step(1) })
-        header = InkHeader.of(this, "", null,
-            InkHeader.button(this, R.drawable.ic_list, getString(R.string.places)) { startActivity(PlacesActivity.intent(this)) },
-            InkHeader.settings(this) { startActivity(SettingsActivity.intent(this)) })
+        floating = InkFloatingBar(this)
+        placeName = floating.add(R.drawable.ic_list, getString(R.string.places)) { startActivity(PlacesActivity.intent(this)) }
+        floating.add(InkR.drawable.ic_settings, getString(InkR.string.settings)) { startActivity(SettingsActivity.intent(this)) }
         InkWindow.setContent(this, LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            addView(header)
             addView(forecast, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+            addView(floating, InkFloatingBar.layoutParams(this@MainActivity))
             addView(bar, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         })
     }
@@ -95,7 +98,7 @@ class MainActivity : Activity() {
     private fun show() {
         val places = store.places
         val place = store.current ?: return
-        InkHeader.setTitle(header, place.name)
+        floating.name(placeName, place.name)
         forecast.show(cache.load(place), place.id in loading, failures[place.id], Source.of(this), Weather.now())
         bar.show(places.indexOfFirst { it.id == place.id }, places.size)
     }
