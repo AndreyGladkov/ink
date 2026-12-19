@@ -11,6 +11,7 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.ContactsContract.CommonDataKinds.Phone
 import android.text.SpannableStringBuilder
+import android.text.TextUtils
 import android.view.Gravity
 import android.view.View
 import android.widget.LinearLayout
@@ -223,22 +224,33 @@ class ContactCardActivity : Activity() {
     private fun phoneRow(phone: PhoneEntry, canMakeDefault: Boolean) = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
-        setPadding(0, dp(ROW_GAP_DP), 0, dp(ROW_GAP_DP))
         val type = if (phone.type == NUMBER_ONLY) null else Phone.getTypeLabel(resources, phone.type, phone.label).toString()
         val details = listOfNotNull(type, getString(R.string.default_number).takeIf { phone.isDefault }).joinToString(" · ")
         addView(LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            addView(text(phone.number).apply { isBold = true })
-            if (details.isNotEmpty()) addView(text(details).apply { textScale = InkStyle.SECONDARY_SCALE })
-            if (canMakeDefault) addView(InkButton(context).apply {
-                setText(R.string.make_default_number)
-                textScale = InkStyle.SECONDARY_SCALE
-                isBordered = false
-                gravity = Gravity.START or Gravity.CENTER_VERTICAL
-                minHeight = 0
-                setPadding(0, dp(ROW_GAP_DP), 0, dp(ROW_GAP_DP))
-                paintFlags = paintFlags or Paint.UNDERLINE_TEXT_FLAG
-                setOnClickListener { write { it.setDefaultPhone(phone.dataId) } }
+            addView(InkTextView(context).apply {
+                text = phone.number
+                isBold = true
+            })
+            if (details.isNotEmpty() || canMakeDefault) addView(LinearLayout(context).apply {
+                gravity = Gravity.CENTER_VERTICAL
+                if (details.isNotEmpty()) addView(InkTextView(context).apply {
+                    text = details
+                    textScale = InkStyle.SECONDARY_SCALE
+                    maxLines = 1
+                    ellipsize = TextUtils.TruncateAt.END
+                    setPadding(0, 0, dp(TYPE_GAP_DP), 0)
+                }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+                if (canMakeDefault) addView(InkButton(context).apply {
+                    setText(R.string.make_default_number)
+                    textScale = InkStyle.SECONDARY_SCALE
+                    maxLines = 1
+                    isBordered = false
+                    minHeight = 0
+                    setPadding(0, 0, 0, 0)
+                    paintFlags = paintFlags or Paint.UNDERLINE_TEXT_FLAG
+                    setOnClickListener { write { it.setDefaultPhone(phone.dataId) } }
+                })
             })
         }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         addView(messageAndCallButtons(this@ContactCardActivity, phone.number))
@@ -283,6 +295,7 @@ class ContactCardActivity : Activity() {
         private const val HISTORY_SIZE = 10
         private const val ACTION_ICON_DP = 20f
         private const val ROW_GAP_DP = 6f
+        private const val TYPE_GAP_DP = 4f
         private val loader = Executors.newSingleThreadExecutor()
 
         fun intent(context: Context, contactId: Long): Intent =

@@ -14,7 +14,6 @@ object InkHeader {
     const val MIN_HEIGHT_DP = 44f
     private const val BUTTON_PADDING_DP = 10f
     private const val ICON_DP = 24f
-    private const val LINE_DP = 1f
     private const val TITLE_PADDING_DP = 16f
     private const val TITLE_TAG = "ink_header_title"
 
@@ -47,7 +46,7 @@ object InkHeader {
     fun line(context: Context) = View(context).apply {
         setBackgroundColor(InkStyle.of(context).foreground)
         layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
-            (LINE_DP * resources.displayMetrics.density).roundToInt().coerceAtLeast(1))
+            (InkStyle.LINE_DP * resources.displayMetrics.density).roundToInt().coerceAtLeast(1))
     }
 
     fun title(context: Context, text: String) = InkTextView(context).apply {
