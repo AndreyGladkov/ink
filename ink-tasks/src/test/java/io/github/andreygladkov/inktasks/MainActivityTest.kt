@@ -9,6 +9,7 @@ import androidx.test.core.app.ApplicationProvider
 import io.github.andreygladkov.ink.A9_QUALIFIERS
 import io.github.andreygladkov.ink.assertPureBlackAndWhite
 import io.github.andreygladkov.ink.contentRoot
+import io.github.andreygladkov.ink.eink.A9Panel
 import io.github.andreygladkov.ink.find
 import io.github.andreygladkov.ink.findOnPages
 import io.github.andreygladkov.ink.firstOnPages
@@ -254,6 +255,16 @@ class MainActivityTest {
         previous.performClick()
         assertEquals("Дом", header(activity).text.toString())
         assertEquals(0, next.icon)
+    }
+
+    @Test fun turningToTheNextListCountsAsAPageForTheFullRefresh() {
+        Fixtures.write(context, "Дом", home)
+        Fixtures.write(context, "Работа", "- [ ] Отчёт\n")
+        context.inkPrefs().edit().putInt(A9Panel.PREF_CLEAR_EVERY_PAGES, 1).commit()
+        val activity = open(MainActivity.open(context, "Дом")).get()
+        contentRoot(activity).find<InkButton>().single { it.contentDescription == "Следующий список" }.performClick()
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1))
+        assertEquals(1, shadowOf(context).broadcastIntents.count { it.action == "EINK_FORCE_CLEAR" })
     }
 
     @Test fun aListNamedInTheIntentIsOpened() {

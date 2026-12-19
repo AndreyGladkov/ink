@@ -21,6 +21,7 @@ import io.github.andreygladkov.ink.inkPrefs
 import io.github.andreygladkov.ink.render
 import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkFloatingBar
+import io.github.andreygladkov.ink.ui.InkPagedList
 import io.github.andreygladkov.ink.ui.InkTextView
 import io.github.andreygladkov.inkweather.forecast.ForecastCache
 import io.github.andreygladkov.inkweather.forecast.HttpTransport
@@ -48,6 +49,7 @@ import java.util.TimeZone
 import java.util.concurrent.CountDownLatch
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotSame
 import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
@@ -291,6 +293,19 @@ class MainActivityTest {
     private fun seed(place: Place) {
         store.add(place)
         cache.save(place.id, Fixtures.forecast(), Fixtures.NOW, Source.MET_NO)
+    }
+
+    @Test fun sharedLookSettingsChangedWhileAwayRebuildTheScreenOnReturn() {
+        listOf(InkPagedList.PREF_NUMBER_ICON, InkPagedList.PREF_SCROLL).forEach { key ->
+            val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+            val shown = controller.get()
+            controller.pause().stop()
+            val prefs = context.inkPrefs()
+            prefs.edit().putBoolean(key, !prefs.getBoolean(key, key == InkPagedList.PREF_NUMBER_ICON)).commit()
+            controller.restart().start().resume()
+            shadowOf(Looper.getMainLooper()).idle()
+            assertNotSame(shown, controller.get(), key)
+        }
     }
 
     private fun open(): MainActivity = Robolectric.buildActivity(MainActivity::class.java).setup().get()

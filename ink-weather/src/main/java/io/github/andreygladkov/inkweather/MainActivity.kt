@@ -8,7 +8,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.widget.LinearLayout
-import io.github.andreygladkov.ink.eink.InkStyle
+import io.github.andreygladkov.ink.shared.SharedSettings
 import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkFloatingBar
 import io.github.andreygladkov.ink.ui.InkTabRow
@@ -29,7 +29,7 @@ class MainActivity : Activity() {
     private val main = Handler(Looper.getMainLooper())
     private val store by lazy { PlaceStore.of(this) }
     private val cache by lazy { ForecastCache(this) }
-    private lateinit var style: InkStyle
+    private lateinit var look: List<Any>
     private lateinit var floating: InkFloatingBar
     private lateinit var placeName: InkButton
     private lateinit var forecast: ForecastView
@@ -41,7 +41,7 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        style = InkStyle.of(this)
+        look = SharedSettings.look(this)
         showRequested(intent)
         forecast = ForecastView(this, WeatherFormat(this)) { refresh(force = true) }
         floating = InkFloatingBar(this)
@@ -65,7 +65,7 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
-        if (InkStyle.of(this) != style) return recreate()
+        if (SharedSettings.look(this) != look) return recreate()
         if (store.places.isEmpty()) return askForFirstPlace()
         show()
         refresh(force = false)

@@ -9,6 +9,7 @@ import android.view.Gravity
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.LinearLayout
+import io.github.andreygladkov.ink.eink.A9Panel
 import io.github.andreygladkov.ink.eink.InkStyle
 import io.github.andreygladkov.ink.shared.SharedSettings
 import io.github.andreygladkov.ink.ui.BackToStart
@@ -187,6 +188,7 @@ class MainActivity : Activity() {
         val target = names.getOrNull(names.indexOf(lists.current(names)) + by) ?: return false
         lists.open(target)
         show(0)
+        A9Panel.onPageFlipped(this)
         return true
     }
 

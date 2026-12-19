@@ -177,13 +177,16 @@ class InkPagedList(
             return handled
         }
 
-        /** The button nearest to a touch that hit none, or null when one was hit or none is near. */
+        /**
+         * The shown button nearest to a touch that hit none, or null when one was hit or none is near. A hidden button
+         * counts as hit, so a second tap on an arrow that the first tap hid does not press its neighbour.
+         */
         private fun nearestMissed(x: Float, y: Float): View? {
+            if (buttons(this) { it != GONE }.any { boundsOf(it); bounds.contains(x.toInt(), y.toInt()) }) return null
             var nearest: View? = null
             var nearestGap = Float.MAX_VALUE
-            for (button in buttons(this)) {
+            for (button in buttons(this) { it == VISIBLE }) {
                 boundsOf(button)
-                if (bounds.contains(x.toInt(), y.toInt())) return null
                 val gap = maxOf(bounds.left - x, x - bounds.right, 0f)
                 if (gap <= reachPx && gap < nearestGap) {
                     nearest = button
@@ -193,9 +196,11 @@ class InkPagedList(
             return nearest
         }
 
-        private fun buttons(group: ViewGroup): List<View> = (0 until group.childCount).map(group::getChildAt)
-            .filter { it.visibility == VISIBLE }
-            .flatMap { child -> if (child.isClickable && child.isEnabled) listOf(child) else if (child is ViewGroup) buttons(child) else emptyList() }
+        private fun buttons(group: ViewGroup, counts: (visibility: Int) -> Boolean): List<View> = (0 until group.childCount).map(group::getChildAt)
+            .filter { counts(it.visibility) }
+            .flatMap { child ->
+                if (child.isClickable && child.isEnabled) listOf(child) else if (child is ViewGroup) buttons(child, counts) else emptyList()
+            }
 
         private fun boundsOf(view: View) {
             bounds.set(0, 0, view.width, view.height)
@@ -340,7 +345,7 @@ class InkPagedList(
         pageView.removeAllViews()
         val positions = start until current.end(page)
         val stretching = positions.filter(adapter::stretches).toSet()
-        val spread = !anchorEnd && !rowsFillPages && (current.end(page) < adapter.count || stretching.isNotEmpty() && page == 0)
+        val spread = !anchorEnd && !rowsFillPages && (current.end(page) < adapter.count && !current.endsEarly(page) || stretching.isNotEmpty() && page == 0)
         for (position in positions) {
             val row = adapter.createView(position)
             if (spread && (stretching.isEmpty() || position in stretching)) pageView.addView(spreadRow(row), LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT, 1f))

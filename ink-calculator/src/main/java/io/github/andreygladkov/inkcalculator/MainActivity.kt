@@ -5,17 +5,17 @@ import android.os.Bundle
 import android.widget.LinearLayout
 import android.widget.LinearLayout.LayoutParams.MATCH_PARENT
 import android.widget.LinearLayout.LayoutParams.WRAP_CONTENT
-import io.github.andreygladkov.ink.eink.InkStyle
+import io.github.andreygladkov.ink.shared.SharedSettings
 import io.github.andreygladkov.ink.ui.InkWindow
 import io.github.andreygladkov.inkcalculator.settings.SettingsActivity
 import io.github.andreygladkov.ink.R as InkR
 
 class MainActivity : Activity() {
-    private lateinit var style: InkStyle
+    private lateinit var look: List<Any>
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        style = InkStyle.of(this)
+        look = SharedSettings.look(this)
         InkWindow.setContent(this, LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             val screen = CalculatorScreen(this@MainActivity)
@@ -30,6 +30,6 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
-        if (InkStyle.of(this) != style) recreate()
+        if (SharedSettings.look(this) != look) recreate()
     }
 }

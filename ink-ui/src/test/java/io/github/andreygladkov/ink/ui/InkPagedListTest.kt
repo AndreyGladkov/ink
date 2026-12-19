@@ -297,6 +297,31 @@ class InkPagedListTest {
         assertEquals(numberSize, number.width to number.height)
     }
 
+    @Test fun aTapOnAPageArrowHiddenOnTheFirstPageDoesNotPressTheButtonBesideIt() {
+        val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
+        val list = InkPagedList(activity)
+        var added = 0
+        list.addFooterView(InkButton(activity).apply { text = "+"; setOnClickListener { added++ } }, atStart = true)
+        activity.setContentView(FrameLayout(activity).apply { addView(list, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, 1200)) })
+        list.setAdapter(object : InkPagedList.Adapter {
+            override val count = 40
+            override fun itemId(position: Int) = position.toLong()
+            override fun createView(position: Int): View = TextView(activity).apply { height = 100 }
+        })
+        shadowOf(Looper.getMainLooper()).idle()
+        render(list, A9_WIDTH, 1200)
+        val previous = list.find<InkButton>().single { it.contentDescription == activity.getString(R.string.page_prev) }
+        assertEquals(View.INVISIBLE, previous.visibility)
+        val row = generateSequence(previous.parent as View) { it.parent as? View }.first { it.javaClass.simpleName == "FooterRow" }
+        val rowAt = IntArray(2).also(row::getLocationInWindow)
+        val at = IntArray(2).also(previous::getLocationInWindow)
+        val x = (at[0] - rowAt[0] + 2).toFloat()
+        val y = (at[1] - rowAt[1] + previous.height / 2).toFloat()
+        listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP).forEach { row.dispatchTouchEvent(MotionEvent.obtain(0, 0, it, x, y, 0)) }
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(0, added)
+    }
+
     @Test fun aScrollingListKeepsTheSettingsIconEvenWhenItIsTurnedOff() {
         val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
         activity.inkPrefs().edit().putBoolean(InkPagedList.PREF_NUMBER_ICON, false).putBoolean(InkPagedList.PREF_SCROLL, true).commit()

@@ -30,6 +30,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotSame
 import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
@@ -172,6 +173,19 @@ class CalculatorScreenTest {
         assertTrue(IntArray(2).also(settings::getLocationInWindow)[1] >= keypadBottom)
         settings.performClick()
         assertEquals(SettingsActivity::class.java.name, shadowOf(activity).nextStartedActivity.component?.className)
+    }
+
+    @Test fun sharedLookSettingsChangedWhileAwayRebuildTheScreenOnReturn() {
+        listOf(InkPagedList.PREF_NUMBER_ICON, InkPagedList.PREF_SCROLL).forEach { key ->
+            val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+            val shown = controller.get()
+            controller.pause().stop()
+            val prefs = context.inkPrefs()
+            prefs.edit().putBoolean(key, !prefs.getBoolean(key, key == InkPagedList.PREF_NUMBER_ICON)).commit()
+            controller.restart().start().resume()
+            shadowOf(Looper.getMainLooper()).idle()
+            assertNotSame(shown, controller.get(), key)
+        }
     }
 
     private fun assertFits(view: InkTextView) {

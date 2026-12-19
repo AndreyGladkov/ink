@@ -7,6 +7,9 @@ interface PageLayout {
     fun end(page: Int): Int
     fun pageOf(position: Int): Int
     fun measure(items: Int)
+
+    /** Whether the page ends before its room runs out, because the next page was made to start where it does. */
+    fun endsEarly(page: Int): Boolean = false
 }
 
 /**
@@ -23,6 +26,7 @@ class PageBreaker(
     private val starts = arrayListOf(0)
     private var next = 0
     private var used = 0
+    private var earlyEnd = -1
 
     override val isComplete: Boolean get() = next >= count
 
@@ -45,9 +49,13 @@ class PageBreaker(
         repeat(items) { if (!isComplete) step() }
     }
 
+    override fun endsEarly(page: Int): Boolean = page == earlyEnd
+
     private fun step() {
         val height = heightOf(next)
-        if (used > 0 && (next == forcedStart || used + dividerPx + height > pageHeightPx)) {
+        val fits = used + dividerPx + height <= pageHeightPx
+        if (used > 0 && (next == forcedStart || !fits)) {
+            if (fits) earlyEnd = starts.size - 1
             starts += next
             used = height
         } else {
