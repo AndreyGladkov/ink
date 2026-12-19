@@ -19,6 +19,7 @@ import io.github.andreygladkov.inkmusic.browse.ShelfActivity
 import io.github.andreygladkov.inkmusic.library.Libraries
 import io.github.andreygladkov.inkmusic.library.TagIndex
 import io.github.andreygladkov.inkmusic.library.Tags
+import io.github.andreygladkov.inkmusic.play.PlayerActivity
 import io.github.andreygladkov.inkmusic.search.SearchActivity
 import io.github.andreygladkov.inkmusic.settings.SettingsActivity
 import org.junit.After
@@ -79,7 +80,7 @@ class MainActivityTest {
         assertEquals(ShelfActivity::class.java.name, shadowOf(activity).nextStartedActivity.component?.className)
     }
 
-    @Test fun theFoldersAreShortRowsWithNoPlayOrShuffleAboveThem() {
+    @Test fun rowsAndThePlayAndShuffleButtonsAreShorterThanAPlainButton() {
         val music = TestMusic(temp.root)
         listOf("Rock/a.mp3", "02 Two.mp3").forEach { music.write(it) }
         music.choose(context)
@@ -87,8 +88,26 @@ class MainActivityTest {
         idleUntil { rows(activity).isNotEmpty() }
         render(contentRoot(activity))
         val plain = (InkButton.MIN_HEIGHT_DP * activity.resources.displayMetrics.density).toInt()
-        assertTrue(row(activity, "02 Two").height in 1 until plain)
-        assertTrue(contentRoot(activity).find<InkButton>().none { it.isShown && it.text.toString() in setOf("Играть", "Перемешать") })
+        val shorter = listOf(button(activity, "Играть"), button(activity, "Перемешать"), row(activity, "02 Two"))
+        assertTrue(shorter.all { it.height in 1 until plain }, shorter.map { it.height }.toString())
+    }
+
+    @Test fun playQueuesTheWholeFolderInItsOrderAndShuffleShufflesIt() {
+        val music = TestMusic(temp.root)
+        listOf("Rock/a.mp3", "Jazz/b.flac", "02 Two.mp3").forEach { music.write(it) }
+        music.choose(context)
+        val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        idleUntil { rows(activity).isNotEmpty() }
+
+        button(activity, "Играть").performClick()
+        assertEquals(listOf("Jazz/b.flac", "Rock/a.mp3", "02 Two.mp3"), player.items.map { it.mediaId })
+        assertTrue(player.playing)
+        assertFalse(player.shuffle)
+        assertEquals(PlayerActivity::class.java.name, shadowOf(activity).nextStartedActivity.component?.className)
+
+        button(activity, "Перемешать").performClick()
+        assertTrue(player.shuffle)
+        assertEquals(3, player.items.size)
     }
 
     @Test fun aTrackPlaysItsOwnFolderFromIt() {

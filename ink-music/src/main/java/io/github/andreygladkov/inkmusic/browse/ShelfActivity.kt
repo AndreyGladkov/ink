@@ -35,7 +35,7 @@ class ShelfActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        shelf = ShelfView(this, link, if (kind == KIND_PLAYLIST) R.string.playlist_empty else R.string.folder_empty)
+        shelf = ShelfView(this, link, if (kind == KIND_PLAYLIST) R.string.playlist_empty else R.string.folder_empty, actionsInHeader = true)
         bar = NowPlayingBar(this, link)
         header = InkHeader.of(this, title(), null, *shelf.headerActions.toTypedArray())
         InkWindow.setContent(this, LinearLayout(this).apply {
