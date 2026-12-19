@@ -123,7 +123,7 @@ class ImportActivity : Activity() {
         }
         body.addView(preview, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
         rowSlot.removeAllViews()
-        preview.detachFooter()?.let(rowSlot::addView)
+        rowSlot.addView(preview.detachFooter())
         val labels = AccountLabels(this)
         body.addSection(getString(R.string.contact_account))
         writable.forEach { option ->

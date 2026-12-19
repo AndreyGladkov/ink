@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
+import android.text.TextUtils
 import android.view.Gravity
 import android.view.View
 import android.widget.LinearLayout
@@ -35,6 +36,20 @@ class InkFloatingBar(context: Context) : LinearLayout(context) {
     fun name(button: InkButton, name: String?) {
         button.text = name
         button.isSelected = !name.isNullOrEmpty()
+    }
+
+    /** Icons keep their full size and a name, such as a long city name, gets only what is left and is cut short. */
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        val buttons = (0 until childCount).map(::getChildAt).filterIsInstance<InkButton>().filter { it.visibility != GONE }
+        val (named, icons) = buttons.partition { !it.text.isNullOrEmpty() }
+        icons.forEach { it.maxWidth = Int.MAX_VALUE }
+        if (named.isNotEmpty() && MeasureSpec.getMode(widthMeasureSpec) != MeasureSpec.UNSPECIFIED) {
+            val unspecified = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED)
+            val iconsWidth = icons.sumOf { it.measure(unspecified, unspecified); it.measuredWidth }
+            val left = MeasureSpec.getSize(widthMeasureSpec) - paddingLeft - paddingRight - iconsWidth
+            named.forEach { it.maxWidth = (left / named.size).coerceAtLeast(0) }
+        }
+        super.onMeasure(widthMeasureSpec, heightMeasureSpec)
     }
 
     override fun onDraw(canvas: Canvas) = outline.draw(canvas, this)
@@ -77,6 +92,7 @@ internal class FloatingOutline(context: Context) {
             iconSizeDp = ICON_DP
             iconPosition = InkButton.IconPosition.START
             maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
             textScale = InkStyle.SECONDARY_SCALE
             isBordered = false
             isFillRounded = true

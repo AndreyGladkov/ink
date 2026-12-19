@@ -60,6 +60,7 @@ class MainActivity : Activity() {
     private lateinit var month: YearMonth
     private lateinit var floating: InkFloatingBar
     private lateinit var monthTitle: InkButton
+    private lateinit var newEvent: InkButton
     private lateinit var grid: MonthGrid
     private lateinit var dayLabel: InkTextView
     private lateinit var toToday: InkButton
@@ -93,7 +94,7 @@ class MainActivity : Activity() {
         month = YearMonth.from(selected)
         floating = InkFloatingBar(this)
         monthTitle = floating.add(R.drawable.ic_date, getString(R.string.choose_year)) { openYear() }
-        floating.add(R.drawable.ic_add, getString(R.string.new_event)) { startActivity(EditActivity.create(this, selected)) }
+        newEvent = floating.add(R.drawable.ic_add, getString(R.string.new_event)) { startActivity(EditActivity.create(this, selected)) }
         grid = MonthGrid(this).apply { onDay = ::select }
         dayLabel = InkTextView(this).apply {
             isBold = true
@@ -115,7 +116,7 @@ class MainActivity : Activity() {
             })
             setPageNumberAction(InkR.drawable.ic_settings, getString(InkR.string.settings)) { startActivity(SettingsActivity.intent(this@MainActivity)) }
         }
-        val pageRow = checkNotNull(list.detachFooter())
+        val pageRow = list.detachFooter()
         empty = InkTextView(this).apply {
             setText(R.string.no_events)
             gravity = Gravity.CENTER
@@ -233,6 +234,7 @@ class MainActivity : Activity() {
         val granted = gate.isGranted
         calendar.visibility = if (granted) View.VISIBLE else View.GONE
         permission.visibility = if (granted) View.GONE else View.VISIBLE
+        newEvent.visibility = if (granted) View.VISIBLE else View.GONE
         floating.name(monthTitle, MonthGrid.title(month, locale))
         if (!granted) return gate.bind(grant)
         askOnce()

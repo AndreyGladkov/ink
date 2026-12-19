@@ -12,9 +12,9 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import androidx.annotation.StringRes
 import androidx.core.content.edit
-import io.github.andreygladkov.ink.eink.InkStyle
 import io.github.andreygladkov.ink.files.DocumentTree
 import io.github.andreygladkov.ink.inkPrefs
+import io.github.andreygladkov.ink.shared.SharedSettings
 import io.github.andreygladkov.ink.ui.BackToStart
 import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkPagedList
@@ -212,7 +212,7 @@ class MainActivity : Activity() {
             setOnClickListener { if (shown != null) startActivity(SearchActivity.intent(this@MainActivity)) }
         })
         setPageNumberAction(InkR.drawable.ic_settings, getString(InkR.string.settings)) { startActivity(SettingsActivity.intent(this@MainActivity)) }
-        checkNotNull(detachFooter())
+        detachFooter()
     }
 
     private fun message() = LinearLayout(this).apply {
@@ -230,11 +230,7 @@ class MainActivity : Activity() {
         message = this
     }
 
-    private fun currentAppearance(): List<Any> = listOf(
-        InkStyle.of(this),
-        inkPrefs().getBoolean(InkTabBar.PREF_LABELS, InkTabBar.LABELS_BY_DEFAULT),
-        inkPrefs().getBoolean(InkPagedList.PREF_SCROLL, false),
-    )
+    private fun currentAppearance(): List<Any> = SharedSettings.look(this)
 
     private companion object {
         const val PREF_LAST_TAB = "last_tab"

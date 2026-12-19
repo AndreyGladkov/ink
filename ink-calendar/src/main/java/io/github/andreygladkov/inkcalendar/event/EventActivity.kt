@@ -44,6 +44,10 @@ class EventActivity : InkPagedActivity() {
         editButton.visibility = if (occurrence?.editable == true) View.VISIBLE else View.GONE
         if (occurrence == null) return item { text(getString(R.string.event_gone)) }
         repeats = occurrence.repeats
+        if (asked == Change.EDIT) {
+            section(getString(R.string.edit_event))
+            scope { onlyThis -> edit(onlyThis) }
+        }
         val format = EventFormat(this@EventActivity)
         item {
             text(occurrence.title.ifBlank { getString(R.string.no_title) }).apply {
@@ -76,7 +80,6 @@ class EventActivity : InkPagedActivity() {
             }
             return
         }
-        if (asked == Change.EDIT) scope { onlyThis -> edit(onlyThis) }
         item { InkSettings.rowButton(this@EventActivity, getString(R.string.delete_event)) { ask(Change.DELETE) } }
         if (asked == Change.DELETE) scope { onlyThis -> if (onlyThis) deleteOccurrence() else delete() }
     }
@@ -86,9 +89,10 @@ class EventActivity : InkPagedActivity() {
         item { InkSettings.rowButton(this@EventActivity, getString(R.string.whole_series)) { action(false) } }
     }
 
+    /** The choice for ✎ is put on top, where the page row's button can show it, wherever the event was turned to. */
     private fun ask(change: Change) {
         asked = if (asked == change) null else change
-        rebuild()
+        if (change == Change.EDIT) rebuildFromTop() else rebuild()
     }
 
     @Suppress("DEPRECATION")

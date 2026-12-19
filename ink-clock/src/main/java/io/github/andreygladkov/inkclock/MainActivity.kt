@@ -11,9 +11,9 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.view.View
-import android.view.WindowInsets
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+import android.view.WindowInsets
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import androidx.core.content.edit
@@ -200,7 +200,7 @@ class MainActivity : Activity() {
             setOnClickListener { startActivity(DeskClockActivity.intent(this@MainActivity)) }
         })
         setPageNumberAction(InkR.drawable.ic_settings, getString(InkR.string.settings)) { startActivity(SettingsActivity.intent(this@MainActivity)) }
-        checkNotNull(detachFooter())
+        detachFooter()
     }
 
     private fun dp(value: Float) = (value * resources.displayMetrics.density).roundToInt()

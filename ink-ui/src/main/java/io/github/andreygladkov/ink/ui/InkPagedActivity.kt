@@ -42,7 +42,7 @@ abstract class InkPagedActivity : Activity() {
             bottomBar()?.let {
                 if (it is InkTabBar<*>) addView(InkTabRow(this@InkPagedActivity, it), LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
                 else addView(it, InkFloatingBar.layoutParams(this@InkPagedActivity))
-                list.detachFooter()?.let { pageRow -> addView(pageRow, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)) }
+                addView(list.detachFooter(), LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
             }
         }, padForKeyboard = false)
         shownState = outsideState()

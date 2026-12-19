@@ -64,7 +64,7 @@ class SearchActivity : Activity() {
             })
         }
         results = EntryList(this, R.string.search_nothing)
-        val pageRow = checkNotNull(results.list.detachFooter())
+        val pageRow = results.list.detachFooter()
         indexing = InkTextView(this).apply {
             textScale = InkStyle.SECONDARY_SCALE
             setPadding(dp(PADDING_DP), dp(GAP_DP), dp(PADDING_DP), dp(GAP_DP))

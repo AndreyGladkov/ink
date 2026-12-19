@@ -13,15 +13,14 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.CallLog
 import android.view.View
-import android.view.WindowInsets
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
+import android.view.WindowInsets
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import androidx.core.content.edit
-import io.github.andreygladkov.ink.eink.InkStyle
 import io.github.andreygladkov.ink.inkPrefs
+import io.github.andreygladkov.ink.shared.SharedSettings
 import io.github.andreygladkov.ink.ui.BackToStart
-import io.github.andreygladkov.ink.ui.InkPagedList
 import io.github.andreygladkov.ink.ui.InkTabBar
 import io.github.andreygladkov.ink.ui.InkTabRow
 import io.github.andreygladkov.ink.ui.InkWindow
@@ -139,12 +138,7 @@ class MainActivity : Activity() {
         requestPermissions(wanted.toTypedArray(), REQUEST_CALL_PERMISSIONS)
     }
 
-    private fun currentAppearance(): List<Any> = listOf(
-        InkStyle.of(this),
-        inkPrefs().getBoolean(InkTabBar.PREF_LABELS, InkTabBar.LABELS_BY_DEFAULT),
-        inkPrefs().getBoolean(InkPagedList.PREF_SCROLL, false),
-        DialerScreen.numberScale(inkPrefs()),
-    )
+    private fun currentAppearance(): List<Any> = SharedSettings.look(this) + DialerScreen.numberScale(inkPrefs())
 
     private fun tabFor(intent: Intent?): Tab {
         val dialed = intent?.takeIf { it.action == Intent.ACTION_DIAL || it.action == Intent.ACTION_VIEW }?.data?.schemeSpecificPart

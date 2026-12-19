@@ -82,7 +82,7 @@ class EventActivityTest {
         val activity = open(5, at(TODAY, 14))
         assertTrue(texts(activity).none { it == "Только это событие" || it == "Все повторы" })
         tap(activity, "Изменить")
-        assertEquals(listOf("Только это событие", "Все повторы", "Удалить"), texts(activity).takeLast(3))
+        assertEquals(listOf("Изменить", "Только это событие", "Все повторы"), texts(activity).take(3))
         assertPureBlackAndWhite(render(contentRoot(activity)))
         tap(activity, "Только это событие")
         assertEquals(true, shadowOf(activity).nextStartedActivityForResult.intent.getBooleanExtra("only_this", false))

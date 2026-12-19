@@ -122,7 +122,7 @@ class MainActivity : Activity() {
 
     private fun pageRow(list: InkPagedList): View = list.run {
         setPageNumberAction(InkR.drawable.ic_settings, getString(InkR.string.settings)) { startActivity(SettingsActivity.intent(this@MainActivity)) }
-        checkNotNull(detachFooter())
+        detachFooter()
     }
 
     private fun refresh() {

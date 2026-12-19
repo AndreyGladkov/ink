@@ -2,8 +2,8 @@ package io.github.andreygladkov.inkphone.contacts
 
 import android.Manifest
 import android.app.Activity
-import android.database.ContentObserver
 import android.content.pm.PackageManager
+import android.database.ContentObserver
 import android.os.Handler
 import android.os.Looper
 import android.provider.ContactsContract
@@ -68,7 +68,7 @@ class ContactsScreen(private val activity: Activity) : LinearLayout(activity), T
         })
         opensSettings(activity)
     }
-    override val pageRow = checkNotNull(list.detachFooter())
+    override val pageRow = list.detachFooter()
     private var isSearching = false
     private val index = LetterIndexView(activity) { letter -> jumpTo(letter) }
     private val message = InkTextView(activity).apply { gravity = Gravity.CENTER }

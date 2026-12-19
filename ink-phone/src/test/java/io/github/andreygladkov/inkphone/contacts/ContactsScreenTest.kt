@@ -13,10 +13,14 @@ import android.text.Spanned
 import android.text.style.RelativeSizeSpan
 import android.view.MotionEvent
 import android.view.View
+import android.widget.ScrollView
 import android.widget.TextView
 import androidx.core.content.edit
 import androidx.test.core.app.ApplicationProvider
 import io.github.andreygladkov.ink.A9_QUALIFIERS
+import io.github.andreygladkov.ink.SMALL_HEIGHT
+import io.github.andreygladkov.ink.SMALL_QUALIFIERS
+import io.github.andreygladkov.ink.SMALL_WIDTH
 import io.github.andreygladkov.ink.assertPureBlackAndWhite
 import io.github.andreygladkov.ink.contentRoot
 import io.github.andreygladkov.ink.eink.InkStyle
@@ -207,15 +211,24 @@ class ContactsScreenTest {
         assertPureBlackAndWhite(render(root))
     }
 
-    @Test fun editorReportsFailedSaveAndStaysOpen() {
+    @Config(qualifiers = SMALL_QUALIFIERS)
+    @Test fun editorReportsFailedSaveWhereItCanBeSeenAndStaysOpen() {
         grantContactWrites()
         FakeContactsProvider.failInserts = true
         val activity = Robolectric.buildActivity(ContactEditActivity::class.java, ContactEditActivity.intentForNew(context, "+77015550000")).setup().get()
         val root = contentRoot(activity)
         idleUntil { root.find<TextView>().any { it.text.toString() == "Новый контакт" } }
         root.find<io.github.andreygladkov.ink.ui.InkEditText>().first().setText("Тест")
+        render(root, SMALL_WIDTH, SMALL_HEIGHT)
         root.find<InkButton>().single { it.contentDescription == "Сохранить" }.performClick()
         idleUntil { root.find<TextView>().any { it.isShown && it.text.toString() == "Не удалось сохранить изменения" } }
+        val error = root.find<TextView>().single { it.text.toString() == "Не удалось сохранить изменения" }
+        render(root, SMALL_WIDTH, SMALL_HEIGHT)
+        shadowOf(Looper.getMainLooper()).idle()
+        val scroll = root.find<ScrollView>().single()
+        val top = IntArray(2).also(error::getLocationInWindow)[1]
+        val scrollTop = IntArray(2).also(scroll::getLocationInWindow)[1]
+        assertTrue(top >= scrollTop && top + error.height <= scrollTop + scroll.height, "the error is at $top, the form shows $scrollTop..${scrollTop + scroll.height}")
         assertTrue(!activity.isFinishing)
     }
 

@@ -59,7 +59,7 @@ class ComposeActivity : Activity() {
             })
         }
         list = InkPagedList(this)
-        val pageRow = checkNotNull(list.detachFooter())
+        val pageRow = list.detachFooter()
         val padding = dp(PADDING_DP)
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL

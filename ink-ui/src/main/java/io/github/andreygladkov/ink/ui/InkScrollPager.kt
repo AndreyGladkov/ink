@@ -52,7 +52,7 @@ class InkScrollPager(context: Context, private val scroll: ScrollView) : LinearL
 
     private fun turn(by: Int) {
         val content = scroll.getChildAt(0)?.height ?: return
-        val target = ((page + by) * scroll.height).coerceIn(0, (content - scroll.height).coerceAtLeast(0))
+        val target = (scroll.scrollY + by * scroll.height).coerceIn(0, (content - scroll.height).coerceAtLeast(0))
         scroll.scrollTo(0, target)
         A9Panel.onPageFlipped(context)
     }

@@ -38,7 +38,7 @@ class FavoritesScreen(private val activity: Activity) : LinearLayout(activity), 
     private val density = resources.displayMetrics.density
     private val permission = PermissionGate(activity, Manifest.permission.READ_CONTACTS, ContactsScreen.REQUEST_CONTACTS)
     private val list = InkPagedList(activity).apply { opensSettings(activity) }
-    override val pageRow = checkNotNull(list.detachFooter())
+    override val pageRow = list.detachFooter()
     private val message = InkTextView(activity).apply { gravity = Gravity.CENTER }
     private val action = InkButton(activity).apply { visibility = GONE }
     private val state = LinearLayout(activity).apply {

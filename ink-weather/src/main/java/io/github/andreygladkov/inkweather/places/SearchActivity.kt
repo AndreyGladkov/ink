@@ -54,7 +54,7 @@ class SearchActivity : Activity() {
             }
         }
         list = InkPagedList(this)
-        val pageRow = checkNotNull(list.detachFooter())
+        val pageRow = list.detachFooter()
         status = InkTextView(this).apply {
             gravity = Gravity.CENTER
             visibility = View.GONE

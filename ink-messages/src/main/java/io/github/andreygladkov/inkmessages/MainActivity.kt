@@ -101,7 +101,7 @@ class MainActivity : Activity() {
             screens.values.forEach { addView(it.apply { visibility = View.INVISIBLE }) }
             addView(stateView())
         }
-        footers = screens.mapValues { (_, screen) -> checkNotNull(screen.detachFooter()) }
+        footers = screens.mapValues { (_, screen) -> screen.detachFooter() }
         val pageRows = FrameLayout(this).apply {
             footers.values.forEach { addView(it.apply { visibility = View.INVISIBLE }, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT)) }
         }

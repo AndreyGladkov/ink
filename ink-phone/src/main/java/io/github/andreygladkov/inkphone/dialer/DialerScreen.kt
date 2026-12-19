@@ -61,7 +61,7 @@ class DialerScreen(private val activity: Activity) : LinearLayout(activity), Tab
         }
     }
     private val matches = InkPagedList(activity).apply { opensSettings(activity) }
-    override val pageRow = checkNotNull(matches.detachFooter())
+    override val pageRow = matches.detachFooter()
     private val notice = InkTextView(activity).apply {
         textScale = InkStyle.SECONDARY_SCALE
         gravity = Gravity.CENTER

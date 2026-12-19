@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.graphics.Rect
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -291,6 +292,7 @@ class ContactEditActivity : Activity() {
     private fun showError(text: Int) {
         error.setText(text)
         error.visibility = View.VISIBLE
+        error.post { error.requestRectangleOnScreen(Rect(0, 0, error.width, error.height), true) }
     }
 
     private fun rowParams() = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {

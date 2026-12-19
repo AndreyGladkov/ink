@@ -6,6 +6,7 @@ import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.Insets
 import android.graphics.Rect
+import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowInsets
@@ -24,10 +25,10 @@ import io.github.andreygladkov.ink.pixels
 import io.github.andreygladkov.ink.render
 import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkEditText
+import io.github.andreygladkov.ink.ui.InkPagedList
 import io.github.andreygladkov.ink.ui.InkSegments
 import io.github.andreygladkov.ink.ui.InkTabBar
 import io.github.andreygladkov.inkphone.settings.SettingsActivity
-import kotlin.test.assertFalse
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
@@ -37,6 +38,8 @@ import org.robolectric.annotation.GraphicsMode
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotSame
 import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
@@ -248,6 +251,18 @@ class MainActivityRenderingTest {
     }
 
     private fun blackPixels(bitmap: Bitmap) = bitmap.pixels().count { it == Color.BLACK }
+
+    @Test fun sharedLookSettingsChangedWhileAwayRebuildTheScreenOnReturn() {
+        listOf(InkTabBar.PREF_CHOSEN_NAME, InkPagedList.PREF_NUMBER_ICON).forEach { key ->
+            val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+            val shown = controller.get()
+            controller.pause().stop()
+            context.inkPrefs().edit(commit = true) { putBoolean(key, !context.inkPrefs().getBoolean(key, true)) }
+            controller.restart().start().resume()
+            shadowOf(Looper.getMainLooper()).idle()
+            assertNotSame(shown, controller.get(), key)
+        }
+    }
 
     private companion object {
         const val KEYBOARD_PX = 700

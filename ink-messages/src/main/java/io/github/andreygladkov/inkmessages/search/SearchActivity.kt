@@ -60,7 +60,7 @@ class SearchActivity : Activity() {
             })
         }
         list = InkPagedList(this)
-        val pageRow = checkNotNull(list.detachFooter())
+        val pageRow = list.detachFooter()
         nothing = InkTextView(this).apply {
             gravity = Gravity.CENTER
             setText(R.string.search_nothing)

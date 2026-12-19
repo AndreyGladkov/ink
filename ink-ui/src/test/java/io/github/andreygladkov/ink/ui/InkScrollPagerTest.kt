@@ -45,6 +45,24 @@ class InkScrollPagerTest {
         assertEquals(1500, scroll.scrollY)
         assertEquals("3 / 3", number())
         assertEquals(View.INVISIBLE, button(R.string.page_next).visibility)
+        button(R.string.page_prev).performClick()
+        assertEquals(500, scroll.scrollY)
+    }
+
+    @Test fun aFormScrolledByHandTurnsAWholeScreenFromWhereItIs() {
+        val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
+        val scroll = ScrollView(activity).apply { addView(View(activity).apply { minimumHeight = 4000 }) }
+        val pager = InkScrollPager(activity, scroll)
+        activity.setContentView(LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(scroll, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 1000))
+            addView(pager)
+        })
+        shadowOf(Looper.getMainLooper()).idle()
+        render(activity.findViewById(android.R.id.content), A9_WIDTH, 1200)
+        scroll.scrollTo(0, 450)
+        pager.find<InkButton>().single { it.contentDescription == activity.getString(R.string.page_next) }.performClick()
+        assertEquals(1450, scroll.scrollY)
     }
 
     @Test fun aRowUnderTheKeyboardStaysWhereItIsAndOnlyWhatIsAboveItMovesUp() {

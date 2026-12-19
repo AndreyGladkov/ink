@@ -18,7 +18,6 @@ import io.github.andreygladkov.ink.ui.InkPagedList
 import io.github.andreygladkov.ink.ui.InkTextView
 import io.github.andreygladkov.ink.ui.InkWindow
 import io.github.andreygladkov.ink.ui.iconButton
-import io.github.andreygladkov.ink.R as InkR
 import io.github.andreygladkov.inktasks.lists.ListsActivity
 import io.github.andreygladkov.inktasks.remind.Reminders
 import io.github.andreygladkov.inktasks.settings.FolderPicker
@@ -32,6 +31,7 @@ import io.github.andreygladkov.inktasks.ui.DueLabels
 import io.github.andreygladkov.inktasks.ui.MarkPause
 import io.github.andreygladkov.inktasks.ui.TaskRows
 import kotlin.math.roundToInt
+import io.github.andreygladkov.ink.R as InkR
 
 class MainActivity : Activity() {
     private sealed interface Row
@@ -74,7 +74,7 @@ class MainActivity : Activity() {
             setText(R.string.choose_folder)
             setOnClickListener { FolderPicker.open(this@MainActivity) }
         }
-        val pageRow = checkNotNull(list.detachFooter())
+        val pageRow = list.detachFooter()
         InkWindow.setContent(this, LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             addView(FrameLayout(this@MainActivity).apply {

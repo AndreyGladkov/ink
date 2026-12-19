@@ -12,11 +12,10 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import androidx.annotation.StringRes
 import androidx.core.content.edit
-import io.github.andreygladkov.ink.eink.InkStyle
 import io.github.andreygladkov.ink.inkPrefs
+import io.github.andreygladkov.ink.shared.SharedSettings
 import io.github.andreygladkov.ink.ui.BackToStart
 import io.github.andreygladkov.ink.ui.InkButton
-import io.github.andreygladkov.ink.ui.InkPagedList
 import io.github.andreygladkov.ink.ui.InkTabBar
 import io.github.andreygladkov.ink.ui.InkTabRow
 import io.github.andreygladkov.ink.ui.InkTextView
@@ -38,6 +37,7 @@ import io.github.andreygladkov.ink.R as InkR
 class MainActivity : Activity() {
     private lateinit var pageRows: Map<EntryList, View>
     private lateinit var tabBar: InkTabBar<Tab>
+    private lateinit var tabRow: InkTabRow
     private lateinit var folders: EntryList
     private lateinit var recent: EntryList
     private lateinit var lists: FrameLayout
@@ -65,7 +65,8 @@ class MainActivity : Activity() {
                 addView(lists)
                 addView(message(), FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, Gravity.CENTER))
             }, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
-            addView(InkTabRow(this@MainActivity, tabBar), LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+            tabRow = InkTabRow(this@MainActivity, tabBar)
+            addView(tabRow, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
             addView(FrameLayout(this@MainActivity).apply {
                 pageRows.values.forEach { addView(it, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT)) }
             }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
@@ -113,7 +114,7 @@ class MainActivity : Activity() {
         this.listing = listing
         message.visibility = View.GONE
         lists.visibility = View.VISIBLE
-        tabBar.visibility = View.VISIBLE
+        tabRow.visibility = View.VISIBLE
         backToStart.isAway = tabBar.selected != startTab
         folders.show(Entries.folder(this, listing, ""))
         recent.show(Entries.recent(this, listing))
@@ -125,7 +126,7 @@ class MainActivity : Activity() {
         chooseVault.visibility = if (canChoose) View.VISIBLE else View.GONE
         message.visibility = View.VISIBLE
         lists.visibility = View.INVISIBLE
-        tabBar.visibility = View.GONE
+        tabRow.visibility = View.GONE
         backToStart.isAway = false
     }
 
@@ -143,7 +144,7 @@ class MainActivity : Activity() {
             setOnClickListener { if (listing != null) startActivity(SearchActivity.intent(this@MainActivity)) }
         })
         setPageNumberAction(InkR.drawable.ic_settings, getString(InkR.string.settings)) { startActivity(SettingsActivity.intent(this@MainActivity)) }
-        checkNotNull(detachFooter())
+        detachFooter()
     }
 
     private fun message() = LinearLayout(this).apply {
@@ -161,11 +162,7 @@ class MainActivity : Activity() {
         message = this
     }
 
-    private fun currentAppearance(): List<Any> = listOf(
-        InkStyle.of(this),
-        inkPrefs().getBoolean(InkTabBar.PREF_LABELS, InkTabBar.LABELS_BY_DEFAULT),
-        inkPrefs().getBoolean(InkPagedList.PREF_SCROLL, false),
-    )
+    private fun currentAppearance(): List<Any> = SharedSettings.look(this)
 
     private companion object {
         const val PREF_LAST_TAB = "last_tab"

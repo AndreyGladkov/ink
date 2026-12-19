@@ -99,7 +99,7 @@ class ThreadActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         list = InkPagedList(this, anchorEnd = true, dividers = false)
-        val pageRow = checkNotNull(list.detachFooter())
+        val pageRow = list.detachFooter()
         empty = InkTextView(this).apply {
             gravity = Gravity.CENTER
             setText(R.string.empty_thread)

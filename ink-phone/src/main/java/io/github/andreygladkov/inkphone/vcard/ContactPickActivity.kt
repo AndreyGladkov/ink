@@ -59,7 +59,7 @@ class ContactPickActivity : Activity() {
             }
         }
         list.addFooterView(done, atStart = true)
-        val pageRow = checkNotNull(list.detachFooter())
+        val pageRow = list.detachFooter()
         header = InkHeader.of(this, getString(R.string.export_selected), null)
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL

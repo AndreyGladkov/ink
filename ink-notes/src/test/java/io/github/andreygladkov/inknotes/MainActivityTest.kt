@@ -45,6 +45,7 @@ class MainActivityTest {
         vault.write("Inbox.md")
         val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
         assertTrue("Выберите папку хранилища Obsidian, чтобы читать заметки." in visibleTexts(activity))
+        assertTrue(contentRoot(activity).find<View>().none { it.isShown && it.contentDescription in listOf("Предыдущая вкладка", "Следующая вкладка") })
         assertPureBlackAndWhite(render(contentRoot(activity)))
 
         button(activity, "Выбрать хранилище…").performClick()

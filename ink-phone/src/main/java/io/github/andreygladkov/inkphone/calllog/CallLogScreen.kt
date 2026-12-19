@@ -42,7 +42,7 @@ class CallLogScreen(private val activity: Activity, private val onMissedRead: ()
     private val main = Handler(Looper.getMainLooper())
     private val density = resources.displayMetrics.density
     private val list = InkPagedList(activity).apply { opensSettings(activity) }
-    override val pageRow = checkNotNull(list.detachFooter())
+    override val pageRow = list.detachFooter()
     private val message = InkTextView(activity).apply { gravity = Gravity.CENTER }
     private val action = InkButton(activity).apply { visibility = GONE }
     private val state = LinearLayout(activity).apply {

@@ -59,6 +59,7 @@ class InkPagedList(
     private val next = pagerButton(R.drawable.ic_page_down, R.string.page_next) { flip(page - towardsTop) }
     private val startSlot = FooterSlot(context, lineAtEnd = true, prev)
     private val endSlot = FooterSlot(context, lineAtEnd = false, next)
+    private var iconWhenNoNumber = 0
     private var label: InkTextView = InkTextView(context).apply {
         gravity = Gravity.CENTER
         textScale = InkStyle.SECONDARY_SCALE
@@ -188,7 +189,7 @@ class InkPagedList(
             textScale = InkStyle.SECONDARY_SCALE
             isBordered = false
             isFillRounded = true
-            this.icon = if (context.inkPrefs().getBoolean(PREF_NUMBER_ICON, true)) icon else 0
+            this.icon = icon
             iconPosition = InkButton.IconPosition.BOTTOM
             iconSizeDp = NUMBER_ICON_DP
             paddingDp = NUMBER_PADDING_DP
@@ -203,10 +204,18 @@ class InkPagedList(
         if (index >= 0) middle.removeViewAt(index)
         middle.addView(number, index.coerceAtLeast(0), LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT))
         label = number
+        if (!context.inkPrefs().getBoolean(PREF_NUMBER_ICON, true)) iconWhenNoNumber = icon
+        fitNumberIcon()
+    }
+
+    /** Without a page number in it the button would be empty and Settings could not be found, so the icon stays then. */
+    private fun fitNumberIcon() {
+        if (iconWhenNoNumber == 0) return
+        (label as InkButton).icon = if (label.text.isEmpty()) iconWhenNoNumber else 0
     }
 
     /** Takes the page row out of the list, for a screen that puts it elsewhere, such as under its tabs. */
-    fun detachFooter(): View? = footer?.also { removeView(it) }
+    fun detachFooter(): View = footerRow().also { removeView(it) }
 
     private fun footerRow(): LinearLayout = footer ?: FooterRow(context) { label }.apply {
         addView(middle, LayoutParams(0, LayoutParams.MATCH_PARENT, 1f))
@@ -296,6 +305,7 @@ class InkPagedList(
             current.isComplete -> context.getString(R.string.page_of, page + 1, current.knownPages)
             else -> context.getString(R.string.page_of_unknown, page + 1)
         }
+        fitNumberIcon()
     }
 
     private fun repaginate(forcedStart: Int? = null): Boolean {
@@ -382,7 +392,8 @@ class InkPagedList(
 
         override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
             super.onSizeChanged(w, h, oldw, oldh)
-            post { if (repaginate()) showPageOf(pendingPosition) }
+            val keepTop = breaker != null && oldh != 0
+            post { if (repaginate(forcedStart = pendingPosition.takeIf { keepTop })) showPageOf(pendingPosition) }
         }
 
         override fun onInterceptTouchEvent(event: MotionEvent): Boolean {

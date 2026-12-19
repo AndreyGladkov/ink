@@ -71,6 +71,7 @@ class MainActivityTest {
         assertTrue(shown(activity).any { it.startsWith("Ink Calendar показывает события") })
         assertTrue(buttons(activity).any { it.text.toString() == "Разрешить доступ" && it.isShown })
         assertTrue(days(activity).none { it.isShown })
+        assertTrue(buttons(activity).none { it.contentDescription == activity.getString(R.string.new_event) && it.isShown })
     }
 
     @Test fun theMonthOpensOnTodayWithItsEventsBelowAndDotsOnDaysWithEvents() {
