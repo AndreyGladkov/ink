@@ -77,12 +77,14 @@ object SharedSettings {
         Setting(InkPagedList.PREF_SCROLL, BOOLEAN, listOf(true, false), false),
         Setting(InkTabBar.PREF_LABELS, BOOLEAN, listOf(true, false), InkTabBar.LABELS_BY_DEFAULT),
         Setting(InkTabBar.PREF_CHOSEN_NAME, BOOLEAN, listOf(true, false), InkTabBar.CHOSEN_NAME_BY_DEFAULT),
+        Setting(InkPagedList.PREF_NUMBER_ICON, BOOLEAN, listOf(true, false), true),
     )
 
     /** What a screen takes from the shared settings when it is built; a screen built with another look is out of date. */
     fun look(context: Context): List<Any> = context.inkPrefs().let { prefs ->
         listOf(InkStyle.from(prefs), prefs.getBoolean(InkPagedList.PREF_SCROLL, false), prefs.getBoolean(InkTabBar.PREF_LABELS, InkTabBar.LABELS_BY_DEFAULT),
-            prefs.getBoolean(InkTabBar.PREF_CHOSEN_NAME, InkTabBar.CHOSEN_NAME_BY_DEFAULT))
+            prefs.getBoolean(InkTabBar.PREF_CHOSEN_NAME, InkTabBar.CHOSEN_NAME_BY_DEFAULT),
+            prefs.getBoolean(InkPagedList.PREF_NUMBER_ICON, true))
     }
 
     /** Saves a change to shared settings and sends the settings it changed to the other ink apps. */

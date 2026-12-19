@@ -65,7 +65,8 @@ class InkSettingsActivityTest {
         val activity = open(AppSettingsActivity::class.java)
         openTab(activity, "Общие")
         val shown = texts(activity)
-        val expected = listOf("Отображение", "Размер текста", "Толщина шрифта", "Списки", "Скругление кнопок", "Цвета", "Подписи вкладок", "Вибрация", "Кнопки")
+        val expected = listOf("Отображение", "Размер текста", "Толщина шрифта", "Списки", "Скругление кнопок", "Цвета", "Подписи вкладок",
+            "Название выбранной вкладки", "Значок настроек под номером страницы", "Вибрация", "Кнопки")
         assertEquals(expected, shown.filter { it in expected })
         assertFalse("Своя настройка" in shown)
     }

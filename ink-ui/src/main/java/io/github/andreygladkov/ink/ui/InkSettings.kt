@@ -54,6 +54,11 @@ object InkSettings {
         restyle(activity) { putBoolean(InkTabBar.PREF_CHOSEN_NAME, named) }
     }
 
+    fun pageNumberIcon(activity: Activity): View = onOff(activity, R.string.settings_page_number_icon,
+        activity.inkPrefs().getBoolean(InkPagedList.PREF_NUMBER_ICON, true)) { shown ->
+        restyle(activity) { putBoolean(InkPagedList.PREF_NUMBER_ICON, shown) }
+    }
+
     fun onOff(activity: Activity, title: Int, current: Boolean, onChange: (Boolean) -> Unit): View = InkChoiceRow(activity, activity.getString(title),
         listOf(true to activity.getString(R.string.on), false to activity.getString(R.string.off)), current, onChoose = onChange)
 

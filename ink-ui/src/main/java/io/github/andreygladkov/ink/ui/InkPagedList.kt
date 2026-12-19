@@ -179,7 +179,8 @@ class InkPagedList(
 
     /**
      * Makes the page number a button for [onClick], marked by a small [icon] under it, so the row needs no button of
-     * its own for a rarely used action. With nothing to number, or in a scrolling list, the icon stays, alone.
+     * its own for a rarely used action. With nothing to number, or in a scrolling list, the icon stays, alone. The icon
+     * can be turned off with [PREF_NUMBER_ICON].
      */
     fun setPageNumberAction(@DrawableRes icon: Int, description: String, onClick: () -> Unit) {
         val number = InkButton(context).apply {
@@ -187,7 +188,7 @@ class InkPagedList(
             textScale = InkStyle.SECONDARY_SCALE
             isBordered = false
             isFillRounded = true
-            this.icon = icon
+            this.icon = if (context.inkPrefs().getBoolean(PREF_NUMBER_ICON, true)) icon else 0
             iconPosition = InkButton.IconPosition.BOTTOM
             iconSizeDp = NUMBER_ICON_DP
             paddingDp = NUMBER_PADDING_DP
@@ -413,6 +414,9 @@ class InkPagedList(
 
     companion object {
         const val PREF_SCROLL = "lists_scroll"
+
+        /** Off to leave the icon out from under a page number that opens something; a tap on the number still does. */
+        const val PREF_NUMBER_ICON = "page_number_icon"
         const val ROW_PADDING_DP = 8f
         private const val NUMBER_ICON_DP = 16f
         private const val PAGER_ICON_DP = 28f

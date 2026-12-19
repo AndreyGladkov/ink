@@ -23,6 +23,7 @@
     <string name="colors_white_on_black">Weiß auf Schwarz</string>
     <string name="settings_tab_labels">Tab-Beschriftungen</string>
     <string name="settings_tab_chosen_name">Name des gewählten Tabs</string>
+    <string name="settings_page_number_icon">Einstellungssymbol unter der Seitenzahl</string>
     <string name="on">An</string>
     <string name="off">Aus</string>
     <string name="settings_haptics">Vibration</string>

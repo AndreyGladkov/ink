@@ -78,7 +78,7 @@ abstract class InkSettingsActivity : InkPagedActivity() {
         val activity = this@InkSettingsActivity
         section(getString(R.string.settings_display))
         listOf(InkSettings::textSize, InkSettings::weight, InkSettings::lists, InkSettings::cornerRadius, InkSettings::colors, InkSettings::tabLabels,
-            InkSettings::tabChosenName)
+            InkSettings::tabChosenName, InkSettings::pageNumberIcon)
             .forEach { item { it(activity) } }
         InkSettings.addHaptics(activity, this, hapticChannels())
     }

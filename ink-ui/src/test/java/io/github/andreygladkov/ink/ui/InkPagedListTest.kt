@@ -176,6 +176,18 @@ class InkPagedListTest {
         assertTrue(lineAt(endSlot.left), "no line beside page down")
     }
 
+    @Test fun thePageNumberCanOpenItsActionWithoutAnIconUnderIt() {
+        val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
+        activity.inkPrefs().edit().putBoolean(InkPagedList.PREF_NUMBER_ICON, false).commit()
+        val list = InkPagedList(activity)
+        var opened = 0
+        list.setPageNumberAction(R.drawable.ic_settings, "Настройки") { opened++ }
+        val number = list.find<InkButton>().single { it.contentDescription == "Настройки" }
+        assertEquals(0, number.icon)
+        number.performClick()
+        assertEquals(1, opened)
+    }
+
     @Test fun thePageNumberActionStaysInAScrollingList() {
         val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
         activity.inkPrefs().edit().putBoolean(InkPagedList.PREF_SCROLL, true).commit()
