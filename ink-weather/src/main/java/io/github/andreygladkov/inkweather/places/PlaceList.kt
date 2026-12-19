@@ -9,11 +9,11 @@ import android.widget.ScrollView
 import io.github.andreygladkov.ink.ui.DottedDrawable
 import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkHeader
+import io.github.andreygladkov.ink.ui.InkScrollPager
 import io.github.andreygladkov.ink.ui.InkWindow
 import io.github.andreygladkov.ink.ui.twoLines
 import io.github.andreygladkov.inkweather.R
 import io.github.andreygladkov.inkweather.forecast.Place
-import kotlin.math.roundToInt
 
 class PlaceList(private val activity: Activity, title: String, onAdd: () -> Unit) {
     val rows = LinearLayout(activity).apply {
@@ -23,30 +23,19 @@ class PlaceList(private val activity: Activity, title: String, onAdd: () -> Unit
     }
 
     init {
-        val padding = dp(PADDING_DP)
+        val scroll = ScrollView(activity).apply {
+            isVerticalScrollBarEnabled = false
+            overScrollMode = View.OVER_SCROLL_NEVER
+            addView(rows)
+        }
         InkWindow.setContent(activity, LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
             addView(InkHeader.of(activity, title, null))
-            addView(ScrollView(activity).apply {
-                isVerticalScrollBarEnabled = false
-                overScrollMode = View.OVER_SCROLL_NEVER
-                addView(rows)
-            }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
-            addView(InkButton(activity).apply {
-                setText(R.string.add_place)
-                icon = R.drawable.ic_add
-                iconPosition = InkButton.IconPosition.START
-                setOnClickListener { onAdd() }
-            }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
-                setMargins(padding, padding, padding, padding)
-            })
+            addView(scroll, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+            addView(InkScrollPager(activity, scroll).apply {
+                addStart(InkHeader.button(activity, R.drawable.ic_add, activity.getString(R.string.add_place), onAdd))
+            }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         })
-    }
-
-    private fun dp(value: Float) = (value * activity.resources.displayMetrics.density).roundToInt()
-
-    private companion object {
-        const val PADDING_DP = 16f
     }
 }
 

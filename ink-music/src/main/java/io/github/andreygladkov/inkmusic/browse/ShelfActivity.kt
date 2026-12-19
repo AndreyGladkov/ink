@@ -43,6 +43,7 @@ class ShelfActivity : Activity() {
             addView(header)
             addView(shelf.view, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
             addView(bar.view, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+            shelf.pages.detachFooter()?.let { addView(it, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT)) }
         })
     }
 

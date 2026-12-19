@@ -40,6 +40,8 @@ class InkScrollPager(context: Context, private val scroll: ScrollView) : LinearL
 
     fun addStart(view: View) = start.addView(view)
 
+    fun addEnd(view: View) = end.addView(view)
+
     private val page get() = scroll.height.takeIf { it > 0 }?.let { (scroll.scrollY + it / 2) / it } ?: 0
 
     private val pageCount: Int get() {

@@ -14,6 +14,7 @@ import android.widget.ScrollView
 import io.github.andreygladkov.ink.eink.InkStyle
 import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkHeader
+import io.github.andreygladkov.ink.ui.InkScrollPager
 import io.github.andreygladkov.ink.ui.InkTextView
 import io.github.andreygladkov.ink.ui.InkWindow
 import io.github.andreygladkov.ink.ui.addSection
@@ -48,21 +49,23 @@ class ExportActivity : Activity() {
             addSection(getString(R.string.export_what))
             addView(scopes)
         }
+        val scroll = ScrollView(this).apply {
+            isVerticalScrollBarEnabled = false
+            overScrollMode = View.OVER_SCROLL_NEVER
+            addView(body)
+        }
+        val pager = InkScrollPager(this, scroll).apply {
+            addStart(InkHeader.button(this@ExportActivity, R.drawable.ic_download, getString(R.string.export_to_file)) { export(toFile = true) })
+            addEnd(InkHeader.button(this@ExportActivity, R.drawable.ic_share, getString(R.string.share)) { export(toFile = false) })
+        }
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             addView(InkHeader.of(this@ExportActivity, getString(R.string.export_contacts), null))
-            addView(ScrollView(this@ExportActivity).apply {
-                isVerticalScrollBarEnabled = false
-                overScrollMode = View.OVER_SCROLL_NEVER
-                addView(body)
-            }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
-            addView(LinearLayout(context).apply {
-                orientation = LinearLayout.VERTICAL
-                setPadding(padding, 0, padding, padding)
-                addView(status, rowParams())
-                addView(action(R.string.export_to_file, R.drawable.ic_download) { export(toFile = true) }, rowParams())
-                addView(action(R.string.share, R.drawable.ic_share) { export(toFile = false) }, rowParams())
+            addView(scroll, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+            addView(status, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                setMargins(padding, 0, padding, 0)
             })
+            addView(pager, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         }
         InkWindow.setContent(this, root)
         if (canReadContacts()) load() else requestPermissions(arrayOf(Manifest.permission.READ_CONTACTS), REQUEST_READ)
@@ -156,14 +159,6 @@ class ExportActivity : Activity() {
         }
     }
 
-    private fun action(text: Int, icon: Int, onClick: () -> Unit) = InkButton(this).apply {
-        setText(text)
-        this.icon = icon
-        iconPosition = InkButton.IconPosition.START
-        iconSizeDp = ICON_DP
-        setOnClickListener { onClick() }
-    }
-
     private fun rowParams() = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
         topMargin = dp(GAP_DP)
     }
@@ -176,7 +171,6 @@ class ExportActivity : Activity() {
         const val PADDING_DP = 16f
         const val GAP_DP = 8f
         const val REQUEST_READ = 91
-        const val ICON_DP = 24f
         val loader = Executors.newSingleThreadExecutor()
     }
 }

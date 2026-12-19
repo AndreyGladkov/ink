@@ -126,6 +126,11 @@ class MainActivityTest {
         pause.performClick()
         assertFalse(player.playing)
         idleUntil { contentRoot(activity).find<InkButton>().any { it.isShown && it.contentDescription == "Играть" } }
+        contentRoot(activity).find<InkButton>().first { it.isShown && it.contentDescription == "Следующий" }.performClick()
+        idleUntil { contentRoot(activity).find<InkButton>().any { it.isShown && it.text.toString() == "Вечер" } }
+        assertTrue(contentRoot(activity).find<InkButton>().none { it.isShown && it.contentDescription == "Следующий" })
+        contentRoot(activity).find<InkButton>().first { it.isShown && it.contentDescription == "Предыдущий" }.performClick()
+        idleUntil { contentRoot(activity).find<InkButton>().any { it.isShown && it.text.toString() == "Утро" } }
     }
 
     @Test fun aFolderThatCannotBeReadAsksToChooseAgain() {

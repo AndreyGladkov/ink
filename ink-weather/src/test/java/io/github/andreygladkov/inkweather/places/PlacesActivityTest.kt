@@ -80,7 +80,7 @@ class PlacesActivityTest {
         Weather.transport = Fixtures.FakeTransport { Fixtures.places(Fixtures.PARIS) }
         store.add(Fixtures.MOSCOW)
         val activity = open()
-        contentRoot(activity).find<InkButton>().single { it.text.toString() == "Добавить город" }.performClick()
+        contentRoot(activity).find<InkButton>().single { it.contentDescription == "Добавить город" }.performClick()
         val asked = shadowOf(activity).nextStartedActivityForResult
         shadowOf(activity).receiveResult(asked.intent, Activity.RESULT_OK, findInSearch(asked.intent, Fixtures.PARIS))
         assertEquals(listOf(Fixtures.MOSCOW, Fixtures.PARIS), store.places)

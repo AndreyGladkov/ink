@@ -19,6 +19,7 @@ import io.github.andreygladkov.ink.ui.InkEditText
 import io.github.andreygladkov.ink.ui.InkHeader
 import io.github.andreygladkov.ink.ui.InkPagedList
 import io.github.andreygladkov.ink.ui.InkWindow
+import io.github.andreygladkov.ink.ui.iconButton
 import io.github.andreygladkov.inkphone.R
 import io.github.andreygladkov.inkphone.canReadContacts
 import io.github.andreygladkov.inkphone.contacts.ContactEntry
@@ -27,6 +28,7 @@ import io.github.andreygladkov.inkphone.contacts.ContactListOptions
 import io.github.andreygladkov.inkphone.contacts.ContactsRepository
 import java.util.concurrent.Executors
 import kotlin.math.roundToInt
+import io.github.andreygladkov.ink.R as InkR
 
 class ContactPickActivity : Activity() {
     private val main = Handler(Looper.getMainLooper())
@@ -36,11 +38,11 @@ class ContactPickActivity : Activity() {
     private lateinit var list: InkPagedList
     private lateinit var search: InkEditText
     private lateinit var done: InkButton
+    private lateinit var header: View
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         intent.getLongArrayExtra(EXTRA_SELECTED)?.let { selected += it.toList() }
-        val gap = dp(GAP_DP)
         list = InkPagedList(this)
         search = InkEditText(this).apply {
             setHint(R.string.search_hint)
@@ -50,15 +52,18 @@ class ContactPickActivity : Activity() {
                 override fun afterTextChanged(s: Editable?) = showList()
             })
         }
-        done = InkButton(this).apply {
+        done = iconButton(this, InkR.drawable.ic_check, "").apply {
             setOnClickListener {
                 setResult(RESULT_OK, Intent().putExtra(EXTRA_SELECTED, selected.toLongArray()))
                 finish()
             }
         }
+        list.addFooterView(done, atStart = true)
+        val pageRow = checkNotNull(list.detachFooter())
+        header = InkHeader.of(this, getString(R.string.export_selected), null)
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            addView(InkHeader.of(context, getString(R.string.export_selected), null))
+            addView(header)
             addView(LinearLayout(context).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
@@ -74,11 +79,9 @@ class ContactPickActivity : Activity() {
             addView(View(context).apply { setBackgroundColor(InkStyle.of(context).foreground) },
                 LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(InkStyle.LINE_DP).coerceAtLeast(1)))
             addView(list, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
-            addView(done, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
-                setMargins(gap, gap, gap, gap)
-            })
+            addView(pageRow, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         }
-        InkWindow.setContent(this, root)
+        InkWindow.setContent(this, root, underKeyboard = pageRow)
         updateDone()
         if (canReadContacts()) load() else requestPermissions(arrayOf(Manifest.permission.READ_CONTACTS), REQUEST_READ)
     }
@@ -131,14 +134,14 @@ class ContactPickActivity : Activity() {
     }
 
     private fun updateDone() {
-        done.text = getString(R.string.pick_done, selected.size)
+        done.contentDescription = getString(R.string.pick_done, selected.size)
+        InkHeader.setTitle(header, getString(R.string.pick_title, getString(R.string.export_selected), selected.size))
     }
 
     private fun dp(value: Float) = (value * density).roundToInt()
 
     companion object {
         const val EXTRA_SELECTED = "selected"
-        private const val GAP_DP = 8f
         private const val REQUEST_READ = 91
         private const val CHECK_DP = 28f
         private val loader = Executors.newSingleThreadExecutor()
