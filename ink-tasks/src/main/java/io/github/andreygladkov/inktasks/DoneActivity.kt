@@ -2,6 +2,8 @@ package io.github.andreygladkov.inktasks
 
 import android.content.Context
 import android.content.Intent
+import android.view.View
+import io.github.andreygladkov.ink.ui.InkHeader
 import io.github.andreygladkov.ink.ui.InkPagedActivity
 import io.github.andreygladkov.ink.ui.InkPagedItems
 import io.github.andreygladkov.ink.ui.InkSettings
@@ -19,6 +21,7 @@ class DoneActivity : InkPagedActivity() {
     private val list get() = intent.getStringExtra(EXTRA_LIST).orEmpty()
     private val pause = MarkPause(::rebuild)
 
+    override fun startAction(): View = InkHeader.back(this, ::finish)
 
     override fun outsideState(): Any = lists.read(list).toText()
 

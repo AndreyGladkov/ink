@@ -68,9 +68,27 @@ class MainActivityTest {
         Fixtures.write(context, "Дом", home)
         val activity = open().get()
         assertEquals(listOf("Купить молоко\n2,5%\nЗавтра", "Заодно хлеб", "Починить кран\n 20 нояб. ", "Полить цветы"), titles(activity))
-        assertTrue(buttons(activity).any { it.text.toString() == "Выполнено (1)" })
+        assertEquals("1", doneButton(activity).badge)
         assertEquals("Дом", header(activity).text.toString())
         assertPureBlackAndWhite(render(contentRoot(activity)))
+    }
+
+    @Test fun theDoneTasksOpenFromTheEndOfThePageRowAndItsSlotStaysEmptyWithoutThem() {
+        Fixtures.write(context, "Дом", home)
+        val activity = open().get()
+        val root = contentRoot(activity)
+        render(root)
+        val done = doneButton(activity)
+        val add = root.find<InkButton>().single { it.contentDescription == "Новая задача" }
+        val addAt = IntArray(2).also(add::getLocationInWindow)
+        val doneAt = IntArray(2).also(done::getLocationInWindow)
+        assertEquals(addAt[1] + add.height / 2, doneAt[1] + done.height / 2)
+        assertTrue(doneAt[0] > root.width * 3 / 4, "${doneAt[0]} of ${root.width}")
+        done.performClick()
+        assertEquals(DoneActivity::class.java.name, shadowOf(activity).nextStartedActivity.component?.className)
+        Fixtures.write(context, "Дом", "- [ ] Полить цветы\n")
+        val empty = open().get()
+        assertEquals(View.INVISIBLE, doneButton(empty).visibility)
     }
 
     @Test fun anEmptyListSaysSoUnderTheDefaultName() {
@@ -92,7 +110,7 @@ class MainActivityTest {
         assertTrue("Полить цветы" in titles(activity))
         afterMark()
         assertEquals(listOf("Купить молоко\n2,5%\nЗавтра", "Заодно хлеб", "Починить кран\n 20 нояб. "), titles(activity))
-        assertTrue(buttons(activity).any { it.text.toString() == "Выполнено (2)" })
+        assertEquals("2", doneButton(activity).badge)
     }
 
     @Test fun aCheckedRepeatingTaskComesBackWithItsNextDate() {
@@ -103,7 +121,7 @@ class MainActivityTest {
         afterMark()
         assertEquals("- [ ] Вынести мусор 🔁 every week 📅 2026-12-01\n- [x] Вынести мусор 🔁 every week 📅 2026-11-24 ✅ 2026-11-24\n", Fixtures.read(context, "Дом"))
         assertEquals(listOf("Вынести мусор\n1 дек. 🔁"), titles(activity))
-        assertTrue(buttons(activity).any { it.text.toString() == "Выполнено (1)" })
+        assertEquals("1", doneButton(activity).badge)
     }
 
     @Test fun aRuleTheAppCannotFollowHasNoRepeatMark() {
@@ -251,10 +269,12 @@ class MainActivityTest {
     /** The chosen list's name, on the first button of the floating block that stands in for a header. */
     private fun header(activity: MainActivity) = contentRoot(activity).find<InkFloatingBar>().single().find<InkButton>().first()
 
+    private fun doneButton(activity: MainActivity) = contentRoot(activity).find<InkButton>().single { it.contentDescription == "Выполненные" }
+
     private fun buttons(activity: MainActivity) = contentRoot(activity).findOnPages<InkButton>()
 
     private fun titles(activity: MainActivity) = buttons(activity)
-        .filter { it.visibility == View.VISIBLE && it.contentDescription == null && it.isClickable && it.icon == 0 && it.text.isNotEmpty() && it.text.toString() !in setOf("Сюда") && !it.text.startsWith("Выполнено") }
+        .filter { it.visibility == View.VISIBLE && it.contentDescription == null && it.isClickable && it.icon == 0 && it.text.isNotEmpty() && it.text.toString() !in setOf("Сюда") }
         .map { it.text.toString() }
 
 

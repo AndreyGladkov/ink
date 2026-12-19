@@ -6,6 +6,7 @@ import androidx.test.core.app.ApplicationProvider
 import io.github.andreygladkov.ink.A9_QUALIFIERS
 import io.github.andreygladkov.ink.assertPureBlackAndWhite
 import io.github.andreygladkov.ink.contentRoot
+import io.github.andreygladkov.ink.find
 import io.github.andreygladkov.ink.findOnPages
 import io.github.andreygladkov.ink.firstOnPages
 import io.github.andreygladkov.ink.render
@@ -43,6 +44,17 @@ class DoneActivityTest {
         val activity = open()
         assertEquals(listOf("Позвонить маме\nВыполнено вчера", "Вынести мусор"), titles(activity))
         assertPureBlackAndWhite(render(contentRoot(activity)))
+    }
+
+    @Test fun backAtTheStartOfThePageRowClosesTheScreen() {
+        val activity = open()
+        val root = contentRoot(activity)
+        render(root)
+        val back = root.find<InkButton>().single { it.contentDescription == "Назад" }
+        assertTrue(back.isShown)
+        assertTrue(IntArray(2).also(back::getLocationInWindow)[0] < root.width / 4)
+        back.performClick()
+        assertTrue(activity.isFinishing)
     }
 
     @Test fun theBoxReturnsATaskToTheListAfterShowingItUnmarked() {

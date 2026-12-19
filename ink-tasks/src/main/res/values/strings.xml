@@ -7,7 +7,7 @@
 
     <string name="new_task">New task</string>
     <string name="no_tasks">No tasks</string>
-    <string name="done_count">Done (%1$d)</string>
+    <string name="done_tasks">Done</string>
     <string name="check">Mark “%1$s” done</string>
     <string name="uncheck">Mark “%1$s” not done</string>
     <string name="move_where">Move where?</string>

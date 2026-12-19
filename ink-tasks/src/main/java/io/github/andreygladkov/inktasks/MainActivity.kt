@@ -37,7 +37,6 @@ import io.github.andreygladkov.ink.R as InkR
 class MainActivity : Activity() {
     private sealed interface Row
     private data class TaskRow(val task: Task, val isSubtask: Boolean, val isMoving: Boolean = false) : Row
-    private data class DoneRow(val count: Int) : Row
     private data class Slot(val before: TaskRef?) : Row
 
     private val lists get() = TaskLists.of(this)
@@ -47,6 +46,7 @@ class MainActivity : Activity() {
     private var shownList: String? = null
     private lateinit var title: InkButton
     private lateinit var add: View
+    private lateinit var done: InkButton
     private lateinit var list: InkPagedList
     private lateinit var empty: InkTextView
     private lateinit var pickFolder: InkButton
@@ -72,6 +72,10 @@ class MainActivity : Activity() {
             setOnClickListener { startActivity(TaskActivity.create(this@MainActivity, lists.current)) }
         }
         list.addFooterView(add, atStart = true)
+        done = iconButton(this, R.drawable.ic_done_all, getString(R.string.done_tasks)).apply {
+            setOnClickListener { startActivity(DoneActivity.intent(this@MainActivity, lists.current)) }
+        }
+        list.addFooterView(done)
         empty = InkTextView(this).apply { gravity = Gravity.CENTER }
         pickFolder = InkButton(this).apply {
             setText(R.string.choose_folder)
@@ -159,11 +163,13 @@ class MainActivity : Activity() {
         floating.name(title, if (moving != null) getString(R.string.move_where) else name)
         title.icon = if (moving != null) 0 else R.drawable.ic_list
         add.visibility = if (moving != null || !available) View.GONE else View.VISIBLE
-        val done = tasks.count { it.isDone }
+        val doneCount = tasks.count { it.isDone }
+        done.badge = doneCount.toString()
+        done.visibility = if (moving != null || doneCount == 0) View.INVISIBLE else View.VISIBLE
         rows = when {
             moving != null -> moveRows(open, moving)
-            lists.sort(name) == TaskLists.Sort.DUE -> taskRows(open.sortedWith(compareBy(nullsLast()) { it.due })) + doneRow(done)
-            else -> taskRows(open) + doneRow(done)
+            lists.sort(name) == TaskLists.Sort.DUE -> taskRows(open.sortedWith(compareBy(nullsLast()) { it.due }))
+            else -> taskRows(open)
         }
         empty.visibility = if (rows.isEmpty()) View.VISIBLE else View.GONE
         val shown = rows
@@ -186,8 +192,6 @@ class MainActivity : Activity() {
 
     private fun taskRows(tasks: List<Task>): List<Row> = tasks.flatMap { task -> listOf(TaskRow(task, false)) + task.subtasks.map { TaskRow(it, true) } }
 
-    private fun doneRow(count: Int): List<Row> = if (count > 0) listOf(DoneRow(count)) else emptyList()
-
     /** No mark next to the task itself: dropping it there would leave it where it is. */
     private fun moveRows(open: List<Task>, moving: TaskRef): List<Row> {
         val from = open.indexOfFirst { it.ref == moving }
@@ -203,7 +207,6 @@ class MainActivity : Activity() {
 
     private fun view(row: Row, taskRows: TaskRows): View = when (row) {
         is TaskRow -> taskRows.row(row.task, row.isSubtask, row.isMoving)
-        is DoneRow -> wideButton(getString(R.string.done_count, row.count)) { startActivity(DoneActivity.intent(this, lists.current)) }
         is Slot -> wideButton(getString(R.string.move_here), InkStyle.SECONDARY_SCALE) { moveBefore(row.before) }
     }
 

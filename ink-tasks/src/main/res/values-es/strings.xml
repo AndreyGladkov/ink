@@ -5,7 +5,7 @@
 
     <string name="new_task">Nueva tarea</string>
     <string name="no_tasks">No hay tareas</string>
-    <string name="done_count">Completadas (%1$d)</string>
+    <string name="done_tasks">Completadas</string>
     <string name="check">Marcar «%1$s» como completada</string>
     <string name="uncheck">Marcar «%1$s» como pendiente</string>
     <string name="move_where">¿Adónde mover?</string>

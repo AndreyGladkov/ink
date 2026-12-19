@@ -5,7 +5,7 @@
 
     <string name="new_task">Nuova attività</string>
     <string name="no_tasks">Nessuna attività</string>
-    <string name="done_count">Completate (%1$d)</string>
+    <string name="done_tasks">Completate</string>
     <string name="check">Segna «%1$s» come completata</string>
     <string name="uncheck">Segna «%1$s» come da completare</string>
     <string name="move_where">Dove spostare?</string>
