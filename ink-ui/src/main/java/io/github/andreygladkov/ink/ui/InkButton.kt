@@ -211,15 +211,20 @@ open class InkButton @JvmOverloads constructor(
     private fun updateIconPadding() {
         if (paddingPx == 0) return
         val iconSpace = iconSizePx + iconGapPx
-        val top = if (hasLabel && iconPosition == IconPosition.TOP) paddingPx + iconSpace else paddingPx
-        val bottom = if (hasLabel && iconPosition == IconPosition.BOTTOM) paddingPx + iconSpace else paddingPx
-        val start = when {
-            hasLabel && iconPosition == IconPosition.START -> paddingPx + iconSpace
-            paddingLeft == paddingPx + iconSpace -> paddingPx
-            else -> paddingLeft
-        }
+        val top = sideWithIcon(IconPosition.TOP, paddingTop)
+        val bottom = sideWithIcon(IconPosition.BOTTOM, paddingBottom)
+        val start = sideWithIcon(IconPosition.START, paddingLeft)
         if (top != paddingTop || start != paddingLeft || bottom != paddingBottom) setPadding(start, top, paddingRight, bottom)
         minWidth = if (icon != 0) iconSizePx + 2 * paddingPx else 0
+    }
+
+    private fun sideWithIcon(side: IconPosition, current: Int): Int {
+        val withIcon = paddingPx + iconSizePx + iconGapPx
+        return when {
+            hasLabel && iconPosition == side -> withIcon
+            current == withIcon -> paddingPx
+            else -> current
+        }
     }
 
     private fun drawIcon(canvas: Canvas) {

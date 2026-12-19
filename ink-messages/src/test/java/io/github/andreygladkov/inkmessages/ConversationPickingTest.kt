@@ -81,6 +81,20 @@ class ConversationPickingTest {
         assertNull(titleOrNull(root))
     }
 
+    @Test fun thePickingBarTakesThePlaceOfTheTabsAndTheListKeepsItsHeight() {
+        TestData.makeDefaultSmsApp()
+        val activity = open()
+        val root = contentRoot(activity)
+        render(root)
+        val list = visibleScreen(root)
+        val height = list.height
+        row(activity, "Мама").performLongClick()
+        render(root)
+        assertEquals(height, list.height)
+        assertTrue(top(shown(root).single { it.contentDescription == "Удалить" }) >= top(list) + list.height)
+        assertFalse(tabBar(activity).isShown)
+    }
+
     @Test fun pickingAllInACategoryDeletesOnlyItsConversations() {
         TestData.makeDefaultSmsApp()
         val activity = open()
@@ -182,6 +196,8 @@ class ConversationPickingTest {
     private fun titles(activity: MainActivity) = rows(activity).map { it.title.text.toString() }
 
     private fun row(activity: MainActivity, title: String) = rows(activity).single { it.title.text.toString() == title }
+
+    private fun top(view: View) = IntArray(2).also(view::getLocationInWindow)[1]
 
     private fun shown(root: View) = root.find<InkButton>().filter { it.isShown }
 

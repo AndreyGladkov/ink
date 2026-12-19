@@ -18,14 +18,13 @@ import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import androidx.core.content.edit
-import androidx.core.view.isGone
+import androidx.core.view.isInvisible
 import androidx.core.view.isVisible
 import io.github.andreygladkov.ink.eink.InkStyle
 import io.github.andreygladkov.ink.inkPrefs
 import io.github.andreygladkov.ink.shared.SharedSettings
 import io.github.andreygladkov.ink.ui.BackToStart
 import io.github.andreygladkov.ink.ui.InkButton
-import io.github.andreygladkov.ink.ui.InkHeader
 import io.github.andreygladkov.ink.ui.InkTabBar
 import io.github.andreygladkov.ink.ui.InkTabRow
 import io.github.andreygladkov.ink.ui.InkTextView
@@ -62,7 +61,6 @@ class MainActivity : Activity() {
     private lateinit var stateAction: InkButton
     private lateinit var roleBanner: View
     private val composeButtons = mutableListOf<InkButton>()
-    private lateinit var pickingHeader: View
     private var conversations: List<Conversation>? = null
     private var drafts: Map<Long, String>? = null
     private val reload = Runnable { load() }
@@ -114,17 +112,10 @@ class MainActivity : Activity() {
             }, onClearAll = {
                 picking.clear()
                 showPicking(redraw = true)
-            }, onDelete = ::deletePicked)
-            pickingHeader = LinearLayout(this@MainActivity).apply {
-                orientation = LinearLayout.VERTICAL
-                addView(pickingBar, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
-                addView(InkHeader.line(this@MainActivity))
-                isGone = true
-            }
-            addView(pickingHeader, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+            }, onDelete = ::deletePicked).apply { isInvisible = true }
             addView(roleBanner(), LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
             addView(content, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
-            addView(InkTabRow(this@MainActivity, tabBar), LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+            addView(PickingBar.overTabs(InkTabRow(this@MainActivity, tabBar), pickingBar), LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
             addView(pageRows, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
         }
         InkWindow.setContent(this, root)
@@ -257,7 +248,7 @@ class MainActivity : Activity() {
         picking.keepOnly(shown)
         if (shown.isEmpty()) picking.stop()
         backFromPicking.isAway = picking.isActive
-        pickingHeader.isGone = !picking.isActive
+        pickingBar.isInvisible = !picking.isActive
         if (picking.isActive) pickingBar.show(picking.size, picking.allPicked(shown))
         when {
             pickingDrawn != picking.isActive -> screens.values.forEach(ConversationListScreen::redraw)

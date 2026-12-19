@@ -23,6 +23,15 @@ import kotlin.math.roundToInt
 class InkButtonTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
 
+    @Test fun aNewTextKeepsThePaddingSetOnTheButton() {
+        val button = InkButton(context).apply {
+            text = "Входящие"
+            setPadding(20, 0, 20, 0)
+        }
+        button.text = "Входящие 1"
+        assertEquals(listOf(20, 0, 20, 0), listOf(button.paddingLeft, button.paddingTop, button.paddingRight, button.paddingBottom))
+    }
+
     @Test fun pressedBorderedButtonKeepsItsRoundedCorners() {
         val bitmap = render(pressed { isBordered = true }, width = 300, height = 150)
         assertEquals(Color.TRANSPARENT, bitmap.getPixel(0, 0))

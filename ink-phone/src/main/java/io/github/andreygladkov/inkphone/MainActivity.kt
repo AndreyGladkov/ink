@@ -39,6 +39,7 @@ class MainActivity : Activity() {
     private var screen: View? = null
     private val screens = HashMap<Tab, View>()
     private lateinit var pageRows: FrameLayout
+    private lateinit var tabs: FrameLayout
     private var appearance: List<Any>? = null
     private var pendingNumber: String? = null
     private var startTab = Tab.DIALER
@@ -52,9 +53,12 @@ class MainActivity : Activity() {
         content = FrameLayout(this)
         tabBar = InkTabBar(this, Tab.entries, inkPrefs().getBoolean(InkTabBar.PREF_LABELS, InkTabBar.LABELS_BY_DEFAULT), ::showTab, floating = true)
         pageRows = FrameLayout(this)
+        tabs = FrameLayout(this).apply {
+            addView(InkTabRow(this@MainActivity, tabBar), FrameLayout.LayoutParams(MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT))
+        }
         val bottom = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            addView(InkTabRow(this@MainActivity, tabBar), LinearLayout.LayoutParams(MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+            addView(tabs, LinearLayout.LayoutParams(MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
             addView(pageRows, LinearLayout.LayoutParams(MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
             setOnApplyWindowInsetsListener { view, insets ->
                 view.visibility = if (insets.isVisible(WindowInsets.Type.ime())) View.GONE else View.VISIBLE
@@ -174,6 +178,7 @@ class MainActivity : Activity() {
             content.addView(it)
             pageRows.addView((it as TabScreen).pageRow.apply { visibility = View.INVISIBLE },
                 FrameLayout.LayoutParams(MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT))
+            it.overTabs?.let { bar -> tabs.addView(bar, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT)) }
         }
     }
 

@@ -91,7 +91,7 @@ class ContactsScreen(private val activity: Activity) : LinearLayout(activity), T
     private val picking = Picking<Long>()
     private val back = BackToStart(activity) { if (picking.isActive) stopPicking() else closeSearch() }
     private val searchBar = searchBar()
-    private val pickingBar = PickingBar(activity, ::stopPicking, onPickAll = {
+    override val overTabs = PickingBar(activity, ::stopPicking, onPickAll = {
         picking.pickAll(shown.map { it.contact.id })
         showPicking()
     }, onClearAll = {
@@ -113,10 +113,7 @@ class ContactsScreen(private val activity: Activity) : LinearLayout(activity), T
 
     private val header = LinearLayout(activity).apply {
         orientation = VERTICAL
-        addView(FrameLayout(activity).apply {
-            addView(searchBar, FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
-            addView(pickingBar, FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
-        }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+        addView(searchBar, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
         addView(InkHeader.line(activity))
         isGone = true
     }
@@ -247,10 +244,9 @@ class ContactsScreen(private val activity: Activity) : LinearLayout(activity), T
         picking.keepOnly(ids)
         if (ids.isEmpty()) picking.stop()
         back.isAway = picking.isActive || isSearching
-        header.isGone = !picking.isActive && !isSearching
-        searchBar.isInvisible = picking.isActive
-        pickingBar.isInvisible = !picking.isActive
-        if (picking.isActive) pickingBar.show(picking.size, picking.allPicked(ids))
+        header.isGone = !isSearching
+        overTabs.isInvisible = !picking.isActive
+        if (picking.isActive) overTabs.show(picking.size, picking.allPicked(ids))
     }
 
     private fun openSearch() {

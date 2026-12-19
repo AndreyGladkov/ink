@@ -160,7 +160,10 @@ class MainActivityTest {
         seed(Fixtures.MOSCOW)
         seed(Fixtures.PARIS)
         val activity = open()
-        val next = contentRoot(activity).find<View>().single { it.contentDescription == "Следующий город" }
+        val root = contentRoot(activity)
+        render(root)
+        val next = root.find<View>().single { it.contentDescription == "Следующий город" }
+        assertTrue(next.width > root.width / 5, "${next.width} of ${root.width}")
         next.performClick()
         assertTrue("Париж" in texts(activity))
         assertEquals(Fixtures.PARIS, PlaceStore.of(context).current)

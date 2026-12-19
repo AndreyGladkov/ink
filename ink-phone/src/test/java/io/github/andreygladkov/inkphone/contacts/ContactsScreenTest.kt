@@ -32,6 +32,7 @@ import io.github.andreygladkov.ink.render
 import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkEditText
 import io.github.andreygladkov.ink.ui.InkPagedList
+import io.github.andreygladkov.ink.ui.InkTabBar
 import io.github.andreygladkov.ink.ui.LetterIndexView
 import io.github.andreygladkov.inkphone.MainActivity
 import io.github.andreygladkov.inkphone.Tab
@@ -97,9 +98,12 @@ class ContactsScreenTest {
         val list = awaitList(root)
         render(root)
         assertTrue(rows(list).size >= 10, "${rows(list)}")
+        val height = list.height
         list.find<InkButton>().single { it.text.toString() == "Анна Ахматова" }.performLongClick()
         render(root)
         assertTrue(rows(list).size >= 10, "${rows(list)}")
+        assertEquals(height, list.height)
+        assertTrue(root.find<InkTabBar<*>>().none { it.isShown })
     }
 
     @Test fun searchOpensFromThePageRowAndClosesFromItsBar() {

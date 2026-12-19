@@ -2,6 +2,8 @@ package io.github.andreygladkov.ink.ui
 
 import android.content.Context
 import android.view.Gravity
+import android.view.View
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.Toast
 import androidx.core.view.isGone
@@ -31,6 +33,7 @@ class PickingBar(
         orientation = HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
         setBackgroundColor(InkStyle.of(context).background)
+        isClickable = true
         addView(InkHeader.button(context, R.drawable.ic_close, context.getString(R.string.picking_cancel)) { onCancel() })
         addView(title, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
         addView(pickAll)
@@ -52,6 +55,15 @@ class PickingBar(
     }
 
     companion object {
+        /**
+         * Lays [bar] over [tabs], whose room it takes while picking: shown above the lists it would shrink them, and
+         * each list would be paged again from its first row, carrying the row just picked off its page.
+         */
+        fun overTabs(tabs: View, bar: PickingBar) = FrameLayout(tabs.context).apply {
+            addView(tabs, FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+            addView(bar, FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+        }
+
         fun reportFailedDeletes(context: Context, failed: Int) {
             if (failed > 0) Toast.makeText(context, context.getString(R.string.picking_delete_failed, failed), Toast.LENGTH_LONG).show()
         }
