@@ -5,6 +5,9 @@ import android.content.ClipboardManager
 import android.view.View
 import androidx.test.core.app.ApplicationProvider
 import io.github.andreygladkov.ink.A9_QUALIFIERS
+import io.github.andreygladkov.ink.SMALL_HEIGHT
+import io.github.andreygladkov.ink.SMALL_QUALIFIERS
+import io.github.andreygladkov.ink.SMALL_WIDTH
 import io.github.andreygladkov.ink.assertPureBlackAndWhite
 import io.github.andreygladkov.ink.contentRoot
 import io.github.andreygladkov.ink.eink.InkStyle
@@ -49,6 +52,18 @@ class CalculatorScreenTest {
         assertEquals("", preview(activity).text.toString())
         assertEquals(listOf("12 + 30,5 = 42,5"), tape(activity).map { it.text.toString() })
         assertPureBlackAndWhite(render(contentRoot(activity)))
+    }
+
+    @Config(qualifiers = SMALL_QUALIFIERS)
+    @Test fun onASmallScreenEveryKeyRowStaysAboveTheSettingsBar() {
+        val activity = open()
+        val root = contentRoot(activity)
+        render(root, SMALL_WIDTH, SMALL_HEIGHT)
+        fun top(view: View) = IntArray(2).also(view::getLocationInWindow)[1]
+        val equals = key(activity, "=")
+        val settings = root.find<InkButton>().single { it.contentDescription == "Настройки" }
+        assertTrue(top(equals) + equals.height <= top(settings), "= ends at ${top(equals) + equals.height}, settings start at ${top(settings)}")
+        assertPureBlackAndWhite(render(root, SMALL_WIDTH, SMALL_HEIGHT))
     }
 
     @Test fun theEqualsKeyIsFilled() {

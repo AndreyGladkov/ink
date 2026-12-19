@@ -118,6 +118,22 @@ class DialerScreen(private val activity: Activity) : LinearLayout(activity), Tab
         render()
     }
 
+    /** On a short screen the keypad gives up the height the call button would otherwise lose below the bottom edge. */
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        val full = dp(KEYPAD_HEIGHT_DP)
+        dialPad.layoutParams.height = full
+        super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+        if (MeasureSpec.getMode(heightMeasureSpec) == MeasureSpec.UNSPECIFIED) return
+        val used = paddingTop + paddingBottom + (0 until childCount).map(::getChildAt).sumOf { child ->
+            val params = child.layoutParams as LayoutParams
+            child.measuredHeight + params.topMargin + params.bottomMargin
+        }
+        val overflow = used - MeasureSpec.getSize(heightMeasureSpec)
+        if (overflow <= 0) return
+        dialPad.layoutParams.height = (full - overflow).coerceAtLeast(dp(MIN_KEYPAD_HEIGHT_DP))
+        super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+    }
+
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
         refresh()
@@ -263,6 +279,7 @@ class DialerScreen(private val activity: Activity) : LinearLayout(activity), Tab
 
         private const val GAP_DP = 8f
         private const val KEYPAD_HEIGHT_DP = 240f
+        private const val MIN_KEYPAD_HEIGHT_DP = 160f
         private const val CALL_ICON_DP = 24f
         private const val SUGGESTION_PADDING_DP = 8f
         private const val MAX_SUGGESTIONS = 100
