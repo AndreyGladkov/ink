@@ -88,6 +88,22 @@ class InkPagedListTest {
         assertTrue(list.find<TextView>().filter { it.text.startsWith("item") }.all { it.parent === page })
     }
 
+    @Test fun aSpreadPageShownInLessRoomThanItWasMadeForKeepsItsRowsWholeUntilItIsRebuilt() {
+        val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
+        val list = InkPagedList(activity, dividers = false)
+        val frame = FrameLayout(activity).apply { addView(list, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, 1050)) }
+        activity.setContentView(frame)
+        list.setAdapter(rows(activity))
+        shadowOf(Looper.getMainLooper()).idle()
+        list.layoutParams = list.layoutParams.apply { height = 600 }
+        frame.measure(View.MeasureSpec.makeMeasureSpec(A9_WIDTH, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(1648, View.MeasureSpec.EXACTLY))
+        frame.layout(0, 0, A9_WIDTH, 1648)
+        val shown = list.find<TextView>().filter { it.text.startsWith("item") }
+        assertTrue(shown.all { it.height >= 100 && (it.parent as View).height >= 100 }, "${shown.map { (it.parent as View).height }}")
+        shadowOf(Looper.getMainLooper()).idle()
+        assertTrue(list.find<TextView>().filter { it.text.startsWith("item") }.all { (it.parent as View).height >= 100 })
+    }
+
     @Test fun stretchingItemsTakeTheRoomOfAOnePageListAndTheLastOfSeveralPagesKeepsItsHeights() {
         val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
         val list = InkPagedList(activity, dividers = false)

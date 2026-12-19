@@ -348,7 +348,9 @@ class InkPagedList(
         val spread = !anchorEnd && !rowsFillPages && (current.end(page) < adapter.count && !current.endsEarly(page) || stretching.isNotEmpty() && page == 0)
         for (position in positions) {
             val row = adapter.createView(position)
-            if (spread && (stretching.isEmpty() || position in stretching)) pageView.addView(spreadRow(row), LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT, 1f))
+            if (spread && (stretching.isEmpty() || position in stretching)) {
+                pageView.addView(spreadRow(row, heights[adapter.itemId(position)] ?: 0), LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT, 1f))
+            }
             else pageView.addView(row, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
         }
         updateFooter()
@@ -359,10 +361,13 @@ class InkPagedList(
 
     /**
      * A page followed by another shares out the room its next row did not fit in, so no blank band is left under the
-     * last row: each row is centred in an equal share, which keeps the dividers halfway between rows. Rows of a uniform
-     * height are sized by their adapter to fill the page already.
+     * last row: each row is centred in an equal share, which keeps the dividers halfway between rows. A share never
+     * goes below the row's measured height, so a page shown in less room than it was made for loses its last rows
+     * instead of squeezing every row until its text is cut away. Rows of a uniform height are sized by their adapter
+     * to fill the page already.
      */
-    private fun spreadRow(row: View) = FrameLayout(context).apply {
+    private fun spreadRow(row: View, measuredPx: Int) = FrameLayout(context).apply {
+        minimumHeight = measuredPx
         addView(row, FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT, Gravity.CENTER_VERTICAL))
     }
 
@@ -468,10 +473,21 @@ class InkPagedList(
 
         override fun shouldDelayChildPressedState() = true
 
+        /** A page made for the old size is not drawn: on e-ink that frame stays visible until the panel's next refresh. */
+        private var isStale = false
+
         override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
             super.onSizeChanged(w, h, oldw, oldh)
             val keepTop = breaker != null && oldh != 0
-            post { if (repaginate(forcedStart = pendingPosition.takeIf { keepTop })) showPageOf(pendingPosition) }
+            isStale = keepTop
+            post {
+                isStale = false
+                if (repaginate(forcedStart = pendingPosition.takeIf { keepTop })) showPageOf(pendingPosition) else invalidate()
+            }
+        }
+
+        override fun dispatchDraw(canvas: Canvas) {
+            if (!isStale) super.dispatchDraw(canvas)
         }
 
         override fun onInterceptTouchEvent(event: MotionEvent): Boolean {
