@@ -25,6 +25,7 @@ import io.github.andreygladkov.ink.ui.InkScrollPager
 import io.github.andreygladkov.ink.ui.InkTextView
 import io.github.andreygladkov.ink.ui.InkWindow
 import io.github.andreygladkov.ink.ui.addSection
+import io.github.andreygladkov.ink.ui.iconButton
 import io.github.andreygladkov.inkphone.R
 import io.github.andreygladkov.inkphone.hasPermission
 import java.util.concurrent.Executors
@@ -204,7 +205,7 @@ class ContactEditActivity : Activity() {
                     }
                 }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
                 addView(removeButton { phoneList.removeView(this@apply.parent as View); phones.remove(row) },
-                    LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(GAP_DP) })
+                    LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { marginStart = dp(GAP_DP) })
             }, rowParams())
         })
     }
@@ -214,18 +215,15 @@ class ContactEditActivity : Activity() {
         val row = EmailRow(dataId, field)
         emails += row
         emailList.addView(LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            addView(field, rowParams())
-            addView(removeButton { emailList.removeView(this); emails.remove(row) }, rowParams())
-        })
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            addView(field, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            addView(removeButton { emailList.removeView(this); emails.remove(row) },
+                LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { marginStart = dp(GAP_DP) })
+        }, rowParams())
     }
 
-    private fun removeButton(onClick: () -> Unit) = InkButton(this).apply {
-        setText(R.string.remove)
-        textScale = InkStyle.SECONDARY_SCALE
-        icon = R.drawable.ic_close
-        iconPosition = InkButton.IconPosition.START
-        iconSizeDp = ICON_DP
+    private fun removeButton(onClick: () -> Unit) = iconButton(this, R.drawable.ic_delete, getString(R.string.remove)).apply {
         setOnClickListener { onClick() }
     }
 
