@@ -1,6 +1,7 @@
 package io.github.andreygladkov.inkmessages.thread
 
 import android.app.NotificationManager
+import android.os.Looper
 import androidx.core.app.NotificationCompat
 import io.github.andreygladkov.ink.A9_QUALIFIERS
 import io.github.andreygladkov.ink.assertPureBlackAndWhite
@@ -80,6 +81,8 @@ class ThreadActivityTest {
         val rows = contentRoot(activity).find<BubbleRow>()
         val outgoing = rows.first { it.gravity and android.view.Gravity.END == android.view.Gravity.END }
         val incoming = rows.first { it.gravity and android.view.Gravity.END != android.view.Gravity.END }
+        render(contentRoot(activity))
+        shadowOf(Looper.getMainLooper()).idle()
         val bitmap = render(contentRoot(activity))
         val outBubble = outgoing.find<BubbleView>().single()
         val inBubble = incoming.find<BubbleView>().single()

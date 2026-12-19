@@ -88,7 +88,7 @@ class InkPagedListTest {
         assertTrue(list.find<TextView>().filter { it.text.startsWith("item") }.all { it.parent === page })
     }
 
-    @Test fun aSpreadPageShownInLessRoomThanItWasMadeForKeepsItsRowsWholeUntilItIsRebuilt() {
+    @Test fun aPageMadeForMoreRoomIsNotDrawnUntilItIsRebuiltWithWholeRows() {
         val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
         val list = InkPagedList(activity, dividers = false)
         val frame = FrameLayout(activity).apply { addView(list, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, 1050)) }
@@ -96,12 +96,14 @@ class InkPagedListTest {
         list.setAdapter(rows(activity))
         shadowOf(Looper.getMainLooper()).idle()
         list.layoutParams = list.layoutParams.apply { height = 600 }
-        frame.measure(View.MeasureSpec.makeMeasureSpec(A9_WIDTH, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(1648, View.MeasureSpec.EXACTLY))
-        frame.layout(0, 0, A9_WIDTH, 1648)
-        val shown = list.find<TextView>().filter { it.text.startsWith("item") }
-        assertTrue(shown.all { it.height >= 100 && (it.parent as View).height >= 100 }, "${shown.map { (it.parent as View).height }}")
+        val page = list.find<TextView>().first { it.text.startsWith("item") }.parent.parent as View
+        val stale = render(frame)
+        val pageBottom = IntArray(2).also(page::getLocationInWindow)[1] + page.height
+        assertTrue((0 until pageBottom).all { y -> (0 until A9_WIDTH).all { x -> stale.getPixel(x, y) == stale.getPixel(0, 0) } }, "the old page was drawn")
         shadowOf(Looper.getMainLooper()).idle()
-        assertTrue(list.find<TextView>().filter { it.text.startsWith("item") }.all { (it.parent as View).height >= 100 })
+        render(frame)
+        val rows = list.find<TextView>().filter { it.text.startsWith("item") }
+        assertTrue(rows.all { (it.parent as View).height >= 100 }, "${rows.map { (it.parent as View).height }}")
     }
 
     @Test fun stretchingItemsTakeTheRoomOfAOnePageListAndTheLastOfSeveralPagesKeepsItsHeights() {
