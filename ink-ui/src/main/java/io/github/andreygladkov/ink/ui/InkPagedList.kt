@@ -191,6 +191,7 @@ class InkPagedList(
         val sides = (NUMBER_SIDE_PADDING_DP * resources.displayMetrics.density).roundToInt()
         label.setPadding(sides, label.paddingTop, sides, label.paddingBottom)
         label.minHeight = 0
+        label.isFillRounded = true
         label.contentDescription = description
         label.setOnClickListener { onClick() }
         if (scrollList != null) footerRow().also { middle.addView(label, 0, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT)) }

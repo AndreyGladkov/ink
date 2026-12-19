@@ -160,6 +160,7 @@ class InkPagedListTest {
         render(list, A9_WIDTH, 1200)
         val settings = list.find<InkButton>().single { it.contentDescription == "Настройки" }
         assertTrue(settings.isShown && settings.width > 0)
+        assertTrue(settings.isFillRounded)
         settings.performClick()
         assertEquals(1, opened)
     }
