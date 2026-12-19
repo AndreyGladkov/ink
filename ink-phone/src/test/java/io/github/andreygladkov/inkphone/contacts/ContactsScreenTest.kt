@@ -21,6 +21,7 @@ import io.github.andreygladkov.ink.assertPureBlackAndWhite
 import io.github.andreygladkov.ink.contentRoot
 import io.github.andreygladkov.ink.eink.InkStyle
 import io.github.andreygladkov.ink.find
+import io.github.andreygladkov.ink.findOnPages
 import io.github.andreygladkov.ink.idleUntil
 import io.github.andreygladkov.ink.inkPrefs
 import io.github.andreygladkov.ink.render
@@ -301,7 +302,7 @@ class ContactsScreenTest {
         val activity = Robolectric.buildActivity(ContactCardActivity::class.java, ContactCardActivity.intent(context, 200)).setup().get()
         val root = contentRoot(activity)
         idleUntil { root.find<TextView>().any { it.text.toString() == "+7 701 111 22 33" } }
-        val texts = root.find<TextView>().map { it.text.toString() }
+        val texts = root.findOnPages<TextView>().map { it.text.toString() }
         assertTrue("Мобильный · по умолчанию" in texts, texts.toString())
         assertTrue("konstantin@example.com" in texts)
         assertTrue("Google · me@gmail.com" in texts)
@@ -340,6 +341,20 @@ class ContactsScreenTest {
         val root = contentRoot(activity)
         idleUntil { root.find<TextView>().any { it.text.toString() == "В контакты" } }
         assertPureBlackAndWhite(render(root))
+    }
+
+    @Test fun theCardIsPagedWithTheWayBackAtTheStartOfItsPageRow() {
+        FakeContactsProvider.addContact(300, "Длинный", phones = (1..12).map { "+7 700 000 00 ${10 + it}" })
+        grantContacts()
+        val activity = Robolectric.buildActivity(ContactCardActivity::class.java, ContactCardActivity.intent(context, 300)).setup().get()
+        val root = contentRoot(activity)
+        idleUntil { root.find<InkButton>().any { it.isShown && it.contentDescription == "Следующая страница" } }
+        render(root)
+        val back = root.find<InkButton>().single { it.contentDescription == "Назад" }
+        assertEquals(0, IntArray(2).also(back::getLocationInWindow)[0])
+        assertTrue(root.find<TextView>().any { it.isShown && it.text.toString() == "Длинный" })
+        back.performClick()
+        assertTrue(activity.isFinishing)
     }
 
     @Test fun newContactEditorRendersBlackAndWhite() {

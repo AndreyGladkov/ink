@@ -14,7 +14,6 @@ import android.text.SpannableStringBuilder
 import android.view.Gravity
 import android.view.View
 import android.widget.LinearLayout
-import android.widget.ScrollView
 import io.github.andreygladkov.ink.eink.InkStyle
 import io.github.andreygladkov.ink.inkPrefs
 import io.github.andreygladkov.ink.ui.DottedDrawable
@@ -22,9 +21,10 @@ import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkButtonRow
 import io.github.andreygladkov.ink.ui.InkChoiceRow
 import io.github.andreygladkov.ink.ui.InkHeader
+import io.github.andreygladkov.ink.ui.InkPagedItems
+import io.github.andreygladkov.ink.ui.InkPagedList
 import io.github.andreygladkov.ink.ui.InkTextView
 import io.github.andreygladkov.ink.ui.InkWindow
-import io.github.andreygladkov.ink.ui.addSection
 import io.github.andreygladkov.inkphone.R
 import io.github.andreygladkov.inkphone.call.CallLauncher
 import io.github.andreygladkov.inkphone.call.ContactLookup
@@ -45,25 +45,19 @@ import kotlin.math.roundToInt
 class ContactCardActivity : Activity() {
     private val density get() = resources.displayMetrics.density
     private val accountLabels by lazy { AccountLabels(this) }
-    private lateinit var body: LinearLayout
+    private lateinit var list: InkPagedList
     private lateinit var header: View
+    private var rows = InkPagedItems(this)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        body = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            val padding = dp(PADDING_DP)
-            setPadding(padding, 0, padding, padding)
-        }
+        list = InkPagedList(this, dividers = false)
+        list.addFooterView(InkHeader.back(this, ::finish), atStart = true)
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            header = InkHeader.of(this@ContactCardActivity, "", ::finish)
+            header = InkHeader.of(this@ContactCardActivity, "", null)
             addView(header)
-            addView(ScrollView(this@ContactCardActivity).apply {
-                isVerticalScrollBarEnabled = false
-                overScrollMode = View.OVER_SCROLL_NEVER
-                addView(body)
-            }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+            addView(list, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
         }
         InkWindow.setContent(this, root)
     }
@@ -123,37 +117,43 @@ class ContactCardActivity : Activity() {
     }
 
     private fun show(details: ContactDetails?, history: List<CallLogEntry>) {
-        body.removeAllViews()
-        if (details == null) {
-            body.addView(text(getString(R.string.contact_not_found)))
-            return
-        }
-        InkHeader.setTitle(header, details.name)
-        body.addView(actions(details))
-        if (details.phones.isNotEmpty()) {
-            body.addSection(getString(R.string.card_phones))
-            details.phones.forEachIndexed { index, phone ->
-                if (index > 0) body.addView(dottedLine())
-                body.addView(phoneRow(phone, canMakeDefault = details.phones.size > 1 && !phone.isDefault && phone.dataId >= 0))
+        val shownFrom = rows.keyAt(list.firstPosition)
+        rows = InkPagedItems(this).apply {
+            if (details == null) return@apply item { text(getString(R.string.contact_not_found)) }
+            item { actions(details) }
+            if (details.phones.isNotEmpty()) {
+                section(getString(R.string.card_phones))
+                details.phones.forEachIndexed { index, phone ->
+                    item { lineAbove(index > 0, phoneRow(phone, canMakeDefault = details.phones.size > 1 && !phone.isDefault && phone.dataId >= 0)) }
+                }
+            }
+            if (details.emails.isNotEmpty()) {
+                section(getString(R.string.card_emails))
+                details.emails.forEach { item { text(it) } }
+            }
+            if (history.isNotEmpty()) {
+                val labels = CallLabels(this@ContactCardActivity)
+                section(getString(R.string.card_history))
+                history.forEachIndexed { index, entry ->
+                    item {
+                        lineAbove(index > 0, text(SpannableStringBuilder(labels.summary(entry)).append(duration(entry))).apply { isBold = entry.type == CallType.MISSED })
+                    }
+                }
+            }
+            if (details.id >= 0 && details.phones.isNotEmpty()) item { speedDial(details) }
+            if (details.accounts.isNotEmpty()) {
+                section(getString(R.string.card_accounts))
+                details.accounts.forEach { item { text(accountLabels.label(it)) } }
             }
         }
-        if (details.emails.isNotEmpty()) {
-            body.addSection(getString(R.string.card_emails))
-            details.emails.forEach { body.addView(text(it)) }
-        }
-        if (history.isNotEmpty()) {
-            val labels = CallLabels(this)
-            body.addSection(getString(R.string.card_history))
-            history.forEachIndexed { index, entry ->
-                if (index > 0) body.addView(dottedLine())
-                body.addView(text(SpannableStringBuilder(labels.summary(entry)).append(duration(entry))).apply { isBold = entry.type == CallType.MISSED })
-            }
-        }
-        if (details.id >= 0 && details.phones.isNotEmpty()) addSpeedDial(details)
-        if (details.accounts.isNotEmpty()) {
-            body.addSection(getString(R.string.card_accounts))
-            details.accounts.forEach { body.addView(text(accountLabels.label(it))) }
-        }
+        details?.let { InkHeader.setTitle(header, it.name) }
+        list.replaceAdapter(rows, shownFrom?.let(rows::positionOf) ?: 0)
+    }
+
+    private fun lineAbove(shown: Boolean, row: View): View = if (!shown) row else LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        addView(dottedLine())
+        addView(row)
     }
 
     private fun actions(details: ContactDetails) = InkButtonRow(this, dp(ROW_GAP_DP), InkStyle.SECONDARY_SCALE).apply {
@@ -188,15 +188,15 @@ class ContactCardActivity : Activity() {
         }
     }
 
-    private fun addSpeedDial(details: ContactDetails) {
+    private fun speedDial(details: ContactDetails): View {
         val speedDial = SpeedDial(inkPrefs())
         val numbers = details.phones.map { it.number }
         val number = (details.phones.firstOrNull { it.isDefault } ?: details.phones.first()).number
         val options = listOf<Char?>(null) + SpeedDial.KEYS
-        body.addView(InkChoiceRow(this, getString(R.string.speed_dial),
+        return InkChoiceRow(this, getString(R.string.speed_dial),
             options.map { it to (it?.toString() ?: getString(R.string.speed_dial_none)) }, speedDial.keyFor(numbers),
             decorate = { isBordered = false }, isJoined = false,
-        ) { key -> speedDial.assign(key, number, numbers) })
+        ) { key -> speedDial.assign(key, number, numbers) }
     }
 
     private fun action(text: Int, icon: Int, onClick: () -> Unit) = InkButton(this).apply {
@@ -281,7 +281,6 @@ class ContactCardActivity : Activity() {
         private const val REQUEST_READ = 63
         private const val HISTORY_SIZE = 10
         private const val ACTION_ICON_DP = 20f
-        private const val PADDING_DP = 16f
         private const val ROW_GAP_DP = 6f
         private val loader = Executors.newSingleThreadExecutor()
 
