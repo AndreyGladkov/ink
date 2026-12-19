@@ -29,11 +29,13 @@ class PickingBar(
     private var allPicked = false
     private var deleteAsked = false
 
+    /** The view this bar is laid over, hidden while the bar shows so a tap cannot reach it. */
+    var covers: View? = null
+
     init {
         orientation = HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
         setBackgroundColor(InkStyle.of(context).background)
-        isClickable = true
         addView(InkHeader.button(context, R.drawable.ic_close, context.getString(R.string.picking_cancel)) { onCancel() })
         addView(title, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
         addView(pickAll)
@@ -45,6 +47,11 @@ class PickingBar(
                 render()
             }
         }
+    }
+
+    override fun setVisibility(visibility: Int) {
+        super.setVisibility(visibility)
+        covers?.visibility = if (visibility == VISIBLE) INVISIBLE else VISIBLE
     }
 
     fun show(picked: Int, allPicked: Boolean) {
@@ -62,6 +69,7 @@ class PickingBar(
         fun overTabs(tabs: View, bar: PickingBar) = FrameLayout(tabs.context).apply {
             addView(tabs, FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
             addView(bar, FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+            bar.covers = tabs
         }
 
         fun reportFailedDeletes(context: Context, failed: Int) {

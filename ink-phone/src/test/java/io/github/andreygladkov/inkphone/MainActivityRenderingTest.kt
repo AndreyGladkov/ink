@@ -50,7 +50,7 @@ class MainActivityRenderingTest {
 
     @Test fun tabsAndPageRowHideWhileKeyboardIsShown() {
         val root = contentRoot(launch())
-        val bottom = tabBar(root).parent.parent as View
+        val bottom = tabBar(root).parent.parent.parent as View
         root.dispatchApplyWindowInsets(keyboardInsets(visible = true))
         assertEquals(View.GONE, bottom.visibility)
         root.dispatchApplyWindowInsets(keyboardInsets(visible = false))
