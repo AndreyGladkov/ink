@@ -55,13 +55,13 @@ class CalculatorScreen(private val activity: Activity) : LinearLayout(activity) 
         show()
     }
 
-    /** On a short screen the keys give up the height the last row would otherwise lose below the bottom edge. */
+    /** On a short screen the keys give up height until the history above them holds a few whole lines. */
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         keypad.keyHeight = keypad.fullKeyHeight
         super.onMeasure(widthMeasureSpec, heightMeasureSpec)
         if (MeasureSpec.getMode(heightMeasureSpec) == MeasureSpec.UNSPECIFIED) return
         repeat(MAX_FITS) {
-            val overflow = untaped() - MeasureSpec.getSize(heightMeasureSpec)
+            val overflow = untaped() + MIN_TAPE_LINES * dp(TAPE_LINE_DP) - MeasureSpec.getSize(heightMeasureSpec)
             if (overflow <= 0 || keypad.keyHeight == keypad.minKeyHeight) return
             keypad.keyHeight = (keypad.keyHeight - (overflow + keypad.rowCount - 1) / keypad.rowCount).coerceAtLeast(keypad.minKeyHeight)
             super.onMeasure(widthMeasureSpec, heightMeasureSpec)
@@ -153,10 +153,11 @@ class CalculatorScreen(private val activity: Activity) : LinearLayout(activity) 
 
     private companion object {
         const val MAX_FITS = 3
+        const val MIN_TAPE_LINES = 3
         val EXPRESSION_SCALES = listOf(2.5f, 2f, 1.6f, 1.3f)
         val PREVIEW_SCALES = listOf(InkStyle.DISPLAY_SCALE, InkStyle.TITLE_SCALE, 1f)
         const val PADDING_DP = 16f
         const val GAP_DP = 8f
-        const val TAPE_LINE_DP = 48f
+        const val TAPE_LINE_DP = 36f
     }
 }

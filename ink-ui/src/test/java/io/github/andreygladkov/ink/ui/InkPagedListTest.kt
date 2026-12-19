@@ -86,6 +86,30 @@ class InkPagedListTest {
         assertTrue(list.find<TextView>().filter { it.text.startsWith("item") }.all { it.parent === page })
     }
 
+    @Test fun stretchingItemsTakeTheRoomOfAOnePageListAndTheLastOfSeveralPagesKeepsItsHeights() {
+        val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
+        val list = InkPagedList(activity, dividers = false)
+        val frame = FrameLayout(activity).apply { addView(list, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, 1000)) }
+        activity.setContentView(frame)
+        fun stretching(count: Int) = object : InkPagedList.Adapter {
+            override val count = count
+            override fun itemId(position: Int) = position.toLong()
+            override fun createView(position: Int): View = TextView(activity).apply { text = "item $position"; height = 150 }
+            override fun stretches(position: Int) = position > 0
+        }
+        list.setAdapter(stretching(3))
+        shadowOf(Looper.getMainLooper()).idle()
+        val rows = list.find<TextView>()
+        assertEquals(150, rows.first().height)
+        assertTrue(rows.drop(1).all { (it.parent as View).height > 300 }, rows.map { (it.parent as View).height }.toString())
+
+        list.setAdapter(stretching(12))
+        shadowOf(Looper.getMainLooper()).idle()
+        list.showPage(list.pageCount - 1)
+        val last = list.find<TextView>()
+        assertTrue(last.all { it.height == 150 && it.parent === last.first().parent })
+    }
+
     @Test fun aChatAsksPastItsOldestPageGetsNothing() {
         val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
         val list = InkPagedList(activity, anchorEnd = true, dividers = false)

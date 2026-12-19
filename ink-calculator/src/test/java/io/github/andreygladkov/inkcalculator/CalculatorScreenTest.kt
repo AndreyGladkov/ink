@@ -55,7 +55,8 @@ class CalculatorScreenTest {
     }
 
     @Config(qualifiers = SMALL_QUALIFIERS)
-    @Test fun onASmallScreenEveryKeyRowStaysAboveTheSettingsBar() {
+    @Test fun onASmallScreenThreeHistoryLinesStayOverTheKeysAndEveryKeyRowAboveTheSettings() {
+        (1..5).forEach { store.remember(TapeLine("$it+$it", "${it * 2}")) }
         val activity = open()
         val root = contentRoot(activity)
         render(root, SMALL_WIDTH, SMALL_HEIGHT)
@@ -63,6 +64,7 @@ class CalculatorScreenTest {
         val equals = key(activity, "=")
         val settings = root.find<InkButton>().single { it.contentDescription == "Настройки" }
         assertTrue(top(equals) + equals.height <= top(settings), "= ends at ${top(equals) + equals.height}, settings start at ${top(settings)}")
+        assertTrue(tape(activity).size >= 3, "${tape(activity).size} history lines shown")
         assertPureBlackAndWhite(render(root, SMALL_WIDTH, SMALL_HEIGHT))
     }
 

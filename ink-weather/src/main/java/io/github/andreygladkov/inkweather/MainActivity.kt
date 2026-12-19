@@ -11,6 +11,7 @@ import android.widget.LinearLayout
 import io.github.andreygladkov.ink.eink.InkStyle
 import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkFloatingBar
+import io.github.andreygladkov.ink.ui.InkTabRow
 import io.github.andreygladkov.ink.ui.InkWindow
 import io.github.andreygladkov.inkweather.forecast.ForecastCache
 import io.github.andreygladkov.inkweather.forecast.Source
@@ -21,7 +22,6 @@ import io.github.andreygladkov.inkweather.places.PlacesActivity
 import io.github.andreygladkov.inkweather.places.SearchActivity
 import io.github.andreygladkov.inkweather.settings.SettingsActivity
 import io.github.andreygladkov.inkweather.ui.ForecastView
-import io.github.andreygladkov.inkweather.ui.PlaceBar
 import io.github.andreygladkov.inkweather.widget.WidgetUpdater
 import io.github.andreygladkov.ink.R as InkR
 
@@ -33,7 +33,8 @@ class MainActivity : Activity() {
     private lateinit var floating: InkFloatingBar
     private lateinit var placeName: InkButton
     private lateinit var forecast: ForecastView
-    private lateinit var bar: PlaceBar
+    private lateinit var placeRow: InkTabRow
+    private var shownPlace: Long? = null
     private val loading = HashMap<Long, Source>()
     private val failures = HashMap<Long, Weather.Failure>()
     private var askingForFirstPlace = false
@@ -43,15 +44,16 @@ class MainActivity : Activity() {
         style = InkStyle.of(this)
         showRequested(intent)
         forecast = ForecastView(this, WeatherFormat(this)) { refresh(force = true) }
-        bar = PlaceBar(this, onPrev = { step(-1) }, onNext = { step(1) })
         floating = InkFloatingBar(this)
         placeName = floating.add(R.drawable.ic_list, getString(R.string.places)) { startActivity(PlacesActivity.intent(this)) }
-        floating.add(InkR.drawable.ic_settings, getString(InkR.string.settings)) { startActivity(SettingsActivity.intent(this)) }
+        placeRow = InkTabRow(this, floating, R.string.prev_place, R.string.next_place, ::step)
+        forecast.pages.setPageNumberAction(InkR.drawable.ic_settings, getString(InkR.string.settings)) { startActivity(SettingsActivity.intent(this)) }
+        val pageRow = forecast.pages.detachFooter()
         InkWindow.setContent(this, LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             addView(forecast, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
-            addView(floating, InkFloatingBar.layoutParams(this@MainActivity))
-            addView(bar, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+            addView(placeRow, InkFloatingBar.layoutParams(this@MainActivity))
+            addView(pageRow, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         })
     }
 
@@ -96,19 +98,21 @@ class MainActivity : Activity() {
     }
 
     private fun show() {
-        val places = store.places
         val place = store.current ?: return
+        if (place.id != shownPlace) placeRow.clearStops()
+        shownPlace = place.id
         floating.name(placeName, place.name)
         forecast.show(cache.load(place), place.id in loading, failures[place.id], Source.of(this), Weather.now())
-        bar.show(places.indexOfFirst { it.id == place.id }, places.size)
     }
 
-    private fun step(by: Int) {
+    private fun step(by: Int): Boolean {
         val places = store.places
-        val next = places.getOrNull(places.indexOfFirst { it.id == store.current?.id } + by) ?: return
+        val next = places.getOrNull(places.indexOfFirst { it.id == store.current?.id } + by) ?: return false
         store.show(next.id)
+        forecast.pages.showPage(0)
         show()
         refresh(force = false)
+        return true
     }
 
     /**

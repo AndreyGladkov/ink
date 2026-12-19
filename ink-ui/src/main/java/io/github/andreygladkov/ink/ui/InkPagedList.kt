@@ -44,6 +44,12 @@ class InkPagedList(
          * item. [pageHeightPx] lets the items share out a page's height among themselves.
          */
         fun uniformHeight(widthPx: Int, pageHeightPx: Int): Int? = null
+
+        /**
+         * Whether the item at [position] takes a share of the room its page leaves, instead of the rows sharing it alike.
+         * The last of several pages keeps its rows at their own height, as any list's last page does.
+         */
+        fun stretches(position: Int): Boolean = false
     }
 
     var onPageShown: ((firstPosition: Int) -> Unit)? = null
@@ -282,10 +288,12 @@ class InkPagedList(
         // After a resize the page is rebuilt around this item; for a chat it is the newest one shown, so the bottom stays put.
         pendingPosition = if (anchorEnd) (current.end(page) - 1).coerceAtLeast(start) else start
         pageView.removeAllViews()
-        val spread = !anchorEnd && !rowsFillPages && current.end(page) < adapter.count
-        for (position in start until current.end(page)) {
+        val positions = start until current.end(page)
+        val stretching = positions.filter(adapter::stretches).toSet()
+        val spread = !anchorEnd && !rowsFillPages && (current.end(page) < adapter.count || stretching.isNotEmpty() && page == 0)
+        for (position in positions) {
             val row = adapter.createView(position)
-            if (spread) pageView.addView(spreadRow(row), LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT, 1f))
+            if (spread && (stretching.isEmpty() || position in stretching)) pageView.addView(spreadRow(row), LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT, 1f))
             else pageView.addView(row, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
         }
         updateFooter()
