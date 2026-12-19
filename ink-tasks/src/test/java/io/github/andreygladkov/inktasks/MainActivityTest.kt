@@ -160,36 +160,6 @@ class MainActivityTest {
         assertEquals(TaskActivity::class.java.name, shadowOf(activity).nextStartedActivity.component?.className)
     }
 
-    @Test fun theArrowsAtTheBottomGoThroughTheListsInTheirOrderAndRoundFromTheLastToTheFirst() {
-        Fixtures.write(context, "Дом", home)
-        Fixtures.write(context, "Работа", "- [ ] Отправить отчёт\n")
-        Fixtures.write(context, "Книги", "")
-        val activity = open().get()
-        assertEquals("Дом", header(activity).text.toString())
-        switch(activity, "Следующий список").performClick()
-        assertEquals("Книги", header(activity).text.toString())
-        switch(activity, "Следующий список").performClick()
-        assertEquals("Работа", header(activity).text.toString())
-        assertEquals(listOf("Отправить отчёт"), titles(activity))
-        switch(activity, "Следующий список").performClick()
-        assertEquals("Дом", header(activity).text.toString())
-        switch(activity, "Предыдущий список").performClick()
-        assertEquals("Работа", header(activity).text.toString())
-        assertEquals("Работа", TaskLists.of(context).current)
-        assertPureBlackAndWhite(render(contentRoot(activity)))
-    }
-
-    @Test fun theArrowsAreHiddenWithOneListAndWhileMoving() {
-        Fixtures.write(context, "Дом", home)
-        val alone = open().get()
-        assertEquals(View.GONE, switch(alone, "Следующий список").visibility)
-        Fixtures.write(context, "Работа", "")
-        val milk = TaskLists.of(context).read("Дом").tasks[0].ref
-        val moving = open(MainActivity.move(context, milk)).get()
-        assertEquals(View.GONE, switch(moving, "Следующий список").visibility)
-        assertEquals(View.GONE, switch(moving, "Предыдущий список").visibility)
-    }
-
     @Test fun aMovedTaskGoesWhereTheMarkIsTapped() {
         Fixtures.write(context, "Дом", home)
         val milk = TaskLists.of(context).read("Дом").tasks[0].ref
@@ -233,15 +203,18 @@ class MainActivityTest {
         assertEquals(listOf("Купить молоко\nЗавтра, 10:00", "Полить цветы"), titles(open().get()))
     }
 
-    @Test fun theListNameAndNewTaskFloatAboveThePageRowWhichOpensSettings() {
+    @Test fun theListNameFloatsAboveAPageRowWithNewTaskAtItsStartAndSettingsOnItsNumber() {
         Fixtures.write(context, "Дом", home)
         val activity = open().get()
         val root = contentRoot(activity)
         val floating = root.find<InkFloatingBar>().single()
-        assertEquals(listOf("Списки", "Новая задача"), floating.find<InkButton>().map { it.contentDescription.toString() })
+        assertEquals(listOf("Списки"), floating.find<InkButton>().map { it.contentDescription.toString() })
         assertTrue(header(activity).isSelected)
         val settings = root.find<InkButton>().single { it.contentDescription == "Настройки" }
+        val add = root.find<InkButton>().single { it.contentDescription == "Новая задача" }
         render(root)
+        assertEquals(0, IntArray(2).also(add::getLocationInWindow)[0])
+        assertTrue(root.find<InkButton>().none { it.contentDescription == "Следующий список" || it.contentDescription == "Предыдущий список" })
         assertTrue(IntArray(2).also(settings::getLocationInWindow)[1] > IntArray(2).also(floating::getLocationInWindow)[1])
         settings.performClick()
         assertEquals(SettingsActivity::class.java.name, shadowOf(activity).nextStartedActivity.component?.className)
@@ -266,7 +239,6 @@ class MainActivityTest {
         .filter { it.visibility == View.VISIBLE && it.contentDescription == null && it.isClickable && it.icon == 0 && it.text.isNotEmpty() && it.text.toString() !in setOf("Сюда") && !it.text.startsWith("Выполнено") }
         .map { it.text.toString() }
 
-    private fun switch(activity: MainActivity, description: String) = contentRoot(activity).find<InkButton>().single { it.contentDescription == description }
 
 
     private fun afterMark() = shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(MarkPause.SHOWN_MS))

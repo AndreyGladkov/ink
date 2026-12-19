@@ -9,7 +9,6 @@ import android.view.Gravity
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.LinearLayout
-import io.github.andreygladkov.ink.eink.A9Panel
 import io.github.andreygladkov.ink.eink.InkStyle
 import io.github.andreygladkov.ink.shared.SharedSettings
 import io.github.andreygladkov.ink.ui.BackToStart
@@ -46,8 +45,6 @@ class MainActivity : Activity() {
     private lateinit var title: InkButton
     private lateinit var add: View
     private lateinit var list: InkPagedList
-    private lateinit var prevList: InkButton
-    private lateinit var nextList: InkButton
     private lateinit var empty: InkTextView
     private lateinit var pickFolder: InkButton
     private lateinit var back: BackToStart
@@ -66,13 +63,12 @@ class MainActivity : Activity() {
         takeList(intent)
         floating = InkFloatingBar(this)
         title = floating.add(R.drawable.ic_list, getString(R.string.lists)) { if (moving == null && lists.isAvailable) startActivity(ListsActivity.intent(this)) }
-        add = floating.add(R.drawable.ic_add, getString(R.string.new_task)) { startActivity(TaskActivity.create(this, lists.current)) }
         list = InkPagedList(this)
         list.setPageNumberAction(InkR.drawable.ic_settings, getString(InkR.string.settings)) { startActivity(SettingsActivity.intent(this)) }
-        prevList = listButton(InkR.drawable.ic_chevron_left, R.string.prev_list, -1)
-        nextList = listButton(InkR.drawable.ic_chevron_right, R.string.next_list, 1)
-        list.addFooterView(prevList, atStart = true)
-        list.addFooterView(nextList)
+        add = iconButton(this, R.drawable.ic_add, getString(R.string.new_task)).apply {
+            setOnClickListener { startActivity(TaskActivity.create(this@MainActivity, lists.current)) }
+        }
+        list.addFooterView(add, atStart = true)
         empty = InkTextView(this).apply { gravity = Gravity.CENTER }
         pickFolder = InkButton(this).apply {
             setText(R.string.choose_folder)
@@ -157,9 +153,6 @@ class MainActivity : Activity() {
         floating.name(title, if (moving != null) getString(R.string.move_where) else name)
         title.icon = if (moving != null) 0 else R.drawable.ic_list
         add.visibility = if (moving != null || !available) View.GONE else View.VISIBLE
-        val switches = if (moving == null && available && names.size > 1) View.VISIBLE else View.GONE
-        prevList.visibility = switches
-        nextList.visibility = switches
         val done = tasks.count { it.isDone }
         rows = when {
             moving != null -> moveRows(open, moving)
@@ -174,20 +167,6 @@ class MainActivity : Activity() {
             override fun itemId(position: Int) = shown[position].hashCode().toLong()
             override fun createView(position: Int) = view(shown[position], taskRows)
         }, position.coerceAtMost(shown.size - 1).coerceAtLeast(0))
-    }
-
-    private fun listButton(icon: Int, description: Int, step: Int) = iconButton(this, icon, getString(description)).apply {
-        setOnClickListener { switchList(step) }
-    }
-
-    private fun switchList(step: Int) {
-        val lists = lists
-        val names = lists.names()
-        val at = names.indexOf(lists.current(names))
-        if (moving != null || names.size < 2 || at < 0) return
-        lists.open(names[(at + step).mod(names.size)])
-        show(position = 0)
-        A9Panel.onPageFlipped(this)
     }
 
     private fun taskRows(tasks: List<Task>): List<Row> = tasks.flatMap { task -> listOf(TaskRow(task, false)) + task.subtasks.map { TaskRow(it, true) } }

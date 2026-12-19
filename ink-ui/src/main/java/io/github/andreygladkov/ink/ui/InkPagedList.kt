@@ -57,8 +57,8 @@ class InkPagedList(
     private val towardsTop = if (anchorEnd) 1 else -1
     private val prev = pagerButton(R.drawable.ic_page_up, R.string.page_prev) { flip(page + towardsTop) }
     private val next = pagerButton(R.drawable.ic_page_down, R.string.page_next) { flip(page - towardsTop) }
-    private val startSlot = FooterSlot(context, lineAtEnd = true)
-    private val endSlot = FooterSlot(context, lineAtEnd = false)
+    private val startSlot = FooterSlot(context, lineAtEnd = true, prev)
+    private val endSlot = FooterSlot(context, lineAtEnd = false, next)
     private var label: InkTextView = InkTextView(context).apply {
         gravity = Gravity.CENTER
         textScale = InkStyle.SECONDARY_SCALE
@@ -154,9 +154,9 @@ class InkPagedList(
 
     /**
      * An end of the page row, as wide as a button even while empty, so the page buttons beside it keep their place
-     * from screen to screen. A short line sets what it holds apart from the page buttons.
+     * from screen to screen. A short line sets what it holds apart from the [pageButton] beside it, while there is one.
      */
-    private class FooterSlot(context: Context, private val lineAtEnd: Boolean) : LinearLayout(context) {
+    private class FooterSlot(context: Context, private val lineAtEnd: Boolean, private val pageButton: View) : LinearLayout(context) {
         private val line = VerticalLineDrawable(context)
 
         init {
@@ -170,7 +170,7 @@ class InkPagedList(
 
         override fun dispatchDraw(canvas: Canvas) {
             super.dispatchDraw(canvas)
-            if ((0 until childCount).none { getChildAt(it).visibility == VISIBLE }) return
+            if (pageButton.visibility != VISIBLE || (0 until childCount).none { getChildAt(it).visibility == VISIBLE }) return
             val left = if (lineAtEnd) width - line.intrinsicWidth else 0
             line.setBounds(left, 0, left + line.intrinsicWidth, height)
             line.draw(canvas)
@@ -286,6 +286,8 @@ class InkPagedList(
         val hasLast = page < current.knownPages - 1
         prev.visibility = if (if (anchorEnd) hasLast else hasFirst) VISIBLE else INVISIBLE
         next.visibility = if (if (anchorEnd) hasFirst else hasLast) VISIBLE else INVISIBLE
+        startSlot.invalidate()
+        endSlot.invalidate()
         label.text = when {
             count == 0 -> ""
             anchorEnd && !current.isComplete -> ""

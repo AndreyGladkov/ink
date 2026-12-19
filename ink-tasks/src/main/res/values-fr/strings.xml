@@ -66,8 +66,6 @@
 
     <string name="lists">Listes</string>
     <string name="new_list">Nouvelle liste</string>
-    <string name="prev_list">Liste précédente</string>
-    <string name="next_list">Liste suivante</string>
     <string name="list">Liste</string>
     <string name="edit_list">Modifier « %1$s »</string>
     <string name="list_name_hint">Nom de la liste</string>

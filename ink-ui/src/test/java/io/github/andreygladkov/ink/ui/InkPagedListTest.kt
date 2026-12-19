@@ -1,6 +1,7 @@
 package io.github.andreygladkov.ink.ui
 
 import android.app.Activity
+import android.graphics.Color
 import android.os.Looper
 import android.view.View
 import android.widget.FrameLayout
@@ -18,10 +19,12 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
@@ -147,6 +150,30 @@ class InkPagedListTest {
         val middle = label.parent as View
         val center = middle.left + label.left + label.width / 2
         assertTrue(abs(center - A9_WIDTH / 2) <= 1, "number centred at $center")
+    }
+
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun aSlotIsSetApartByALineOnlyBesideAShownPageButton() {
+        val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
+        val list = InkPagedList(activity)
+        val start = iconButton(activity, R.drawable.ic_settings, "start")
+        val end = iconButton(activity, R.drawable.ic_settings, "end")
+        list.addFooterView(start, atStart = true)
+        list.addFooterView(end)
+        activity.setContentView(FrameLayout(activity).apply { addView(list, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, 1200)) })
+        list.setAdapter(object : InkPagedList.Adapter {
+            override val count = 40
+            override fun itemId(position: Int) = position.toLong()
+            override fun createView(position: Int): View = TextView(activity).apply { height = 100 }
+        })
+        shadowOf(Looper.getMainLooper()).idle()
+        val picture = render(list, A9_WIDTH, 1200)
+        val row = start.parent.parent as View
+        fun lineAt(x: Int) = (row.top until row.bottom).any { picture.getPixel(x, it) == Color.BLACK }
+        val startSlot = start.parent as View
+        val endSlot = end.parent as View
+        assertFalse(lineAt(startSlot.right - 1), "a line beside the hidden page up")
+        assertTrue(lineAt(endSlot.left), "no line beside page down")
     }
 
     @Test fun thePageNumberActionStaysInAScrollingList() {
