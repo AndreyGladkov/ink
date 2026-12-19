@@ -106,6 +106,7 @@ class InkPagedListTest {
         list.setAdapter(stretching(12))
         shadowOf(Looper.getMainLooper()).idle()
         list.showPage(list.pageCount - 1)
+        shadowOf(Looper.getMainLooper()).idle()
         val last = list.find<TextView>().filter { it.text.startsWith("item") }
         assertTrue(last.all { it.height == 150 && it.parent === last.first().parent })
     }

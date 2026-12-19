@@ -1,6 +1,7 @@
 package io.github.andreygladkov.inkweather.ui
 
 import android.content.Context
+import android.text.TextUtils
 import android.view.Gravity
 import android.view.View
 import android.widget.FrameLayout
@@ -150,7 +151,10 @@ class ForecastView(context: Context, private val format: WeatherFormat, private 
 
     private fun day(day: Forecast.Day, today: LocalDate) = LinearLayout(context).apply {
         gravity = Gravity.CENTER_VERTICAL
-        addView(text(format.day(day.date, today)).apply { maxLines = 1 }, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
+        addView(text(format.day(day.date, today)).apply {
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
+        }, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
         addView(text(format.amount(day.precipitationMm).orEmpty(), InkStyle.SECONDARY_SCALE).apply { gravity = Gravity.END },
             LayoutParams(width(text(format.amount(WIDEST_AMOUNT).orEmpty(), InkStyle.SECONDARY_SCALE)), LayoutParams.WRAP_CONTENT))
         addView(icon(day.symbol.icon, SMALL_ICON_DP), LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply {
