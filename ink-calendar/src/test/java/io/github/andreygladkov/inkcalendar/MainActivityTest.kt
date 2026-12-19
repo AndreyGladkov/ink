@@ -19,6 +19,7 @@ import io.github.andreygladkov.ink.inkPrefs
 import io.github.andreygladkov.ink.render
 import io.github.andreygladkov.ink.ui.DayCell
 import io.github.andreygladkov.ink.ui.InkButton
+import io.github.andreygladkov.ink.ui.InkFloatingBar
 import io.github.andreygladkov.ink.ui.InkPagedList
 import io.github.andreygladkov.ink.ui.InkTextView
 import io.github.andreygladkov.inkcalendar.Fixtures.TODAY
@@ -26,6 +27,7 @@ import io.github.andreygladkov.inkcalendar.Fixtures.at
 import io.github.andreygladkov.inkcalendar.Fixtures.utcDay
 import io.github.andreygladkov.inkcalendar.event.EditActivity
 import io.github.andreygladkov.inkcalendar.event.EventActivity
+import io.github.andreygladkov.inkcalendar.settings.SettingsActivity
 import io.github.andreygladkov.inkcalendar.tasks.FakeTasksProvider
 import io.github.andreygladkov.inkcalendar.tasks.InkTasks
 import io.github.andreygladkov.inkcalendar.ui.SwipeFrame
@@ -107,6 +109,22 @@ class MainActivityTest {
         swipe(activity, upwards = false)
         swipe(activity, upwards = false)
         assertTrue(shown(activity).containsAll(listOf("Ноябрь 2026", "Четверг, 26 ноября")))
+    }
+
+    @Test fun theMonthAndNewEventFloatAboveAPageRowThatTurnsMonthsAndOpensSettings() {
+        Fixtures.allow(application)
+        val activity = open()
+        val root = contentRoot(activity)
+        render(root)
+        val floating = root.find<InkFloatingBar>().single().find<InkButton>()
+        assertEquals(listOf("Ноябрь 2026", ""), floating.map { it.text.toString() })
+        assertTrue(floating.first().isSelected)
+        val row = listOf("Предыдущий месяц", "Настройки", "Следующий месяц").map { name -> buttons(activity).single { it.isShown && it.contentDescription == name } }
+        val left = row.map { IntArray(2).also(it::getLocationInWindow)[0] }
+        assertEquals(left.sorted(), left)
+        assertTrue(row.all { IntArray(2).also(it::getLocationInWindow)[1] > IntArray(2).also(floating.first()::getLocationInWindow)[1] })
+        row[1].performClick()
+        assertEquals(SettingsActivity::class.java.name, shadowOf(activity).nextStartedActivity.component?.className)
     }
 
     @Test fun aTappedEventOpensItsCard() {

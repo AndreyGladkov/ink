@@ -23,14 +23,15 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.edit
 import io.github.andreygladkov.ink.inkPrefs
 import io.github.andreygladkov.ink.shared.SharedSettings
-import io.github.andreygladkov.ink.eink.InkStyle
 import io.github.andreygladkov.ink.ui.InkButton
+import io.github.andreygladkov.ink.ui.InkFloatingBar
 import io.github.andreygladkov.ink.ui.InkHeader
 import io.github.andreygladkov.ink.ui.InkPagedList
 import io.github.andreygladkov.ink.ui.InkTextView
 import io.github.andreygladkov.ink.ui.InkWindow
 import io.github.andreygladkov.ink.ui.MonthGrid
 import io.github.andreygladkov.ink.ui.PermissionGate
+import io.github.andreygladkov.ink.ui.iconButton
 import io.github.andreygladkov.ink.ui.twoLines
 import io.github.andreygladkov.inkcalendar.event.EditActivity
 import io.github.andreygladkov.inkcalendar.event.EventActivity
@@ -57,6 +58,7 @@ class MainActivity : Activity() {
     private lateinit var today: LocalDate
     private lateinit var selected: LocalDate
     private lateinit var month: YearMonth
+    private lateinit var floating: InkFloatingBar
     private lateinit var monthTitle: InkButton
     private lateinit var grid: MonthGrid
     private lateinit var dayLabel: InkTextView
@@ -89,15 +91,9 @@ class MainActivity : Activity() {
         today = CalendarClock.today()
         selected = savedInstanceState?.getLong(STATE_SELECTED)?.let(LocalDate::ofEpochDay) ?: today
         month = YearMonth.from(selected)
-        monthTitle = InkButton(this).apply {
-            isBordered = false
-            isBold = true
-            textScale = InkStyle.TITLE_SCALE
-            maxLines = 1
-            ellipsize = TextUtils.TruncateAt.END
-            contentDescription = getString(R.string.choose_year)
-            setOnClickListener { openYear() }
-        }
+        floating = InkFloatingBar(this)
+        monthTitle = floating.add(R.drawable.ic_date, getString(R.string.choose_year)) { openYear() }
+        floating.add(R.drawable.ic_add, getString(R.string.new_event)) { startActivity(EditActivity.create(this, selected)) }
         grid = MonthGrid(this).apply { onDay = ::select }
         dayLabel = InkTextView(this).apply {
             isBold = true
@@ -110,7 +106,16 @@ class MainActivity : Activity() {
             isBordered = false
             setOnClickListener { goToday() }
         }
-        list = InkPagedList(this)
+        list = InkPagedList(this).apply {
+            addFooterView(iconButton(this@MainActivity, InkR.drawable.ic_chevron_left, getString(InkR.string.prev_month)).apply {
+                setOnClickListener { step(-1) }
+            }, atStart = true)
+            addFooterView(iconButton(this@MainActivity, InkR.drawable.ic_chevron_right, getString(InkR.string.next_month)).apply {
+                setOnClickListener { step(1) }
+            })
+            setPageNumberAction(InkR.drawable.ic_settings, getString(InkR.string.settings)) { startActivity(SettingsActivity.intent(this@MainActivity)) }
+        }
+        val pageRow = checkNotNull(list.detachFooter())
         empty = InkTextView(this).apply {
             setText(R.string.no_events)
             gravity = Gravity.CENTER
@@ -120,14 +125,12 @@ class MainActivity : Activity() {
         permission = permissionBody()
         InkWindow.setContent(this, LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            addView(InkHeader.of(this@MainActivity, monthTitle,
-                InkHeader.button(this@MainActivity, InkR.drawable.ic_chevron_left, getString(InkR.string.prev_month)) { step(-1) },
-                InkHeader.button(this@MainActivity, InkR.drawable.ic_chevron_right, getString(InkR.string.next_month)) { step(1) },
-                InkHeader.settings(this@MainActivity) { startActivity(SettingsActivity.intent(this@MainActivity)) }))
             addView(FrameLayout(this@MainActivity).apply {
                 addView(calendar)
                 addView(permission)
             }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+            addView(floating, InkFloatingBar.layoutParams(this@MainActivity))
+            addView(pageRow, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         })
     }
 
@@ -138,9 +141,6 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
             addView(dayLabel, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
             addView(toToday)
-            addView(InkHeader.button(this@MainActivity, R.drawable.ic_add, getString(R.string.new_event)) {
-                startActivity(EditActivity.create(this@MainActivity, selected))
-            })
         }, wide())
         addView(InkHeader.line(this@MainActivity))
         addView(FrameLayout(this@MainActivity).apply {
@@ -233,7 +233,7 @@ class MainActivity : Activity() {
         val granted = gate.isGranted
         calendar.visibility = if (granted) View.VISIBLE else View.GONE
         permission.visibility = if (granted) View.GONE else View.VISIBLE
-        monthTitle.text = MonthGrid.title(month, locale)
+        floating.name(monthTitle, MonthGrid.title(month, locale))
         if (!granted) return gate.bind(grant)
         askOnce()
         val zone = CalendarClock.zone
