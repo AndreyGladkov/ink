@@ -19,7 +19,7 @@ ACTIVITY = f"{PACKAGE}/io.github.andreygladkov.inktasks.MainActivity"
 # Each task is (title, due in days from today or None, done, subtasks as (title, done), notes).
 LOCALES = {
     "en": dict(
-        folder="en-US", app_locale="en-US", settings="Settings", other_date="Other date…", opened="Buy a gift for Mum",
+        folder="en-US", app_locale="en-US", settings="Settings", change_due="Change the due date", opened="Buy a gift for Mum",
         current="Home",
         lists={
             "Home": [
@@ -47,7 +47,7 @@ LOCALES = {
         },
     ),
     "ru": dict(
-        folder="ru", app_locale="ru-RU", settings="Настройки", other_date="Другая дата…", opened="Купить подарок маме",
+        folder="ru", app_locale="ru-RU", settings="Настройки", change_due="Изменить срок", opened="Купить подарок маме",
         current="Дом",
         lists={
             "Дом": [
@@ -166,7 +166,7 @@ def shoot(device, locale):
     device.screenshot(out / "1.png", light)
     device.tap_starting(texts["opened"])
     device.screenshot(out / "2.png", light)
-    device.tap(text=texts["other_date"])
+    device.tap(desc=texts["change_due"])
     device.screenshot(out / "3.png", light)
 
     device.open_list()

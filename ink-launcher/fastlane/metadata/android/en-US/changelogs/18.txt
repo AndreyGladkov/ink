@@ -1,0 +1,1 @@
+New navigation: one row always at the bottom — the main action on the left, ▲ and ▼ turn pages, the page number opens settings, a secondary action on the right. Tabs float above it and the top bar is gone. Search, settings and the app list are in the bottom row. Clear all notifications now asks first.

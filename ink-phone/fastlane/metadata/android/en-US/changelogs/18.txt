@@ -1,0 +1,1 @@
+New navigation: one row always at the bottom — the main action on the left, ▲ and ▼ turn pages, the page number opens settings, a secondary action on the right. Tabs float above it and the top bar is gone. The dialer pages its matching contacts. The contact card is more compact, the default number has a mark, and the editor turns a screen at a time.

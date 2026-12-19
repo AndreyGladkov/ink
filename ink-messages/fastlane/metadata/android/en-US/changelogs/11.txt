@@ -1,0 +1,1 @@
+New navigation: one row always at the bottom — the main action on the left, ▲ and ▼ turn pages, the page number opens settings, a secondary action on the right. Tabs float above it and the top bar is gone. Picking conversations takes the place of the tabs, so the list stays put. The keyboard opens over the bottom row.
