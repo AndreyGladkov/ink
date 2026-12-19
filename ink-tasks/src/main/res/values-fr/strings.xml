@@ -5,7 +5,7 @@
 
     <string name="new_task">Nouvelle tâche</string>
     <string name="no_tasks">Aucune tâche</string>
-    <string name="done_count">Terminées (%1$d)</string>
+    <string name="done_tasks">Terminées</string>
     <string name="check">Marquer « %1$s » comme terminée</string>
     <string name="uncheck">Marquer « %1$s » comme non terminée</string>
     <string name="move_where">Déplacer où ?</string>
@@ -58,17 +58,15 @@
     <string name="delete">Supprimer</string>
     <string name="delete_confirm">Supprimer ?</string>
 
-    <string name="done">Terminées</string>
     <string name="no_done">Aucune tâche terminée</string>
     <string name="done_on">Terminée : %1$s</string>
     <string name="delete_done">Supprimer les tâches terminées</string>
     <string name="delete_done_confirm">Tout supprimer ?</string>
 
     <string name="lists">Listes</string>
-    <string name="new_list">Nouvelle liste</string>
     <string name="prev_list">Liste précédente</string>
     <string name="next_list">Liste suivante</string>
-    <string name="list_position">Liste %1$d sur %2$d</string>
+    <string name="new_list">Nouvelle liste</string>
     <string name="list">Liste</string>
     <string name="edit_list">Modifier « %1$s »</string>
     <string name="list_name_hint">Nom de la liste</string>

@@ -77,10 +77,11 @@ class ThreadActivityTest {
 
     @Test fun outgoingBubblesHaveTheThickerBorder() {
         val activity = open()
+        val root = contentRoot(activity)
+        val bitmap = render(root, root.width, root.height)
         val rows = contentRoot(activity).find<BubbleRow>()
         val outgoing = rows.first { it.gravity and android.view.Gravity.END == android.view.Gravity.END }
         val incoming = rows.first { it.gravity and android.view.Gravity.END != android.view.Gravity.END }
-        val bitmap = render(contentRoot(activity))
         val outBubble = outgoing.find<BubbleView>().single()
         val inBubble = incoming.find<BubbleView>().single()
         val density = context.resources.displayMetrics.density

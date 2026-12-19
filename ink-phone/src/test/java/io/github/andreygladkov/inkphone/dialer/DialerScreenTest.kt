@@ -6,6 +6,7 @@ import android.app.role.RoleManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Looper
 import android.os.SystemClock
 import android.provider.ContactsContract
 import android.view.MotionEvent
@@ -13,6 +14,9 @@ import android.view.View
 import androidx.core.content.edit
 import androidx.test.core.app.ApplicationProvider
 import io.github.andreygladkov.ink.A9_QUALIFIERS
+import io.github.andreygladkov.ink.SMALL_HEIGHT
+import io.github.andreygladkov.ink.SMALL_QUALIFIERS
+import io.github.andreygladkov.ink.SMALL_WIDTH
 import io.github.andreygladkov.ink.assertPureBlackAndWhite
 import io.github.andreygladkov.ink.contentRoot
 import io.github.andreygladkov.ink.eink.InkStyle
@@ -34,6 +38,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadow.api.Shadow
 import org.robolectric.shadows.ShadowRoleManager
+import java.time.Duration
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -60,6 +65,20 @@ class DialerScreenTest {
         val root = contentRoot(Robolectric.buildActivity(MainActivity::class.java).setup().get())
         assertTrue(root.find<InkButton>().any { it.isShown && it.text.toString() == "Сделать по умолчанию" })
         assertPureBlackAndWhite(render(root))
+    }
+
+    @Config(qualifiers = SMALL_QUALIFIERS)
+    @Test fun onASmallScreenTheKeypadShrinksSoTheCallButtonStaysAboveTheTabs() {
+        Shadow.extract<ShadowRoleManager>(context.getSystemService(RoleManager::class.java)).addHeldRole(RoleManager.ROLE_DIALER)
+        val root = contentRoot(Robolectric.buildActivity(MainActivity::class.java).setup().get())
+        render(root, SMALL_WIDTH, SMALL_HEIGHT)
+        fun top(view: View) = IntArray(2).also(view::getLocationInWindow)[1]
+        val call = root.find<InkButton>().single { it.isShown && it.text.toString() == "Вызов" }
+        val tabs = root.find<InkButton>().filter { it.isShown && it.contentDescription == "Набор" }.minOf(::top)
+        assertTrue(top(call) + call.height <= tabs, "call ends at ${top(call) + call.height}, tabs start at $tabs")
+        val two = root.find<InkButton>().single { it.contentDescription == "2" }
+        assertTrue(two.layout.height <= two.height - two.totalPaddingTop - two.totalPaddingBottom, "the key's label is cut")
+        assertPureBlackAndWhite(render(root, SMALL_WIDTH, SMALL_HEIGHT))
     }
 
     @Test fun typingShowsT9SuggestionsAndTapFillsNumber() {
@@ -139,9 +158,22 @@ class DialerScreenTest {
         assertTrue("0123456789*#".all { key(root, it).isBordered })
     }
 
-    @Test fun numberRowHasNoSettingsButton() {
+    @Test fun settingsSitInThePageRowAndNotOnTheKeypadScreen() {
         val root = contentRoot(Robolectric.buildActivity(MainActivity::class.java).setup().get())
-        assertTrue(root.find<InkButton>().none { it.isShown && it.contentDescription == "Настройки" })
+        assertTrue(root.find<DialerScreen>().single().find<InkButton>().none { it.contentDescription == "Настройки" })
+        assertEquals(1, root.find<InkButton>().count { it.isShown && it.contentDescription == "Настройки" })
+    }
+
+    @Test fun moreMatchesThanFitArePagedWithThePageRow() {
+        Shadow.extract<ShadowRoleManager>(context.getSystemService(RoleManager::class.java)).addHeldRole(RoleManager.ROLE_DIALER)
+        (10L..30L).forEach { FakeContactsProvider.addContact(it, "Илья $it", phones = listOf("+7 700 000 00 ${it}")) }
+        val root = contentRoot(Robolectric.buildActivity(MainActivity::class.java).setup().get())
+        press(root, '4')
+        idleUntil { root.find<InkButton>().any { it.isShown && it.contentDescription == "Следующая страница" } }
+        val counted = Regex("1 / \\d+")
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(2))
+        val pages = root.find<InkTextView>().single { it.isShown && it.text.matches(counted) }
+        assertTrue(pages.text.toString() != "1 / 1", pages.text.toString())
     }
 
     @Test fun dialedNumberStaysLargerThanKeyDigitsAtEveryTextSize() {

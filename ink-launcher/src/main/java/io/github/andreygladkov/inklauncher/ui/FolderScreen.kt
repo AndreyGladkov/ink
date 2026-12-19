@@ -11,7 +11,7 @@ class FolderScreen(private val activity: HomeActivity, private val folderId: Lon
     private val rows = (spec.rows - 1).coerceAtLeast(1)
     private val grid = CellGrid(activity, spec.columns, rows)
     private val bar = PagerBar(activity, ::prev, ::next)
-    private val header = InkHeader.of(activity, "", { activity.showHome() })
+    private val header = InkHeader.of(activity, "", null)
     private var page = 0
 
     init {

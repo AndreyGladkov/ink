@@ -4,7 +4,7 @@ import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import io.github.andreygladkov.ink.ui.InkChoiceRow
+import io.github.andreygladkov.ink.ui.InkToggleRow
 import io.github.andreygladkov.ink.ui.InkPagedItems
 import io.github.andreygladkov.ink.ui.InkSettings
 import io.github.andreygladkov.ink.ui.InkSettingsActivity
@@ -16,7 +16,6 @@ import io.github.andreygladkov.inkcalendar.events.EventWriter
 import io.github.andreygladkov.inkcalendar.remind.Reminders
 import io.github.andreygladkov.inkcalendar.tasks.InkTasks
 import io.github.andreygladkov.inkcalendar.widget.WidgetUpdater
-import io.github.andreygladkov.ink.R as InkR
 
 class SettingsActivity : InkSettingsActivity() {
     override val appTab = AppTab(R.string.settings_tab_calendar, R.drawable.ic_tab_calendar) { addOwnSettings() }
@@ -45,8 +44,7 @@ class SettingsActivity : InkSettingsActivity() {
         val hidden = EventStore.hidden(activity)
         calendars.forEach { calendar ->
             item {
-                InkChoiceRow(activity, calendar.name, listOf(true to getString(InkR.string.on), false to getString(InkR.string.off)),
-                    calendar.id !in hidden) { shown -> show(calendar, shown) }
+                InkToggleRow(activity, calendar.name, calendar.id !in hidden) { shown -> show(calendar, shown) }
             }
         }
         val writable = calendars.filter { it.writable }

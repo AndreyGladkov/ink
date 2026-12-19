@@ -2,6 +2,7 @@ package io.github.andreygladkov.inkcalendar
 
 import android.app.Activity
 import android.app.Application
+import android.view.View
 import androidx.test.core.app.ApplicationProvider
 import io.github.andreygladkov.ink.A9_QUALIFIERS
 import io.github.andreygladkov.ink.assertPureBlackAndWhite
@@ -9,7 +10,6 @@ import io.github.andreygladkov.ink.contentRoot
 import io.github.andreygladkov.ink.find
 import io.github.andreygladkov.ink.render
 import io.github.andreygladkov.ink.ui.InkButton
-import io.github.andreygladkov.ink.ui.InkTextView
 import io.github.andreygladkov.inkcalendar.ui.MiniMonthView
 import org.junit.After
 import org.junit.Before
@@ -52,9 +52,25 @@ class YearActivityTest {
         assertTrue(activity.isFinishing)
     }
 
+    @Test fun theYearFloatsAboveThePageRowAndClosesBackToTheMonth() {
+        val activity = open(2026)
+        val root = contentRoot(activity)
+        render(root)
+        fun top(view: View) = IntArray(2).also(view::getLocationInWindow)[1]
+        val settings = root.find<InkButton>().single { it.contentDescription == "Настройки" }
+        val name = yearName(activity)
+        assertTrue(months(activity).all { top(it) + it.height <= top(name) }, "the months stay above the year")
+        assertTrue(top(name) + name.height <= top(settings), "the year floats above the page row")
+        name.performClick()
+        assertEquals(Activity.RESULT_CANCELED, shadowOf(activity).resultCode)
+        assertTrue(activity.isFinishing)
+    }
+
     private fun open(year: Int) = Robolectric.buildActivity(YearActivity::class.java, YearActivity.intent(application, year)).setup().get()
 
     private fun months(activity: Activity) = contentRoot(activity).find<MiniMonthView>()
 
-    private fun title(activity: Activity) = contentRoot(activity).find<InkTextView>().map { it.text.toString() }
+    private fun title(activity: Activity) = yearName(activity).text.toString()
+
+    private fun yearName(activity: Activity) = contentRoot(activity).find<InkButton>().single { it.contentDescription == "Вернуться к месяцу" }
 }

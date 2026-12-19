@@ -129,9 +129,11 @@ class Device:
         raise RuntimeError("uiautomator dump failed")
 
     def tap(self, text=None, desc=None):
+        """A text is also looked for as a description: tabs show only an icon until chosen."""
         attribute, value = ("text", text) if text is not None else ("content-desc", desc)
+        wanted = [f'text="{text}"', f'content-desc="{text}"'] if text is not None else [f'content-desc="{desc}"']
         for node in re.findall(r"<node [^>]*>", self.ui()):
-            if f'{attribute}="{value}"' in node:
+            if any(it in node for it in wanted):
                 left, top, right, bottom = map(int, re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', node).groups())
                 self.shell(f"input tap {(left + right) // 2} {(top + bottom) // 2}")
                 time.sleep(2)

@@ -27,11 +27,11 @@ class AlbumActivity : Activity() {
         super.onCreate(savedInstanceState)
         grid = PhotoGrid(this) { startActivity(ViewerActivity.open(this, it, albumId)) }
         val title = intent.getStringExtra(EXTRA_NAME) ?: getString(R.string.album_unnamed)
-        val header = InkHeader.of(this, title, ::finish)
+        val header = InkHeader.of(this, title, null)
         selection = GridSelection(this, grid, header, null, ::reload)
         InkWindow.setContent(this, LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            addView(selection.top)
+            addView(checkNotNull(selection.top))
             addView(FrameLayout(this@AlbumActivity).apply {
                 addView(grid.view)
                 addView(selection.bottom, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, Gravity.BOTTOM))

@@ -19,13 +19,14 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import androidx.core.content.edit
 import androidx.core.view.isInvisible
+import androidx.core.view.isVisible
 import io.github.andreygladkov.ink.eink.InkStyle
 import io.github.andreygladkov.ink.inkPrefs
 import io.github.andreygladkov.ink.shared.SharedSettings
 import io.github.andreygladkov.ink.ui.BackToStart
 import io.github.andreygladkov.ink.ui.InkButton
-import io.github.andreygladkov.ink.ui.InkHeader
 import io.github.andreygladkov.ink.ui.InkTabBar
+import io.github.andreygladkov.ink.ui.InkTabRow
 import io.github.andreygladkov.ink.ui.InkTextView
 import io.github.andreygladkov.ink.ui.InkWindow
 import io.github.andreygladkov.ink.ui.PermissionGate
@@ -48,6 +49,7 @@ import io.github.andreygladkov.inkmessages.sms.Drafts
 import io.github.andreygladkov.inkmessages.sms.SmsRole
 import io.github.andreygladkov.inkmessages.thread.ThreadActivity
 import kotlin.math.roundToInt
+import io.github.andreygladkov.ink.R as InkR
 
 class MainActivity : Activity() {
     private val main = Handler(Looper.getMainLooper())
@@ -58,8 +60,7 @@ class MainActivity : Activity() {
     private lateinit var state: LinearLayout
     private lateinit var stateAction: InkButton
     private lateinit var roleBanner: View
-    private lateinit var composeButton: InkButton
-    private lateinit var topLine: View
+    private val composeButtons = mutableListOf<InkButton>()
     private var conversations: List<Conversation>? = null
     private var drafts: Map<Long, String>? = null
     private val reload = Runnable { load() }
@@ -76,8 +77,8 @@ class MainActivity : Activity() {
     private val picking = Picking<Long>()
     private var pickingDrawn = false
     private val backFromPicking = BackToStart(this) { stopPicking() }
-    private lateinit var topBar: View
     private lateinit var pickingBar: PickingBar
+    private lateinit var footers: Map<Category, View>
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -92,16 +93,19 @@ class MainActivity : Activity() {
                     picking.toggle(conversation.threadId)
                     showPicking(redraw = true)
                 },
-            )
+            ).apply { addActions(this) }
         }
         val content = FrameLayout(this).apply {
             screens.values.forEach { addView(it.apply { visibility = View.INVISIBLE }) }
             addView(stateView())
         }
-        tabBar = InkTabBar(this, Category.entries, inkPrefs().getBoolean(InkTabBar.PREF_LABELS, true), ::showCategory)
+        footers = screens.mapValues { (_, screen) -> screen.detachFooter() }
+        val pageRows = FrameLayout(this).apply {
+            footers.values.forEach { addView(it.apply { visibility = View.INVISIBLE }, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT)) }
+        }
+        tabBar = InkTabBar(this, Category.entries, inkPrefs().getBoolean(InkTabBar.PREF_LABELS, InkTabBar.LABELS_BY_DEFAULT), ::showCategory, floating = true)
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            topBar = topBar()
             pickingBar = PickingBar(this@MainActivity, ::stopPicking, onPickAll = {
                 picking.pickAll(screens.getValue(category).shownThreads)
                 showPicking(redraw = true)
@@ -109,15 +113,10 @@ class MainActivity : Activity() {
                 picking.clear()
                 showPicking(redraw = true)
             }, onDelete = ::deletePicked).apply { isInvisible = true }
-            addView(FrameLayout(this@MainActivity).apply {
-                addView(topBar, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
-                addView(pickingBar, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
-            }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
-            topLine = InkHeader.line(this@MainActivity)
-            addView(topLine)
             addView(roleBanner(), LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
             addView(content, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
-            addView(tabBar, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+            addView(PickingBar.overTabs(InkTabRow(this@MainActivity, tabBar), pickingBar), LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+            addView(pageRows, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
         }
         InkWindow.setContent(this, root)
         startCategory = StartCategory.resolve(inkPrefs())
@@ -163,8 +162,7 @@ class MainActivity : Activity() {
     private fun refresh() {
         val isDefault = SmsRole.isDefault(this)
         roleBanner.visibility = if (isDefault) View.GONE else View.VISIBLE
-        composeButton.visibility = if (isDefault) View.VISIBLE else View.GONE
-        topLine.visibility = if (isDefault) View.VISIBLE else View.INVISIBLE
+        composeButtons.forEach { it.isVisible = isDefault }
         if (!gate.isGranted) {
             state.visibility = View.VISIBLE
             gate.bind(stateAction)
@@ -207,6 +205,7 @@ class MainActivity : Activity() {
         inkPrefs().edit { putString(StartCategory.PREF_LAST_OPENED, category.name) }
         // Hidden lists stay INVISIBLE rather than GONE so they are still laid out and their pages are ready.
         screens.forEach { (c, screen) -> screen.visibility = if (c == category) View.VISIBLE else View.INVISIBLE }
+        footers.forEach { (c, footer) -> footer.visibility = if (c == category) View.VISIBLE else View.INVISIBLE }
         backToStart.isAway = category != startCategory
     }
 
@@ -249,7 +248,6 @@ class MainActivity : Activity() {
         picking.keepOnly(shown)
         if (shown.isEmpty()) picking.stop()
         backFromPicking.isAway = picking.isActive
-        topBar.isInvisible = picking.isActive
         pickingBar.isInvisible = !picking.isActive
         if (picking.isActive) pickingBar.show(picking.size, picking.allPicked(shown))
         when {
@@ -285,22 +283,17 @@ class MainActivity : Activity() {
         return roleBanner
     }
 
-    private fun topBar(): View = LinearLayout(this).apply {
-        orientation = LinearLayout.HORIZONTAL
-        gravity = Gravity.END or Gravity.CENTER_VERTICAL
-        composeButton = InkButton(this@MainActivity).apply {
-            setText(R.string.compose)
-            icon = R.drawable.ic_compose
-            iconPosition = InkButton.IconPosition.START
-            isBordered = false
-            gravity = Gravity.START or Gravity.CENTER_VERTICAL
+    private fun addActions(screen: ConversationListScreen) {
+        screen.addFooterView(iconButton(this, R.drawable.ic_compose, getString(R.string.compose)).apply {
             setOnClickListener { startActivity(Intent(this@MainActivity, ComposeActivity::class.java)) }
-        }
-        addView(composeButton, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-        addView(iconButton(this@MainActivity, R.drawable.ic_search, getString(R.string.search)).apply {
+            composeButtons += this
+        }, atStart = true)
+        screen.addFooterView(iconButton(this, R.drawable.ic_search, getString(R.string.search)).apply {
             setOnClickListener { startActivity(SearchActivity.intent(this@MainActivity)) }
         })
-        addView(InkHeader.settings(this@MainActivity) { startActivity(SettingsActivity.intent(this@MainActivity)) })
+        screen.setPageNumberAction(InkR.drawable.ic_settings, getString(R.string.settings)) {
+            startActivity(SettingsActivity.intent(this))
+        }
     }
 
     private fun stateView(): View {

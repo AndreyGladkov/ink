@@ -2,6 +2,8 @@ package io.github.andreygladkov.ink.ui
 
 import android.content.Context
 import android.view.Gravity
+import android.view.View
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.Toast
 import androidx.core.view.isGone
@@ -27,6 +29,9 @@ class PickingBar(
     private var allPicked = false
     private var deleteAsked = false
 
+    /** The view this bar is laid over, hidden while the bar shows so a tap cannot reach it. */
+    var covers: View? = null
+
     init {
         orientation = HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
@@ -44,6 +49,11 @@ class PickingBar(
         }
     }
 
+    override fun setVisibility(visibility: Int) {
+        super.setVisibility(visibility)
+        covers?.visibility = if (visibility == VISIBLE) INVISIBLE else VISIBLE
+    }
+
     fun show(picked: Int, allPicked: Boolean) {
         this.picked = picked
         this.allPicked = allPicked
@@ -52,6 +62,16 @@ class PickingBar(
     }
 
     companion object {
+        /**
+         * Lays [bar] over [tabs], whose room it takes while picking: shown above the lists it would shrink them, and
+         * each list would be paged again from its first row, carrying the row just picked off its page.
+         */
+        fun overTabs(tabs: View, bar: PickingBar) = FrameLayout(tabs.context).apply {
+            addView(tabs, FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+            addView(bar, FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+            bar.covers = tabs
+        }
+
         fun reportFailedDeletes(context: Context, failed: Int) {
             if (failed > 0) Toast.makeText(context, context.getString(R.string.picking_delete_failed, failed), Toast.LENGTH_LONG).show()
         }

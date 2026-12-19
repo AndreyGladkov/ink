@@ -5,6 +5,7 @@ import androidx.test.core.app.ApplicationProvider
 import io.github.andreygladkov.ink.A9_QUALIFIERS
 import io.github.andreygladkov.ink.assertPureBlackAndWhite
 import io.github.andreygladkov.ink.contentRoot
+import io.github.andreygladkov.ink.find
 import io.github.andreygladkov.ink.findOnPages
 import io.github.andreygladkov.ink.firstOnPages
 import io.github.andreygladkov.ink.render
@@ -50,9 +51,10 @@ class ListsActivityTest {
     @Test fun thePencilAndNewListOpenTheListScreen() {
         Fixtures.write(context, "Дом", "")
         val activity = open()
+        assertTrue(contentRoot(activity).find<InkButton>().none { it.contentDescription == "Назад" })
         contentRoot(activity).firstOnPages<InkButton> { it.contentDescription == "Изменить «Дом»" }.performClick()
         assertEquals("Дом", shadowOf(activity).nextStartedActivity.getStringExtra("name"))
-        contentRoot(activity).firstOnPages<InkButton> { it.text.toString() == "Новый список" }.performClick()
+        contentRoot(activity).firstOnPages<InkButton> { it.contentDescription == "Новый список" }.performClick()
         assertEquals(ListEditActivity::class.java.name, shadowOf(activity).nextStartedActivity.component?.className)
     }
 

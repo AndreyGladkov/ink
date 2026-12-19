@@ -8,8 +8,8 @@ import android.widget.LinearLayout
 import io.github.andreygladkov.ink.eink.InkStyle
 import io.github.andreygladkov.ink.eink.MonochromeIcons
 import io.github.andreygladkov.ink.ui.InkButton
-import io.github.andreygladkov.ink.ui.InkButtonRow
 import io.github.andreygladkov.ink.ui.InkTextView
+import io.github.andreygladkov.ink.ui.iconButton
 import io.github.andreygladkov.inkclock.R
 import io.github.andreygladkov.inkclock.TabScreen
 import io.github.andreygladkov.inkclock.alarm.AlarmLabels
@@ -32,7 +32,9 @@ class PomodoroScreen(private val activity: Activity) : LinearLayout(activity), T
         gravity = Gravity.CENTER_HORIZONTAL
         textScale = InkStyle.DISPLAY_SCALE
     }
-    private val main = InkButton(activity)
+
+    /** Starts or stops the phase from the page row, where the stopwatch keeps its start. */
+    val primaryAction = iconButton(activity, R.drawable.ic_play, "")
     private val skip = InkButton(activity).apply {
         setText(R.string.pomodoro_skip_break)
         setOnClickListener { PomodoroActions.skipBreak(activity); show() }
@@ -48,10 +50,7 @@ class PomodoroScreen(private val activity: Activity) : LinearLayout(activity), T
         addView(status, wide())
         addView(tomato, LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f).apply { topMargin = padding; bottomMargin = padding })
         addView(cycle, wide())
-        addView(InkButtonRow(activity, padding / 2, 1f).apply {
-            addButton(main)
-            addButton(skip)
-        }, wide().apply { topMargin = padding / 2 })
+        addView(skip, wide().apply { topMargin = padding / 2 })
         addView(today, wide().apply { topMargin = padding })
         addView(tomatoes, wide().apply { topMargin = padding / 2 })
     }
@@ -76,18 +75,25 @@ class PomodoroScreen(private val activity: Activity) : LinearLayout(activity), T
         val endsAt = pomodoro.endsAt(plan)
         if (endsAt == null) {
             status.text = activity.getString(R.string.duration_minutes, plan.minutes(pomodoro.phase).toLong())
-            main.text = PomodoroLabels.startButton(activity, pomodoro.phase)
-            main.setOnClickListener { PomodoroActions.start(activity); show() }
+            bindAction(R.drawable.ic_play, PomodoroLabels.startButton(activity, pomodoro.phase)) { PomodoroActions.start(activity) }
         } else {
             val left = (endsAt - now + MINUTE_MS - 1) / MINUTE_MS
             status.text = activity.getString(R.string.pomodoro_left, left,
                 AlarmLabels(activity).time(Instant.ofEpochMilli(endsAt).atZone(ZoneId.systemDefault())))
-            main.setText(R.string.stop)
-            main.setOnClickListener { PomodoroActions.stop(activity); show() }
+            bindAction(R.drawable.ic_stop_square, activity.getString(R.string.stop)) { PomodoroActions.stop(activity) }
             postDelayed(tick, MINUTE_MS - (now - pomodoro.startedAt!!) % MINUTE_MS)
         }
         showToday(pomodoro.doneOn(PomodoroActions.today(now)), plan.dailyGoal)
         keepScreenOn(pomodoro.isRunning && store.keepsScreenOn)
+    }
+
+    private fun bindAction(icon: Int, description: String, action: () -> Unit) {
+        primaryAction.icon = icon
+        primaryAction.contentDescription = description
+        primaryAction.setOnClickListener {
+            action()
+            show()
+        }
     }
 
     private fun cycleDots(pomodoro: Pomodoro, plan: PomodoroPlan): String {

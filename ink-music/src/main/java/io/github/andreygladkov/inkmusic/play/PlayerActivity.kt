@@ -139,7 +139,7 @@ class PlayerActivity : Activity() {
         }
         InkWindow.setContent(this, LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            addView(InkHeader.of(this@PlayerActivity, "", ::finish, shuffle, repeat, equalizer,
+            addView(InkHeader.of(this@PlayerActivity, "", null, shuffle, repeat, equalizer,
                 InkHeader.button(this@PlayerActivity, R.drawable.ic_queue, getString(R.string.queue)) { startActivity(QueueActivity.intent(this@PlayerActivity)) }))
             addView(LinearLayout(this@PlayerActivity).apply {
                 orientation = LinearLayout.VERTICAL

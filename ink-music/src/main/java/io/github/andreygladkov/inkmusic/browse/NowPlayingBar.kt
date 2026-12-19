@@ -27,6 +27,12 @@ class NowPlayingBar(private val activity: Activity, private val link: PlayerLink
     private val toggle = iconButton(activity, R.drawable.ic_play, activity.getString(R.string.play)).apply {
         setOnClickListener { link.player?.let(Queue::togglePlay) }
     }
+    private val previous = iconButton(activity, R.drawable.ic_skip_previous, activity.getString(R.string.previous)).apply {
+        setOnClickListener { link.player?.seekToPrevious() }
+    }
+    private val next = iconButton(activity, R.drawable.ic_skip_next, activity.getString(R.string.next)).apply {
+        setOnClickListener { link.player?.seekToNext() }
+    }
 
     val view: View = LinearLayout(activity).apply {
         orientation = LinearLayout.VERTICAL
@@ -34,7 +40,9 @@ class NowPlayingBar(private val activity: Activity, private val link: PlayerLink
         addView(LinearLayout(activity).apply {
             gravity = Gravity.CENTER_VERTICAL
             addView(title, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+            addView(previous, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
             addView(toggle, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
+            addView(next, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
         }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
         visibility = View.GONE
     }
@@ -47,5 +55,6 @@ class NowPlayingBar(private val activity: Activity, private val link: PlayerLink
         val isOn = Queue.isOn(player)
         toggle.icon = if (isOn) R.drawable.ic_pause else R.drawable.ic_play
         toggle.contentDescription = activity.getString(if (isOn) R.string.pause else R.string.play)
+        next.visibility = if (player.hasNextMediaItem()) View.VISIBLE else View.INVISIBLE
     }
 }

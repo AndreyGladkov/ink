@@ -7,7 +7,6 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import io.github.andreygladkov.ink.eink.InkStyle
 import io.github.andreygladkov.ink.search.SearchQuery
-import io.github.andreygladkov.ink.ui.InkHeader
 import io.github.andreygladkov.ink.ui.InkPagedList
 import io.github.andreygladkov.ink.ui.InkTextView
 import io.github.andreygladkov.inklauncher.HomeActivity
@@ -23,8 +22,9 @@ class WidgetPickerScreen(private val activity: HomeActivity, private val target:
 
     private val padding = (PADDING_DP * resources.displayMetrics.density).roundToInt()
     private val list = InkPagedList(activity)
-    private val search = SearchHeader(activity, activity.getString(R.string.pick_widget), R.string.search_widgets,
-        InkHeader.back(activity) { activity.showHome() }) { show() }
+    private val search = SearchHeader(activity, activity.getString(R.string.pick_widget), R.string.search_widgets, null, hiddenUntilOpened = true) {
+        show()
+    }
     private val empty = nothingFound(activity)
     private val all: List<Choice>
     private var choices: List<Choice> = emptyList()
@@ -32,6 +32,7 @@ class WidgetPickerScreen(private val activity: HomeActivity, private val target:
     init {
         orientation = VERTICAL
         addView(search)
+        list.addFooterView(search.magnifier)
         addView(FrameLayout(activity).apply {
             addView(list)
             addView(empty, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER))

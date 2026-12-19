@@ -7,12 +7,10 @@ import android.content.Intent
 import androidx.test.core.app.ApplicationProvider
 import io.github.andreygladkov.ink.A9_QUALIFIERS
 import io.github.andreygladkov.ink.contentRoot
-import io.github.andreygladkov.ink.find
 import io.github.andreygladkov.ink.findOnPages
 import io.github.andreygladkov.ink.inkPrefs
-import io.github.andreygladkov.ink.ui.InkButton
-import io.github.andreygladkov.ink.ui.InkChoiceRow
 import io.github.andreygladkov.ink.ui.InkTextView
+import io.github.andreygladkov.ink.ui.InkToggleRow
 import io.github.andreygladkov.inklauncher.LauncherPrefs
 import io.github.andreygladkov.inklauncher.apps.AppCatalog
 import io.github.andreygladkov.inklauncher.notify.InkNotificationListener
@@ -47,17 +45,17 @@ class SettingsActivityTest {
 
     @Test fun openingTheOnlyAppFoundIsASettingThatStartsOn() {
         val activity = Robolectric.buildActivity(SettingsActivity::class.java).setup().get()
-        val row = contentRoot(activity).findOnPages<InkChoiceRow<*>>().single { it.find<InkTextView>().any { view -> view.text.toString() == "Открывать единственное найденное" } }
-        assertTrue(row.find<InkButton>().single { it.text.toString() == "Вкл" }.isSelected)
-        row.find<InkButton>().single { it.text.toString() == "Выкл" }.performClick()
+        val row = contentRoot(activity).findOnPages<InkToggleRow>().single { it.contentDescription == "Открывать единственное найденное" }
+        assertTrue(row.isChecked)
+        row.performClick()
         assertFalse(context.inkPrefs().getBoolean(LauncherPrefs.OPEN_ONLY_MATCH, true))
     }
 
     @Test fun openingTheKeyboardAtOnceIsASettingThatStartsOff() {
         val activity = Robolectric.buildActivity(SettingsActivity::class.java).setup().get()
-        val row = contentRoot(activity).findOnPages<InkChoiceRow<*>>().single { it.find<InkTextView>().any { view -> view.text.toString() == "Сразу открывать клавиатуру" } }
-        assertTrue(row.find<InkButton>().single { it.text.toString() == "Выкл" }.isSelected)
-        row.find<InkButton>().single { it.text.toString() == "Вкл" }.performClick()
+        val row = contentRoot(activity).findOnPages<InkToggleRow>().single { it.contentDescription == "Сразу открывать клавиатуру" }
+        assertFalse(row.isChecked)
+        row.performClick()
         assertTrue(context.inkPrefs().getBoolean(LauncherPrefs.SEARCH_AT_ONCE, false))
     }
 

@@ -23,7 +23,7 @@ class ImageActivity : Activity() {
         image = FittedImage(this)
         InkWindow.setContent(this, LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            addView(InkHeader.of(this@ImageActivity, intent.getStringExtra(EXTRA_TITLE).orEmpty(), ::finish))
+            addView(InkHeader.of(this@ImageActivity, intent.getStringExtra(EXTRA_TITLE).orEmpty(), null))
             addView(image, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
         })
         val tree = Vault(this).tree ?: return finish()

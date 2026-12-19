@@ -1,7 +1,7 @@
 package io.github.andreygladkov.inklauncher.ui
 
 import android.content.Context
-import io.github.andreygladkov.ink.ui.InkButton
+import io.github.andreygladkov.ink.ui.iconButton
 
 interface SideScreen {
     fun refresh() = Unit
@@ -10,10 +10,6 @@ interface SideScreen {
     fun onBack(): Boolean = false
 }
 
-/** Sized like the page buttons it stands next to. */
-fun footerButton(context: Context, icon: Int, description: Int, onClick: () -> Unit) = InkButton(context).apply {
-    this.icon = icon
-    contentDescription = context.getString(description)
-    isBordered = false
+fun footerButton(context: Context, icon: Int, description: Int, onClick: () -> Unit) = iconButton(context, icon, context.getString(description)).apply {
     setOnClickListener { onClick() }
 }

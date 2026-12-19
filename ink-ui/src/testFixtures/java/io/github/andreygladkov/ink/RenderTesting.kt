@@ -17,6 +17,11 @@ const val A9_QUALIFIERS = "ru-w366dp-h732dp-360dpi"
 const val A9_WIDTH = 824
 const val A9_HEIGHT = 1648
 
+/** Mudita Kompakt: 4.3" 800x480 at about 217 ppi, the smallest screen the apps are meant to work on. */
+const val SMALL_QUALIFIERS = "ru-w320dp-h533dp-hdpi"
+const val SMALL_WIDTH = 480
+const val SMALL_HEIGHT = 800
+
 fun contentRoot(activity: Activity): ViewGroup =
     activity.findViewById<ViewGroup>(android.R.id.content).getChildAt(0) as ViewGroup
 

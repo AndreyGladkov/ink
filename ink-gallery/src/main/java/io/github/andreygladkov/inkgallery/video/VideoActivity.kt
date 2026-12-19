@@ -108,7 +108,7 @@ class VideoActivity : Activity(), ModeScreen {
             actions.add(R.drawable.ic_info, R.string.info) { video?.let { startActivity(InfoActivity.intent(this, it)) } },
             actions.addDelete({ getString(R.string.delete_video_question) }) { video?.let { Actions.askToDelete(this, listOf(it)) } }.also { delete = it },
         ).onEach { it.isVisible = false }
-        val top = Overlay.bar(this, InkHeader.of(this, time, InkHeader.back(this, ::finish)))
+        val top = Overlay.bar(this, InkHeader.of(this, time, null))
         val bottom = Overlay.bar(this, LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             addView(InkHeader.line(this@VideoActivity))

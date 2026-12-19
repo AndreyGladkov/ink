@@ -2,33 +2,34 @@ package io.github.andreygladkov.inkcalculator
 
 import android.app.Activity
 import android.os.Bundle
-import android.view.Gravity
 import android.widget.LinearLayout
 import android.widget.LinearLayout.LayoutParams.MATCH_PARENT
 import android.widget.LinearLayout.LayoutParams.WRAP_CONTENT
-import io.github.andreygladkov.ink.eink.InkStyle
-import io.github.andreygladkov.ink.ui.InkHeader
+import io.github.andreygladkov.ink.shared.SharedSettings
 import io.github.andreygladkov.ink.ui.InkWindow
 import io.github.andreygladkov.inkcalculator.settings.SettingsActivity
+import io.github.andreygladkov.ink.R as InkR
 
 class MainActivity : Activity() {
-    private lateinit var style: InkStyle
+    private lateinit var look: List<Any>
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        style = InkStyle.of(this)
+        look = SharedSettings.look(this)
         InkWindow.setContent(this, LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            addView(LinearLayout(this@MainActivity).apply {
-                gravity = Gravity.END
-                addView(InkHeader.settings(this@MainActivity) { startActivity(SettingsActivity.intent(this@MainActivity)) })
-            }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
-            addView(CalculatorScreen(this@MainActivity), LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
+            val screen = CalculatorScreen(this@MainActivity)
+            screen.tape.setPageNumberAction(InkR.drawable.ic_settings, getString(InkR.string.settings)) {
+                startActivity(SettingsActivity.intent(this@MainActivity))
+            }
+            val pageRow = screen.tape.detachFooter()
+            addView(screen, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
+            addView(pageRow, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
         })
     }
 
     override fun onResume() {
         super.onResume()
-        if (InkStyle.of(this) != style) recreate()
+        if (SharedSettings.look(this) != look) recreate()
     }
 }

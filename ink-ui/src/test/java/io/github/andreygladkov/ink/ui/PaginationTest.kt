@@ -29,6 +29,13 @@ class PaginationTest {
         assertEquals(listOf(0, 0, 0, 1, 1, 1, 2, 2), (0..7).map { Pagination.pageOf(starts, it) })
     }
 
+    @Test fun onlyThePageCutShortByTheForcedStartEndsEarly() {
+        val breaker = PageBreaker(count = 10, pageHeightPx = 100, dividerPx = 0, forcedStart = 4) { 30 }
+        breaker.measure(10)
+        assertContentEquals(listOf(0, 3, 4, 7), (0 until breaker.knownPages).map(breaker::start))
+        assertEquals(listOf(false, true, false, false), (0 until breaker.knownPages).map(breaker::endsEarly))
+    }
+
     @Test fun breakerMeasuresOnlyWhatTheRequestedPageNeeds() {
         val measured = ArrayList<Int>()
         val breaker = PageBreaker(count = 1000, pageHeightPx = 100, dividerPx = 0) { measured += it; 30 }

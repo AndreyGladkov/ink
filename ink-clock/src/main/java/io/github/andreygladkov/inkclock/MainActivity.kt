@@ -10,11 +10,10 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
-import android.view.Gravity
 import android.view.View
-import android.view.WindowInsets
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+import android.view.WindowInsets
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import androidx.core.content.edit
@@ -25,8 +24,9 @@ import io.github.andreygladkov.ink.inkPrefs
 import io.github.andreygladkov.ink.shared.SharedSettings
 import io.github.andreygladkov.ink.ui.BackToStart
 import io.github.andreygladkov.ink.ui.InkButton
-import io.github.andreygladkov.ink.ui.InkHeader
+import io.github.andreygladkov.ink.ui.InkPagedList
 import io.github.andreygladkov.ink.ui.InkTabBar
+import io.github.andreygladkov.ink.ui.InkTabRow
 import io.github.andreygladkov.ink.ui.InkTextView
 import io.github.andreygladkov.ink.ui.InkWindow
 import io.github.andreygladkov.ink.ui.PermissionGate
@@ -47,7 +47,7 @@ class MainActivity : Activity() {
     private val notificationGate by lazy { PermissionGate(this, Manifest.permission.POST_NOTIFICATIONS, REQUEST_NOTIFICATIONS) }
     private lateinit var screens: Map<Tab, View>
     private lateinit var tabBar: InkTabBar<Tab>
-    private lateinit var newAlarm: InkButton
+    private lateinit var pageRows: Map<Tab, View>
     private var isInForeground = false
     // While the screen is on and unlocked the system shows a full-screen notification as a heads-up only;
     // an app in the foreground may open the ring screen itself.
@@ -57,7 +57,6 @@ class MainActivity : Activity() {
     private lateinit var bannerAction: InkButton
 
     private var startTab = Tab.ALARMS
-    private lateinit var topLine: View
     private val backToStart = BackToStart(this) { tabBar.select(startTab) }
     private lateinit var look: List<Any>
 
@@ -67,20 +66,25 @@ class MainActivity : Activity() {
         screens = mapOf(Tab.ALARMS to AlarmListScreen(this), Tab.TIMER to TimerScreen(this), Tab.STOPWATCH to StopwatchScreen(this),
             Tab.POMODORO to PomodoroScreen(this))
         val content = FrameLayout(this).apply { screens.values.forEach { addView(it.apply { visibility = View.INVISIBLE }) } }
-        tabBar = InkTabBar(this, Tab.entries, inkPrefs().getBoolean(InkTabBar.PREF_LABELS, true), ::showTab)
+        tabBar = InkTabBar(this, Tab.entries, inkPrefs().getBoolean(InkTabBar.PREF_LABELS, InkTabBar.LABELS_BY_DEFAULT), ::showTab, floating = true)
+        pageRows = Tab.entries.associateWith { tab -> pageRow((screens[tab] as? AlarmListScreen)?.list ?: InkPagedList(this), mainAction(tab)) }
+        val bottom = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(InkTabRow(this@MainActivity, tabBar), LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+            addView(FrameLayout(this@MainActivity).apply {
+                pageRows.values.forEach { addView(it, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT)) }
+            }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+        }
         content.setOnApplyWindowInsetsListener { view, insets ->
             val keyboard = insets.getInsets(WindowInsets.Type.ime()).bottom - insets.getInsets(WindowInsets.Type.systemBars()).bottom
-            view.updatePadding(bottom = (keyboard - tabBar.height).coerceAtLeast(0))
+            view.updatePadding(bottom = (keyboard - bottom.height).coerceAtLeast(0))
             insets
         }
         InkWindow.setContent(this, LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            addView(topBar(), LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
-            topLine = InkHeader.line(this@MainActivity)
-            addView(topLine)
             addView(banner(), LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
             addView(content, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
-            addView(tabBar, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+            addView(bottom, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
         }, padForKeyboard = false)
         startTab = savedInstanceState?.getString(STATE_START_TAB)?.let(::tabNamed) ?: requestedTab(intent) ?: lastTab()
         tabBar.select(tabBar.savedSelection(savedInstanceState) ?: startTab)
@@ -138,8 +142,7 @@ class MainActivity : Activity() {
 
     private fun showTab(tab: Tab) {
         inkPrefs().edit { putString(PREF_LAST_TAB, tab.name) }
-        newAlarm.visibility = if (tab == Tab.ALARMS) View.VISIBLE else View.INVISIBLE
-        topLine.visibility = newAlarm.visibility
+        pageRows.forEach { (t, row) -> row.visibility = if (t == tab) View.VISIBLE else View.INVISIBLE }
         backToStart.isAway = tab != startTab
         screens.forEach { (t, screen) ->
             val shown = t == tab
@@ -188,22 +191,23 @@ class MainActivity : Activity() {
         return banner
     }
 
-    private fun topBar() = LinearLayout(this).apply {
-        orientation = LinearLayout.HORIZONTAL
-        gravity = Gravity.END or Gravity.CENTER_VERTICAL
-        newAlarm = InkButton(this@MainActivity).apply {
-            setText(R.string.new_alarm)
-            icon = R.drawable.ic_add
-            iconPosition = InkButton.IconPosition.START
-            isBordered = false
-            gravity = Gravity.START or Gravity.CENTER_VERTICAL
+    private fun mainAction(tab: Tab): View = when (tab) {
+        Tab.ALARMS -> iconButton(this, R.drawable.ic_add, getString(R.string.new_alarm)).apply {
             setOnClickListener { startActivity(AlarmEditActivity.create(this@MainActivity)) }
         }
-        addView(newAlarm, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-        addView(iconButton(this@MainActivity, R.drawable.ic_desk_clock, getString(R.string.desk_clock)).apply {
+        Tab.TIMER -> (screens[tab] as TimerScreen).startAction
+        Tab.STOPWATCH -> (screens[tab] as StopwatchScreen).primaryAction
+        Tab.POMODORO -> (screens[tab] as PomodoroScreen).primaryAction
+    }
+
+    /** The tab's main action at the start, the desk clock at the end, and settings on the page number. */
+    private fun pageRow(list: InkPagedList, action: View): View = list.run {
+        addFooterView(action, atStart = true)
+        addFooterView(iconButton(this@MainActivity, R.drawable.ic_desk_clock, getString(R.string.desk_clock)).apply {
             setOnClickListener { startActivity(DeskClockActivity.intent(this@MainActivity)) }
         })
-        addView(InkHeader.settings(this@MainActivity) { startActivity(SettingsActivity.intent(this@MainActivity)) })
+        setPageNumberAction(InkR.drawable.ic_settings, getString(InkR.string.settings)) { startActivity(SettingsActivity.intent(this@MainActivity)) }
+        detachFooter()
     }
 
     private fun dp(value: Float) = (value * resources.displayMetrics.density).roundToInt()

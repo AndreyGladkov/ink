@@ -41,7 +41,7 @@ class CalculatorStore(private val prefs: SharedPreferences) {
         private const val CARRY_EXACT = "entry_carry_exact"
         private const val TAPE = "tape"
         private const val FIELD = '\t'
-        private const val TAPE_SIZE = 6
+        private const val TAPE_SIZE = 50
 
         fun of(context: Context) = CalculatorStore(context.inkPrefs())
     }

@@ -78,7 +78,7 @@ class VcardScreensTest {
 
     @Test fun skippingDuplicatesInsertsOnlyNewContact() {
         val root = openImport()
-        root.find<InkButton>().single { it.text.toString() == "Импортировать" }.performClick()
+        root.find<InkButton>().single { it.contentDescription == "Импортировать" }.performClick()
         idleUntil { root.find<TextView>().any { it.text.toString() == "Добавлено: 1, объединено: 0, пропущено: 1" } }
         val numbers = FakeContactsProvider.inserted.filter { it[Data.MIMETYPE] == Phone.CONTENT_ITEM_TYPE }.map { it[Phone.NUMBER] }
         assertEquals(listOf("+7 700 123 45 67"), numbers)
@@ -87,14 +87,15 @@ class VcardScreensTest {
     @Test fun failedImportIsReportedAsInterrupted() {
         FakeContactsProvider.failInserts = true
         val root = openImport()
-        root.find<InkButton>().single { it.text.toString() == "Импортировать" }.performClick()
+        root.find<InkButton>().single { it.contentDescription == "Импортировать" }.performClick()
         idleUntil { root.find<TextView>().any { it.text.toString() == "Импорт прерван ошибкой. Добавлено: 0, объединено: 0" } }
     }
 
     @Test fun exportScreenRendersBlackAndWhite() {
         val root = contentRoot(Robolectric.buildActivity(ExportActivity::class.java).setup().get())
         idleUntil { root.find<InkButton>().any { it.text.toString() == "Выбрать контакты" } }
-        assertTrue(root.find<InkButton>().any { it.text.toString() == "Сохранить в файл" })
+        assertTrue(root.find<InkButton>().any { it.contentDescription == "Сохранить в файл" })
+        assertTrue(root.find<InkButton>().any { it.contentDescription == "Поделиться" })
         assertPureBlackAndWhite(render(root))
     }
 
@@ -105,9 +106,9 @@ class VcardScreensTest {
         val row = root.find<InkButton>().single { it.text.toString() == "Мама" }
         row.performClick()
         assertTrue(row.isBold)
-        assertTrue(root.find<InkButton>().any { it.text.toString() == "Готово (1)" })
+        assertTrue(root.find<TextView>().any { it.text.toString() == "Выбрать контакты (1)" })
         assertPureBlackAndWhite(render(root))
-        root.find<InkButton>().single { it.text.toString() == "Готово (1)" }.performClick()
+        root.find<InkButton>().single { it.contentDescription == "Готово (1)" }.performClick()
         val result = shadowOf(controller.get()).resultIntent
         assertEquals(listOf(1L), result.getLongArrayExtra(ContactPickActivity.EXTRA_SELECTED)!!.toList())
     }

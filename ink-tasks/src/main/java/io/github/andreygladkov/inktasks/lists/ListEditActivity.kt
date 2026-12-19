@@ -10,12 +10,14 @@ import android.view.KeyEvent
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import io.github.andreygladkov.ink.eink.InkStyle
 import io.github.andreygladkov.ink.ui.AutosaveActivity
 import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkChoiceRow
 import io.github.andreygladkov.ink.ui.InkEditText
 import io.github.andreygladkov.ink.ui.InkHeader
+import io.github.andreygladkov.ink.ui.InkScrollPager
 import io.github.andreygladkov.ink.ui.InkTextView
 import io.github.andreygladkov.ink.ui.InkWindow
 import io.github.andreygladkov.ink.ui.confirmBeforeAction
@@ -34,11 +36,21 @@ class ListEditActivity : AutosaveActivity() {
         super.onCreate(savedInstanceState)
         original = intent.getStringExtra(EXTRA_NAME)
         val title = original?.let { getString(R.string.list) } ?: getString(R.string.new_list)
+        val scroll = ScrollView(this).apply {
+            isVerticalScrollBarEnabled = false
+            overScrollMode = View.OVER_SCROLL_NEVER
+            addView(body())
+        }
+        val pager = InkScrollPager(this, scroll).apply {
+            addStart(InkHeader.save(this@ListEditActivity, ::leave))
+            addEnd(InkHeader.cancel(this@ListEditActivity, ::finish))
+        }
         InkWindow.setContent(this, LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            addView(InkHeader.of(this@ListEditActivity, title, ::leave))
-            addView(body(), LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
-        })
+            addView(InkHeader.of(this@ListEditActivity, title, null))
+            addView(scroll, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+            addView(pager, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+        }, underKeyboard = pager)
         nameField.requestFocus()
     }
 

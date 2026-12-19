@@ -1,11 +1,13 @@
 package io.github.andreygladkov.inkmessages.conversations
 
 import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Paint
 import android.text.TextUtils
 import android.view.Gravity
+import android.widget.LinearLayout
 import androidx.core.view.isVisible
 import io.github.andreygladkov.ink.R
-import android.widget.LinearLayout
 import io.github.andreygladkov.ink.eink.InkStyle
 import io.github.andreygladkov.ink.haptics.HapticChannel
 import io.github.andreygladkov.ink.haptics.Haptics
@@ -18,6 +20,7 @@ class ConversationRow(context: Context) : LinearLayout(context) {
     private val baseStyle = InkStyle.of(context)
     private val haptics by lazy { Haptics.of(context) }
     private val density = resources.displayMetrics.density
+    private val plate = Paint().apply { isAntiAlias = false }
 
     val title = InkTextView(context).apply {
         maxLines = 1
@@ -54,6 +57,7 @@ class ConversationRow(context: Context) : LinearLayout(context) {
         }
 
     init {
+        setWillNotDraw(false)
         orientation = HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
         isClickable = true
@@ -83,8 +87,14 @@ class ConversationRow(context: Context) : LinearLayout(context) {
 
     private fun applyPressed() {
         val style = if (isPressed) baseStyle.copy(inverted = !baseStyle.inverted) else baseStyle
-        setBackgroundColor(style.background)
+        plate.color = style.background
+        invalidate()
         listOf(title, date, preview, check).forEach { it.style = style }
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        val radius = baseStyle.cornerRadiusDp * density
+        canvas.drawRoundRect(0f, 0f, width.toFloat(), height.toFloat(), radius, radius, plate)
     }
 
     private fun dp(value: Float) = (value * density).roundToInt()

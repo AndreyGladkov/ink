@@ -1,0 +1,1 @@
+New navigation: one row always at the bottom — the main action on the left, ▲ and ▼ turn pages, the page number opens settings, a secondary action on the right. Tabs float above it and the top bar is gone. The forecast turns in pages, and a tap beside the city name in the tabs changes the city. The place dots are gone.

@@ -1,0 +1,1 @@
+New navigation: one row always at the bottom — the main action on the left, ▲ and ▼ turn pages, the page number opens settings, a secondary action on the right. Tabs float above it and the top bar is gone. A tap beside the list name opens the next list. Done tasks open from ✓✓ with a count at the bottom right. Editors have ✓ on the left and ✕ on the right.

@@ -13,6 +13,7 @@
     <string name="prev_year">Vorheriges Jahr</string>
     <string name="next_year">Nächstes Jahr</string>
     <string name="choose_year">Anderen Monat wählen</string>
+    <string name="back_to_month">Zurück zum Monat</string>
 
     <string name="event">Termin</string>
     <string name="event_gone">Dieser Termin ist nicht mehr im Kalender</string>

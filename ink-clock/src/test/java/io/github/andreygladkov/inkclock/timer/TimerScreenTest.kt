@@ -4,6 +4,7 @@ import android.app.Application
 import android.graphics.Insets
 import android.graphics.Rect
 import android.os.Looper
+import android.view.KeyEvent
 import android.view.View
 import android.view.WindowInsets
 import android.view.inputmethod.EditorInfo
@@ -52,7 +53,7 @@ class TimerScreenTest {
         button(activity, "Старт").performClick()
         assertIs<Timer.Running>(store.timer())
         assertTrue("5 мин" in texts(activity) && texts(activity).any { it.startsWith("до ") }, "${texts(activity)}")
-        assertFalse(button(activity, "Новый будильник").isShown)
+        assertTrue(contentRoot(activity).find<InkButton>().none { it.isShown && it.contentDescription == "Новый будильник" })
         assertPureBlackAndWhite(render(contentRoot(activity)))
 
         button(activity, "Пауза").performClick()
@@ -89,13 +90,13 @@ class TimerScreenTest {
         val root = contentRoot(activity)
         render(root)
         val tabs = root.find<InkTabBar<Tab>>().single()
-        val tabsTop = tabs.top
+        val tabsTop = Rect().also { tabs.getDrawingRect(it); root.offsetDescendantRectToMyCoords(tabs, it) }.top
         root.dispatchApplyWindowInsets(WindowInsets.Builder().setInsets(WindowInsets.Type.ime(), Insets.of(0, 0, 0, KEYBOARD_PX))
             .setVisible(WindowInsets.Type.ime(), true).build())
         render(root)
-        assertEquals(tabsTop, tabs.top)
-        val start = button(activity, "Старт")
-        val bounds = Rect().also { start.getDrawingRect(it); root.offsetDescendantRectToMyCoords(start, it) }
+        assertEquals(tabsTop, Rect().also { tabs.getDrawingRect(it); root.offsetDescendantRectToMyCoords(tabs, it) }.top)
+        val field = root.find<DigitField>().single()
+        val bounds = Rect().also { field.getDrawingRect(it); root.offsetDescendantRectToMyCoords(field, it) }
         assertTrue(bounds.bottom <= root.height - KEYBOARD_PX, "${bounds.bottom}")
     }
 
@@ -131,16 +132,45 @@ class TimerScreenTest {
         assertTrue(resume.paint.measureText(resume.text.toString()) <= available, "'${resume.text}' overflows $available px")
     }
 
-    @Test fun anEmptyEntryDoesNotStart() {
+    @Test fun startIsTheMainActionOfThePageRowAndTheTimeSitsWhereTheStopwatchShowsItsTime() {
         val activity = open()
-        button(activity, "Старт").performClick()
+        val root = contentRoot(activity)
+        val entryTop = IntArray(2).also(root.find<DigitField>().single()::getLocationInWindow)[1]
+        contentRoot(activity).typeDigits("500")
+        render(root)
+        val start = button(activity, "Старт")
+        val settings = button(activity, "Настройки")
+        assertEquals(0, IntArray(2).also(start::getLocationInWindow)[0])
+        val settingsTop = IntArray(2).also(settings::getLocationInWindow)[1]
+        val startTop = IntArray(2).also(start::getLocationInWindow)[1]
+        assertTrue(settingsTop < startTop + start.height && startTop < settingsTop + settings.height, "start at $startTop, settings at $settingsTop")
+        assertTrue(root.find<InkButton>().none { it.isShown && it.text.toString() == "Старт" })
+        start.performClick()
+        render(root)
+        assertFalse(start.isShown)
+        val remaining = root.find<InkTextView>().single { it.isShown && it.text.toString() == "5 мин" }
+        assertEquals(entryTop, IntArray(2).also(remaining::getLocationInWindow)[1])
+        assertTrue(button(activity, "Пауза").isShown)
+    }
+
+    @Test fun startShowsOnlyWhileATimeIsTypedAndKeepsItsSlot() {
+        val activity = open()
+        val start = startAction(activity)
+        assertEquals(View.INVISIBLE, start.visibility)
+        contentRoot(activity).typeDigits("5")
+        assertEquals(View.VISIBLE, start.visibility)
+        contentRoot(activity).find<DigitField>().single().onKeyDown(KeyEvent.KEYCODE_DEL, KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DEL))
+        assertEquals(View.INVISIBLE, start.visibility)
         assertEquals(Timer.Idle, store.timer())
     }
 
     private fun open() = Robolectric.buildActivity(MainActivity::class.java, MainActivity.intent(context, Tab.TIMER)).setup().get()
 
     private fun button(activity: MainActivity, label: String) =
-        contentRoot(activity).find<InkButton>().filter { it.isShown || label == "Новый будильник" }.first { it.text.toString() == label }
+        contentRoot(activity).find<InkButton>().filter { it.isShown }.first { it.text.toString() == label || it.contentDescription == label }
+
+    private fun startAction(activity: MainActivity) =
+        contentRoot(activity).find<InkButton>().single { it.contentDescription == "Старт" }
 
     private fun texts(activity: MainActivity) = contentRoot(activity).find<InkTextView>().filter { it.isShown }.map { it.text.toString() }
 

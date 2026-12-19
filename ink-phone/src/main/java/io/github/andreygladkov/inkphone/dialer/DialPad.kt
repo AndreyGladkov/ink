@@ -19,8 +19,9 @@ class DialPad(context: Context, private val listener: Listener) : LinearLayout(c
         set(value) {
             if (field == value) return
             field = value
-            keys.forEach { (key, button) -> button.text = label(key) }
+            relabel()
         }
+    private var showsLetters = true
 
     interface Listener {
         fun onKeyDown(key: Char) {}
@@ -41,12 +42,25 @@ class DialPad(context: Context, private val listener: Listener) : LinearLayout(c
         }
     }
 
+    /** A key too short for the digit and its letters keeps the digit alone. */
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        val key = keys.values.firstOrNull() ?: return
+        val keyHeight = (h - (ROWS.size - 1) * (GAP_DP * resources.displayMetrics.density).roundToInt()) / ROWS.size
+        val fits = key.paint.fontSpacing * (InkStyle.TITLE_SCALE + LETTERS_SCALE) <= keyHeight - key.paddingTop - key.paddingBottom
+        if (fits == showsLetters) return
+        showsLetters = fits
+        post(::relabel)
+    }
+
+    private fun relabel() = keys.forEach { (key, button) -> button.text = label(key) }
+
     @SuppressLint("ClickableViewAccessibility")
     private fun key(key: Char) = InkButton(context).apply {
         hapticChannel = HapticChannel.KEYS
         text = label(key)
         contentDescription = key.toString()
-        setPadding(0, 0, 0, 0)
+        paddingDp = 0f
         minHeight = 0
         setOnTouchListener { _, event ->
             when (event.actionMasked) {
@@ -70,6 +84,7 @@ class DialPad(context: Context, private val listener: Listener) : LinearLayout(c
         }
         val text = SpannableStringBuilder(key.toString())
         text.setSpan(RelativeSizeSpan(InkStyle.TITLE_SCALE), 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        if (!showsLetters) return text
         text.append('\n')
         val start = text.length
         text.append(letters.ifEmpty { " " })

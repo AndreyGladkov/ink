@@ -65,7 +65,6 @@ class ConversationPickingTest {
         row(activity, "Мама").performLongClick()
         assertEquals("Выбрано: 1", title(root))
         assertEquals(listOf(true, false, false), rows(activity).map { it.picked })
-        assertTrue(shown(root).none { it.text.toString() == "Написать" })
         assertPureBlackAndWhite(render(root))
         val delete = shown(root).single { it.contentDescription == "Удалить" }
         delete.performClick()
@@ -79,7 +78,21 @@ class ConversationPickingTest {
         assertNull(ShadowToast.getTextOfLatestToast())
         assertEquals("", Drafts(context.inkPrefs()).get(motherThread))
         assertTrue(rows(activity).all { it.picked == null })
-        assertTrue(shown(root).any { it.text.toString() == "Написать" })
+        assertNull(titleOrNull(root))
+    }
+
+    @Test fun thePickingBarTakesThePlaceOfTheTabsAndTheListKeepsItsHeight() {
+        TestData.makeDefaultSmsApp()
+        val activity = open()
+        val root = contentRoot(activity)
+        render(root)
+        val list = visibleScreen(root)
+        val height = list.height
+        row(activity, "Мама").performLongClick()
+        render(root)
+        assertEquals(height, list.height)
+        assertTrue(top(shown(root).single { it.contentDescription == "Удалить" }) >= top(list) + list.height)
+        assertFalse(tabBar(activity).isShown)
     }
 
     @Test fun pickingAllInACategoryDeletesOnlyItsConversations() {
@@ -183,6 +196,8 @@ class ConversationPickingTest {
     private fun titles(activity: MainActivity) = rows(activity).map { it.title.text.toString() }
 
     private fun row(activity: MainActivity, title: String) = rows(activity).single { it.title.text.toString() == title }
+
+    private fun top(view: View) = IntArray(2).also(view::getLocationInWindow)[1]
 
     private fun shown(root: View) = root.find<InkButton>().filter { it.isShown }
 

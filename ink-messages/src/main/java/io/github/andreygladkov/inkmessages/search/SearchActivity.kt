@@ -60,6 +60,7 @@ class SearchActivity : Activity() {
             })
         }
         list = InkPagedList(this)
+        val pageRow = list.detachFooter()
         nothing = InkTextView(this).apply {
             gravity = Gravity.CENTER
             setText(R.string.search_nothing)
@@ -73,8 +74,9 @@ class SearchActivity : Activity() {
                 addView(list)
                 addView(nothing)
             }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+            addView(pageRow, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         }
-        InkWindow.setContent(this, root)
+        InkWindow.setContent(this, root, underKeyboard = pageRow)
         field.requestFocus()
         load()
     }
@@ -140,7 +142,7 @@ class SearchActivity : Activity() {
     private fun header() = InkHeader.of(this, FrameLayout(this).apply {
         setPadding(0, 0, dp(PADDING_DP), 0)
         addView(field)
-    }, InkHeader.back(this, ::finish))
+    }, null)
 
     private fun line() = View(this).apply {
         setBackgroundColor(InkStyle.of(this@SearchActivity).foreground)

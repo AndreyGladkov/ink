@@ -45,12 +45,22 @@ object InkSettings {
         InkStyle.of(activity).inverted,
     ) { inverted -> restyle(activity) { putBoolean(InkStyle.PREF_INVERTED, inverted) } }
 
-    fun tabLabels(activity: Activity): View = onOff(activity, R.string.settings_tab_labels, activity.inkPrefs().getBoolean(InkTabBar.PREF_LABELS, true)) { labels ->
+    fun tabLabels(activity: Activity): View = onOff(activity, R.string.settings_tab_labels, activity.inkPrefs().getBoolean(InkTabBar.PREF_LABELS, InkTabBar.LABELS_BY_DEFAULT)) { labels ->
         restyle(activity) { putBoolean(InkTabBar.PREF_LABELS, labels) }
     }
 
-    fun onOff(activity: Activity, title: Int, current: Boolean, onChange: (Boolean) -> Unit): View = InkChoiceRow(activity, activity.getString(title),
-        listOf(true to activity.getString(R.string.on), false to activity.getString(R.string.off)), current, onChoose = onChange)
+    fun tabChosenName(activity: Activity): View = onOff(activity, R.string.settings_tab_chosen_name,
+        activity.inkPrefs().getBoolean(InkTabBar.PREF_CHOSEN_NAME, InkTabBar.CHOSEN_NAME_BY_DEFAULT)) { named ->
+        restyle(activity) { putBoolean(InkTabBar.PREF_CHOSEN_NAME, named) }
+    }
+
+    fun pageNumberIcon(activity: Activity): View = onOff(activity, R.string.settings_page_number_icon,
+        activity.inkPrefs().getBoolean(InkPagedList.PREF_NUMBER_ICON, true)) { shown ->
+        restyle(activity) { putBoolean(InkPagedList.PREF_NUMBER_ICON, shown) }
+    }
+
+    fun onOff(activity: Activity, title: Int, current: Boolean, onChange: (Boolean) -> Unit): View =
+        InkToggleRow(activity, activity.getString(title), current, onChange)
 
     /** A full-width row that opens something or makes a choice of its own, set off from the row above. */
     fun rowButton(context: Context, label: String, onClick: () -> Unit) = InkButton(context).apply {

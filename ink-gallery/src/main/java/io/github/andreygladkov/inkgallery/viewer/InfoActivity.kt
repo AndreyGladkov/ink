@@ -18,7 +18,6 @@ import kotlin.math.roundToInt
 class InfoActivity : InkPagedActivity(), ModeScreen {
     private val photo by lazy { Item.fromBundle(requireNotNull(intent.getBundleExtra(EXTRA_PHOTO))) }
 
-    override fun headerTitle(): String = getString(R.string.info)
 
     override fun refreshMode() = clearIfWanted(this)
 

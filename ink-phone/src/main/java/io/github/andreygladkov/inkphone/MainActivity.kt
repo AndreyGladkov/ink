@@ -13,16 +13,16 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.CallLog
 import android.view.View
-import android.view.WindowInsets
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
+import android.view.WindowInsets
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import androidx.core.content.edit
-import io.github.andreygladkov.ink.eink.InkStyle
 import io.github.andreygladkov.ink.inkPrefs
+import io.github.andreygladkov.ink.shared.SharedSettings
 import io.github.andreygladkov.ink.ui.BackToStart
-import io.github.andreygladkov.ink.ui.InkPagedList
 import io.github.andreygladkov.ink.ui.InkTabBar
+import io.github.andreygladkov.ink.ui.InkTabRow
 import io.github.andreygladkov.ink.ui.InkWindow
 import io.github.andreygladkov.inkphone.call.CallLauncher
 import io.github.andreygladkov.inkphone.calllog.CallLogRepository
@@ -38,6 +38,9 @@ class MainActivity : Activity() {
     private val main = Handler(Looper.getMainLooper())
     private var screen: View? = null
     private val screens = HashMap<Tab, View>()
+    private lateinit var pageRows: FrameLayout
+    private lateinit var tabs: FrameLayout
+    private lateinit var tabRow: InkTabRow
     private var appearance: List<Any>? = null
     private var pendingNumber: String? = null
     private var startTab = Tab.DIALER
@@ -49,16 +52,25 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         content = FrameLayout(this)
-        tabBar = InkTabBar(this, Tab.entries, inkPrefs().getBoolean(InkTabBar.PREF_LABELS, true), ::showTab).apply {
-            setOnApplyWindowInsetsListener { bar, insets ->
-                bar.visibility = if (insets.isVisible(WindowInsets.Type.ime())) View.GONE else View.VISIBLE
+        tabBar = InkTabBar(this, Tab.entries, inkPrefs().getBoolean(InkTabBar.PREF_LABELS, InkTabBar.LABELS_BY_DEFAULT), ::showTab, floating = true)
+        pageRows = FrameLayout(this)
+        tabRow = InkTabRow(this, tabBar)
+        tabs = FrameLayout(this).apply {
+            addView(tabRow, FrameLayout.LayoutParams(MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT))
+        }
+        val bottom = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(tabs, LinearLayout.LayoutParams(MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+            addView(pageRows, LinearLayout.LayoutParams(MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+            setOnApplyWindowInsetsListener { view, insets ->
+                view.visibility = if (insets.isVisible(WindowInsets.Type.ime())) View.GONE else View.VISIBLE
                 insets
             }
         }
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             addView(content, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
-            addView(tabBar, LinearLayout.LayoutParams(MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+            addView(bottom, LinearLayout.LayoutParams(MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         }
         InkWindow.setContent(this, root)
         appearance = currentAppearance()
@@ -132,12 +144,7 @@ class MainActivity : Activity() {
         requestPermissions(wanted.toTypedArray(), REQUEST_CALL_PERMISSIONS)
     }
 
-    private fun currentAppearance(): List<Any> = listOf(
-        InkStyle.of(this),
-        inkPrefs().getBoolean(InkTabBar.PREF_LABELS, true),
-        inkPrefs().getBoolean(InkPagedList.PREF_SCROLL, false),
-        DialerScreen.numberScale(inkPrefs()),
-    )
+    private fun currentAppearance(): List<Any> = SharedSettings.look(this) + DialerScreen.numberScale(inkPrefs())
 
     private fun tabFor(intent: Intent?): Tab {
         val dialed = intent?.takeIf { it.action == Intent.ACTION_DIAL || it.action == Intent.ACTION_VIEW }?.data?.schemeSpecificPart
@@ -154,7 +161,11 @@ class MainActivity : Activity() {
         backToStart.isAway = tab != startTab
         val view = ensureScreen(tab)
         // Hidden tabs stay INVISIBLE rather than GONE so they are still laid out and their pages are ready.
-        screens.forEach { (t, v) -> v.visibility = if (t == tab) View.VISIBLE else View.INVISIBLE }
+        screens.forEach { (t, v) ->
+            val visibility = if (t == tab) View.VISIBLE else View.INVISIBLE
+            v.visibility = visibility
+            (v as TabScreen).pageRow.visibility = visibility
+        }
         screen?.takeIf { it !== view }?.let { (it as? TabScreen)?.onHidden() }
         screen = view
         (view as? TabScreen)?.onShown()
@@ -167,6 +178,12 @@ class MainActivity : Activity() {
         createScreen(tab).also {
             it.visibility = View.INVISIBLE
             content.addView(it)
+            pageRows.addView((it as TabScreen).pageRow.apply { visibility = View.INVISIBLE },
+                FrameLayout.LayoutParams(MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT))
+            it.overTabs?.let { bar ->
+                bar.covers = tabRow
+                tabs.addView(bar, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+            }
         }
     }
 

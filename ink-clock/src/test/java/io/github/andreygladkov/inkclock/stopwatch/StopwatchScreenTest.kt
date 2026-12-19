@@ -17,7 +17,6 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import kotlin.math.roundToInt
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -53,20 +52,24 @@ class StopwatchScreenTest {
         assertTrue("00:00.0" in texts(activity))
     }
 
-    @Test fun lapAndPauseKeepTheirGapWhenTheTabOpensFirst() {
+    @Test fun startAndPauseAreTheMainActionOfThePageRowWithLapAboveIt() {
         val activity = open()
-        render(contentRoot(activity))
-        button(activity, "Старт").performClick()
-        render(contentRoot(activity))
+        val root = contentRoot(activity)
+        render(root)
+        val start = button(activity, "Старт")
+        assertEquals(0, IntArray(2).also(start::getLocationInWindow)[0])
+        assertTrue(root.find<InkButton>().none { it.isShown && it.text.toString() in setOf("Старт", "Круг") })
+        start.performClick()
+        render(root)
         val lap = button(activity, "Круг")
         val pause = button(activity, "Пауза")
-        val gap = (8 * context.resources.displayMetrics.density).roundToInt()
-        assertEquals(gap, pause.left - lap.right)
+        assertTrue(pause === start)
+        assertTrue(IntArray(2).also(lap::getLocationInWindow)[1] < IntArray(2).also(pause::getLocationInWindow)[1])
     }
 
     private fun open() = Robolectric.buildActivity(MainActivity::class.java, MainActivity.intent(context, Tab.STOPWATCH)).setup().get()
 
-    private fun button(activity: MainActivity, label: String) = contentRoot(activity).find<InkButton>().first { it.isShown && it.text.toString() == label }
+    private fun button(activity: MainActivity, label: String) = contentRoot(activity).find<InkButton>().first { it.isShown && (it.text.toString() == label || it.contentDescription == label) }
 
     private fun texts(activity: MainActivity) = contentRoot(activity).find<InkTextView>().filter { it.isShown }.map { it.text.toString() }
 

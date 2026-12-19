@@ -44,7 +44,7 @@ class AlarmEditActivityTest {
         button(activity, "Пн").performClick()
         button(activity, "Пт").performClick()
         contentRoot(activity).find<InkEditText>().single().setText("Спортзал")
-        back(activity)
+        save(activity)
         assertEquals(Alarm(1, 6, 45, setOf(DayOfWeek.MONDAY, DayOfWeek.FRIDAY), "Спортзал"), store.get(1))
         assertTrue(activity.isFinishing)
     }
@@ -58,24 +58,24 @@ class AlarmEditActivityTest {
     @Test fun anImpossibleTimeIsNotSaved() {
         val activity = open(AlarmEditActivity.create(context))
         contentRoot(activity).typeDigits("975")
-        back(activity)
+        save(activity)
         assertTrue(contentRoot(activity).find<InkTextView>().single { it.text.toString() == "Такого времени нет" }.isShown)
         assertFalse(activity.isFinishing)
-        back(activity)
+        save(activity)
         assertTrue(activity.isFinishing)
         assertNull(store.get(1))
     }
 
     @Test fun aNewAlarmLeftUntouchedIsNotMade() {
         val activity = open(AlarmEditActivity.create(context))
-        back(activity)
+        save(activity)
         assertTrue(activity.isFinishing)
         assertNull(store.get(1))
     }
 
     @Test fun anAlarmAskedForByAnotherAppIsMadeAsShown() {
         val activity = open(requested(hour = 6, minute = 30, label = "Поезд"))
-        back(activity)
+        save(activity)
         assertEquals(Alarm(1, 6, 30, label = "Поезд"), store.get(1))
     }
 
@@ -83,7 +83,7 @@ class AlarmEditActivityTest {
         val activity = open(requested(hour = 6, minute = 30, days = setOf(DayOfWeek.MONDAY, DayOfWeek.SUNDAY), ringtone = Ringtone.Silent, vibrates = false))
         assertTrue(button(activity, "Пн").isSelected)
         assertTrue("Без звука" in texts(activity))
-        back(activity)
+        save(activity)
         assertEquals(Alarm(1, 6, 30, setOf(DayOfWeek.MONDAY, DayOfWeek.SUNDAY), ringtone = Ringtone.Silent, vibrates = false), store.get(1))
     }
 
@@ -107,7 +107,7 @@ class AlarmEditActivityTest {
         val activity = controller.get()
         assertTrue("06:45" in texts(activity), "${texts(activity)}")
         assertTrue("Без звука" in texts(activity))
-        back(activity)
+        save(activity)
         assertEquals(Alarm(5, 6, 45, setOf(DayOfWeek.MONDAY), "Спортзал", ringtone = Ringtone.Silent), store.get(5))
     }
 
@@ -139,8 +139,17 @@ class AlarmEditActivityTest {
         contentRoot(activity).typeDigits("815")
         contentRoot(activity).eraseDigit()
         contentRoot(activity).typeDigits("0")
-        back(activity)
+        save(activity)
         assertEquals(Alarm(5, 8, 10, label = "Подъём"), store.get(5))
+    }
+
+    @Test fun cancelLeavesTheAlarmAsItWas() {
+        store.save(Alarm(5, 7, 30, label = "Подъём", isEnabled = false))
+        val activity = open(AlarmEditActivity.edit(context, 5))
+        contentRoot(activity).typeDigits("815")
+        contentRoot(activity).find<InkButton>().single { it.contentDescription == "Отмена" }.performClick()
+        assertTrue(activity.isFinishing)
+        assertEquals(Alarm(5, 7, 30, label = "Подъём", isEnabled = false), store.get(5))
     }
 
     @Test fun theChosenRingtoneIsKept() {
@@ -151,7 +160,7 @@ class AlarmEditActivityTest {
         shadowOf(activity).receiveResult(picker.intent, android.app.Activity.RESULT_OK,
             Intent().putExtra(RingtoneManager.EXTRA_RINGTONE_PICKED_URI, null as Uri?))
         assertTrue("Без звука" in texts(activity))
-        back(activity)
+        save(activity)
         assertEquals(Ringtone.Silent, store.get(1)!!.ringtone)
     }
 
@@ -184,7 +193,7 @@ class AlarmEditActivityTest {
         assertTrue(days.zipWithNext().all { (a, b) -> b.left < a.right }, "${days.map { it.left to it.right }}")
     }
 
-    private fun back(activity: AlarmEditActivity) = contentRoot(activity).find<InkButton>().single { it.contentDescription == "Назад" }.performClick()
+    private fun save(activity: AlarmEditActivity) = contentRoot(activity).find<InkButton>().single { it.contentDescription == "Сохранить" }.performClick()
 
     private fun button(activity: AlarmEditActivity, label: String) = contentRoot(activity).find<InkButton>().first { it.text.toString() == label }
 

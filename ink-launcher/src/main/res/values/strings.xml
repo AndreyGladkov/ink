@@ -69,6 +69,7 @@
 
     <string name="notifications">Notifications</string>
     <string name="clear_all">Clear all</string>
+    <string name="clear_all_question">Clear all?</string>
     <string name="dismiss">Dismiss</string>
     <string name="notifications_empty">No notifications</string>
     <string name="notification_access_needed">To show notifications here, Ink Launcher needs notification access.</string>

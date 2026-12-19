@@ -3,6 +3,7 @@ package io.github.andreygladkov.inkmusic.browse
 import android.app.Activity
 import android.app.Application
 import android.content.Intent
+import android.view.ViewGroup
 import androidx.test.core.app.ApplicationProvider
 import io.github.andreygladkov.ink.A9_QUALIFIERS
 import io.github.andreygladkov.ink.assertPureBlackAndWhite
@@ -88,6 +89,18 @@ class ShelfActivityTest {
         val activity = open(ShelfActivity.playlistIntent(context, "Empty.m3u"))
         idleUntil { "Ни одного трека из этого плейлиста нет в папке с музыкой" in texts(activity) }
         assertTrue(contentRoot(activity).find<InkButton>().none { it.isShown && it.contentDescription in setOf("Играть", "Перемешать") })
+    }
+
+    @Test fun thePageRowSitsUnderWhatIsPlaying() {
+        val music = TestMusic(temp.root)
+        music.write("Rock/a.mp3")
+        music.choose(context)
+        player.load("Утро")
+        val activity = open(ShelfActivity.folderIntent(context, "Rock"))
+        idleUntil { contentRoot(activity).find<InkButton>().any { it.isShown && it.text.toString() == "Утро" } }
+        val root = contentRoot(activity)
+        val last = root.getChildAt(root.childCount - 1) as ViewGroup
+        assertTrue(last.find<InkButton>().any { it.contentDescription == "Следующая страница" })
     }
 
     @Test fun aFolderThatIsGoneClosesTheScreen() {

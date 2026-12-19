@@ -2,10 +2,15 @@ package io.github.andreygladkov.inkweather
 
 import android.app.Activity
 import android.app.Application
+import android.os.Looper
 import android.view.View
+import android.view.ViewGroup
 import android.widget.TextView
 import androidx.test.core.app.ApplicationProvider
 import io.github.andreygladkov.ink.A9_QUALIFIERS
+import io.github.andreygladkov.ink.SMALL_HEIGHT
+import io.github.andreygladkov.ink.SMALL_QUALIFIERS
+import io.github.andreygladkov.ink.SMALL_WIDTH
 import io.github.andreygladkov.ink.assertPureBlackAndWhite
 import io.github.andreygladkov.ink.contentRoot
 import io.github.andreygladkov.ink.descendants
@@ -15,6 +20,8 @@ import io.github.andreygladkov.ink.idleUntil
 import io.github.andreygladkov.ink.inkPrefs
 import io.github.andreygladkov.ink.render
 import io.github.andreygladkov.ink.ui.InkButton
+import io.github.andreygladkov.ink.ui.InkFloatingBar
+import io.github.andreygladkov.ink.ui.InkPagedList
 import io.github.andreygladkov.ink.ui.InkTextView
 import io.github.andreygladkov.inkweather.forecast.ForecastCache
 import io.github.andreygladkov.inkweather.forecast.HttpTransport
@@ -22,8 +29,9 @@ import io.github.andreygladkov.inkweather.forecast.Place
 import io.github.andreygladkov.inkweather.forecast.Source
 import io.github.andreygladkov.inkweather.forecast.Weather
 import io.github.andreygladkov.inkweather.places.PlaceStore
+import io.github.andreygladkov.inkweather.places.PlacesActivity
 import io.github.andreygladkov.inkweather.places.SearchActivity
-import io.github.andreygladkov.inkweather.ui.PlaceBar
+import io.github.andreygladkov.inkweather.settings.SettingsActivity
 import org.junit.After
 import org.junit.Before
 import org.junit.runner.RunWith
@@ -41,6 +49,7 @@ import java.util.TimeZone
 import java.util.concurrent.CountDownLatch
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotSame
 import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
@@ -72,11 +81,25 @@ class MainActivityTest {
         val activity = open()
         render(contentRoot(activity))
         val texts = texts(activity)
-        listOf("Москва", "−3°", "Пасмурно", "Ощущается как −8°", "Ветер 4 м/с, СЗ", "Давление 760 мм рт. ст.", "Осадки 0,4 мм", "Сегодня", "Вт 10", "Данные: MET Norway, Open-Meteo")
+        listOf("Москва", "−3°", "Пасмурно", "Ощущается как −8°", "Ветер 4 м/с, СЗ", "Давление 760 мм рт. ст.", "Осадки 0,4 мм", "Сегодня", "Вт 10", "Данные: MET Norway, Open-Meteo", "1 / 1")
             .forEach { assertTrue(it in texts, "$it not in $texts") }
         assertEquals(listOf("15", "18", "21", "0", "3", "6", "9", "12"), texts.filter { it.toIntOrNull() in 0..23 })
         assertTrue("Обновлено в 14:20" !in texts)
         assertPureBlackAndWhite(render(contentRoot(activity)))
+    }
+
+    @Test fun theCityFloatsAboveAPageRowWithSettingsUnderThePageNumber() {
+        seed(Fixtures.MOSCOW)
+        val activity = open()
+        val city = contentRoot(activity).find<InkFloatingBar>().single().find<InkButton>().single()
+        assertEquals("Москва", city.text.toString())
+        assertTrue(city.isSelected)
+        val settings = contentRoot(activity).find<InkButton>().single { it.contentDescription == "Настройки" }
+        assertTrue(IntArray(2).also(settings::getLocationInWindow)[1] > IntArray(2).also(city::getLocationInWindow)[1])
+        city.performClick()
+        assertEquals(PlacesActivity::class.java.name, shadowOf(activity).nextStartedActivity.component?.className)
+        settings.performClick()
+        assertEquals(SettingsActivity::class.java.name, shadowOf(activity).nextStartedActivity.component?.className)
     }
 
     @Test fun everythingFitsAtTheLargestTextSize() {
@@ -85,7 +108,18 @@ class MainActivityTest {
         val activity = open()
         val root = contentRoot(activity)
         render(root)
-        val bottom = root.height - root.paddingBottom
+        assertNothingCut(root)
+    }
+
+    /** A page is rebuilt after the list learns its new size, so the screen is drawn again once that has run. */
+    private fun settle(root: View) {
+        render(root, SMALL_WIDTH, SMALL_HEIGHT)
+        shadowOf(Looper.getMainLooper()).idle()
+        render(root, SMALL_WIDTH, SMALL_HEIGHT)
+    }
+
+    private fun assertNothingCut(root: View) {
+        val bottom = (root as ViewGroup).height - root.paddingBottom
         descendants(root).filterIsInstance<TextView>().filter { it.isShown && it.text.isNotEmpty() }.forEach { view ->
             val location = IntArray(2).also(view::getLocationInWindow)
             assertTrue(location[1] + view.height <= bottom, "'${view.text}' ends at ${location[1] + view.height}, below $bottom")
@@ -124,22 +158,36 @@ class MainActivityTest {
         idleUntil { "Сервис погоды не ответил" in texts(activity) }
     }
 
-    @Test fun theArrowsMoveBetweenCitiesAndTheBarHidesForOne() {
+    @Test fun theRoomBesideTheCityTurnsToTheNextCityAndShowsAStopAfterTheLast() {
         seed(Fixtures.MOSCOW)
-        val single = open()
-        assertEquals(View.GONE, contentRoot(single).find<PlaceBar>().single().visibility)
-
         seed(Fixtures.PARIS)
         val activity = open()
-        val bar = contentRoot(activity).find<PlaceBar>().single()
-        val prev = bar.find<InkButton>().single { it.contentDescription == "Предыдущий город" }
-        val next = bar.find<InkButton>().single { it.contentDescription == "Следующий город" }
-        assertEquals(View.INVISIBLE, prev.visibility)
+        val root = contentRoot(activity)
+        render(root)
+        val next = root.find<View>().single { it.contentDescription == "Следующий город" }
+        assertTrue(next.width > root.width / 5, "${next.width} of ${root.width}")
         next.performClick()
         assertTrue("Париж" in texts(activity))
-        assertEquals(View.INVISIBLE, next.visibility)
         assertEquals(Fixtures.PARIS, PlaceStore.of(context).current)
+        next.performClick()
+        assertTrue("Париж" in texts(activity))
         assertPureBlackAndWhite(render(contentRoot(activity)))
+    }
+
+    @Config(qualifiers = SMALL_QUALIFIERS)
+    @Test fun onASmallScreenTheForecastIsTurnedInPagesWithNothingCut() {
+        context.inkPrefs().edit().putFloat(InkStyle.PREF_TEXT_SIZE_SP, InkStyle.TEXT_SIZES_SP.max()).commit()
+        seed(Fixtures.MOSCOW)
+        val activity = open()
+        val root = contentRoot(activity)
+        settle(root)
+        val first = texts(activity)
+        assertTrue("−3°" in first && "Данные: MET Norway, Open-Meteo" !in first, first.toString())
+        assertNothingCut(root)
+        root.find<InkButton>().single { it.contentDescription == "Следующая страница" }.performClick()
+        settle(root)
+        assertTrue("−3°" !in texts(activity))
+        assertNothingCut(root)
     }
 
     @Test fun aForecastThatHasRunOutAndCannotBeRefreshedOffersARetry() {
@@ -247,7 +295,24 @@ class MainActivityTest {
         cache.save(place.id, Fixtures.forecast(), Fixtures.NOW, Source.MET_NO)
     }
 
+    @Test fun sharedLookSettingsChangedWhileAwayRebuildTheScreenOnReturn() {
+        listOf(InkPagedList.PREF_NUMBER_ICON, InkPagedList.PREF_SCROLL).forEach { key ->
+            val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+            val shown = controller.get()
+            controller.pause().stop()
+            val prefs = context.inkPrefs()
+            prefs.edit().putBoolean(key, !prefs.getBoolean(key, key == InkPagedList.PREF_NUMBER_ICON)).commit()
+            controller.restart().start().resume()
+            shadowOf(Looper.getMainLooper()).idle()
+            assertNotSame(shown, controller.get(), key)
+        }
+    }
+
     private fun open(): MainActivity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
 
-    private fun texts(activity: MainActivity) = contentRoot(activity).find<InkTextView>().filter { it.isShown }.map { it.text.toString() }
+    private fun texts(activity: MainActivity): List<String> {
+        if (contentRoot(activity).width == 0) render(contentRoot(activity))
+        shadowOf(Looper.getMainLooper()).idle()
+        return contentRoot(activity).find<InkTextView>().filter { it.isShown }.map { it.text.toString() }
+    }
 }

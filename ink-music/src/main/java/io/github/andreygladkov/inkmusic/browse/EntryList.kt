@@ -10,11 +10,12 @@ import androidx.annotation.StringRes
 import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkPagedList
 import io.github.andreygladkov.ink.ui.InkTextView
+import kotlin.math.roundToInt
 
 class EntryList(private val context: Context, @StringRes empty: Int) {
     class Entry(val key: String, val text: CharSequence, val open: () -> Unit)
 
-    private val list = InkPagedList(context)
+    val list = InkPagedList(context)
     private val emptyLabel = InkTextView(context).apply {
         setText(empty)
         gravity = Gravity.CENTER
@@ -45,6 +46,15 @@ class EntryList(private val context: Context, @StringRes empty: Int) {
         text = entry.text
         isBordered = false
         gravity = Gravity.START or Gravity.CENTER_VERTICAL
+        val density = resources.displayMetrics.density
+        val vertical = (ROW_PADDING_DP * density).roundToInt()
+        setPadding(paddingLeft, vertical, paddingRight, vertical)
+        minHeight = (ROW_MIN_HEIGHT_DP * density).roundToInt()
         setOnClickListener { entry.open() }
+    }
+
+    private companion object {
+        const val ROW_PADDING_DP = 8f
+        const val ROW_MIN_HEIGHT_DP = 44f
     }
 }

@@ -23,14 +23,16 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.edit
 import io.github.andreygladkov.ink.inkPrefs
 import io.github.andreygladkov.ink.shared.SharedSettings
-import io.github.andreygladkov.ink.eink.InkStyle
 import io.github.andreygladkov.ink.ui.InkButton
+import io.github.andreygladkov.ink.ui.InkFloatingBar
 import io.github.andreygladkov.ink.ui.InkHeader
 import io.github.andreygladkov.ink.ui.InkPagedList
+import io.github.andreygladkov.ink.ui.InkTabRow
 import io.github.andreygladkov.ink.ui.InkTextView
 import io.github.andreygladkov.ink.ui.InkWindow
 import io.github.andreygladkov.ink.ui.MonthGrid
 import io.github.andreygladkov.ink.ui.PermissionGate
+import io.github.andreygladkov.ink.ui.iconButton
 import io.github.andreygladkov.ink.ui.twoLines
 import io.github.andreygladkov.inkcalendar.event.EditActivity
 import io.github.andreygladkov.inkcalendar.event.EventActivity
@@ -57,7 +59,9 @@ class MainActivity : Activity() {
     private lateinit var today: LocalDate
     private lateinit var selected: LocalDate
     private lateinit var month: YearMonth
+    private lateinit var floating: InkFloatingBar
     private lateinit var monthTitle: InkButton
+    private lateinit var newEvent: InkButton
     private lateinit var grid: MonthGrid
     private lateinit var dayLabel: InkTextView
     private lateinit var toToday: InkButton
@@ -89,14 +93,10 @@ class MainActivity : Activity() {
         today = CalendarClock.today()
         selected = savedInstanceState?.getLong(STATE_SELECTED)?.let(LocalDate::ofEpochDay) ?: today
         month = YearMonth.from(selected)
-        monthTitle = InkButton(this).apply {
-            isBordered = false
-            isBold = true
-            textScale = InkStyle.TITLE_SCALE
-            maxLines = 1
-            ellipsize = TextUtils.TruncateAt.END
-            contentDescription = getString(R.string.choose_year)
-            setOnClickListener { openYear() }
+        floating = InkFloatingBar(this)
+        monthTitle = floating.add(R.drawable.ic_date, getString(R.string.choose_year)) { openYear() }
+        newEvent = iconButton(this, R.drawable.ic_add, getString(R.string.new_event)).apply {
+            setOnClickListener { startActivity(EditActivity.create(this@MainActivity, selected)) }
         }
         grid = MonthGrid(this).apply { onDay = ::select }
         dayLabel = InkTextView(this).apply {
@@ -108,9 +108,14 @@ class MainActivity : Activity() {
         toToday = InkButton(this).apply {
             setText(R.string.today)
             isBordered = false
+            minHeight = 0
             setOnClickListener { goToday() }
         }
-        list = InkPagedList(this)
+        list = InkPagedList(this).apply {
+            addFooterView(newEvent, atStart = true)
+            setPageNumberAction(InkR.drawable.ic_settings, getString(InkR.string.settings)) { startActivity(SettingsActivity.intent(this@MainActivity)) }
+        }
+        val pageRow = list.detachFooter()
         empty = InkTextView(this).apply {
             setText(R.string.no_events)
             gravity = Gravity.CENTER
@@ -120,33 +125,57 @@ class MainActivity : Activity() {
         permission = permissionBody()
         InkWindow.setContent(this, LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            addView(InkHeader.of(this@MainActivity, monthTitle,
-                InkHeader.button(this@MainActivity, InkR.drawable.ic_chevron_left, getString(InkR.string.prev_month)) { step(-1) },
-                InkHeader.button(this@MainActivity, InkR.drawable.ic_chevron_right, getString(InkR.string.next_month)) { step(1) },
-                InkHeader.settings(this@MainActivity) { startActivity(SettingsActivity.intent(this@MainActivity)) }))
             addView(FrameLayout(this@MainActivity).apply {
                 addView(calendar)
                 addView(permission)
             }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+            addView(InkTabRow(this@MainActivity, floating, InkR.string.prev_month, InkR.string.next_month) { step(it); true },
+                LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+            addView(pageRow, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         })
     }
 
-    private fun calendarBody() = LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL
-        addView(SwipeFrame(this@MainActivity, ::step).apply { addView(grid) }, wide())
-        addView(LinearLayout(this@MainActivity).apply {
-            gravity = Gravity.CENTER_VERTICAL
-            addView(dayLabel, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-            addView(toToday)
-            addView(InkHeader.button(this@MainActivity, R.drawable.ic_add, getString(R.string.new_event)) {
-                startActivity(EditActivity.create(this@MainActivity, selected))
-            })
-        }, wide())
-        addView(InkHeader.line(this@MainActivity))
-        addView(FrameLayout(this@MainActivity).apply {
-            addView(list)
-            addView(empty)
-        }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+    /** The month gives up height, down to what keeps its days whole, so the day under it shows a few whole events. */
+    private fun calendarBody() = object : LinearLayout(this) {
+        private val monthFrame = SwipeFrame(this@MainActivity, ::step).apply { addView(grid) }
+        private val events: View
+
+        init {
+            orientation = VERTICAL
+            addView(monthFrame, wide())
+            addView(LinearLayout(this@MainActivity).apply {
+                gravity = Gravity.CENTER_VERTICAL
+                addView(dayLabel, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
+                addView(toToday)
+            }, wide())
+            addView(InkHeader.line(this@MainActivity))
+            events = FrameLayout(this@MainActivity).apply {
+                addView(list)
+                addView(empty)
+            }
+            addView(events, LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f))
+        }
+
+        override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+            monthFrame.layoutParams.height = LayoutParams.WRAP_CONTENT
+            super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+            if (MeasureSpec.getMode(heightMeasureSpec) == MeasureSpec.UNSPECIFIED) return
+            val missing = MIN_EVENTS * eventRowHeight(MeasureSpec.getSize(widthMeasureSpec)) - events.measuredHeight
+            if (missing <= 0) return
+            monthFrame.layoutParams.height = (monthFrame.measuredHeight - missing).coerceAtLeast(grid.shortestHeight)
+            super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+        }
+    }
+
+    private var eventRowHeight = 0 to 0
+
+    private fun eventRowHeight(width: Int): Int {
+        if (eventRowHeight.first != width) {
+            val sample = row(twoLines(getString(R.string.no_title), format.day(selected))) {}
+            sample.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
+            eventRowHeight = width to sample.measuredHeight
+        }
+        return eventRowHeight.second
     }
 
     private fun permissionBody() = LinearLayout(this).apply {
@@ -233,7 +262,8 @@ class MainActivity : Activity() {
         val granted = gate.isGranted
         calendar.visibility = if (granted) View.VISIBLE else View.GONE
         permission.visibility = if (granted) View.GONE else View.VISIBLE
-        monthTitle.text = MonthGrid.title(month, locale)
+        newEvent.visibility = if (granted) View.VISIBLE else View.GONE
+        floating.name(monthTitle, MonthGrid.title(month, locale))
         if (!granted) return gate.bind(grant)
         askOnce()
         val zone = CalendarClock.zone
@@ -348,6 +378,7 @@ class MainActivity : Activity() {
         const val TASK_BOX_DP = 24f
         const val STATE_SELECTED = "selected"
         const val PADDING_DP = 16f
+        const val MIN_EVENTS = 3
         const val MAX_LINES = 4
     }
 }

@@ -10,7 +10,10 @@ import io.github.andreygladkov.ink.contentRoot
 import io.github.andreygladkov.ink.find
 import io.github.andreygladkov.ink.idleUntil
 import io.github.andreygladkov.ink.render
+import io.github.andreygladkov.ink.selectedTab
+import io.github.andreygladkov.ink.tabBar
 import io.github.andreygladkov.ink.ui.InkButton
+import io.github.andreygladkov.ink.ui.InkTabBar
 import io.github.andreygladkov.ink.ui.InkTextView
 import io.github.andreygladkov.inkmusic.browse.ShelfActivity
 import io.github.andreygladkov.inkmusic.library.Libraries
@@ -18,6 +21,7 @@ import io.github.andreygladkov.inkmusic.library.TagIndex
 import io.github.andreygladkov.inkmusic.library.Tags
 import io.github.andreygladkov.inkmusic.play.PlayerActivity
 import io.github.andreygladkov.inkmusic.search.SearchActivity
+import io.github.andreygladkov.inkmusic.settings.SettingsActivity
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -58,7 +62,7 @@ class MainActivityTest {
         shadowOf(activity).receiveResult(asked.intent, Activity.RESULT_OK, music.pickResult())
 
         idleUntil { "Song" in rows(activity) }
-        assertEquals("Музыка", header(activity))
+        assertEquals("Папки", selectedTab(activity))
     }
 
     @Test fun foldersComeFirstThenPlaylistsThenTracks() {
@@ -74,6 +78,18 @@ class MainActivityTest {
         assertEquals(ShelfActivity::class.java.name, shadowOf(activity).nextStartedActivity.component?.className)
         row(activity, "› Mix").performClick()
         assertEquals(ShelfActivity::class.java.name, shadowOf(activity).nextStartedActivity.component?.className)
+    }
+
+    @Test fun rowsAndThePlayAndShuffleButtonsAreShorterThanAPlainButton() {
+        val music = TestMusic(temp.root)
+        listOf("Rock/a.mp3", "02 Two.mp3").forEach { music.write(it) }
+        music.choose(context)
+        val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        idleUntil { rows(activity).isNotEmpty() }
+        render(contentRoot(activity))
+        val plain = (InkButton.MIN_HEIGHT_DP * activity.resources.displayMetrics.density).toInt()
+        val shorter = listOf(button(activity, "Играть"), button(activity, "Перемешать"), row(activity, "02 Two"))
+        assertTrue(shorter.all { it.height in 1 until plain }, shorter.map { it.height }.toString())
     }
 
     @Test fun playQueuesTheWholeFolderInItsOrderAndShuffleShufflesIt() {
@@ -122,6 +138,11 @@ class MainActivityTest {
         pause.performClick()
         assertFalse(player.playing)
         idleUntil { contentRoot(activity).find<InkButton>().any { it.isShown && it.contentDescription == "Играть" } }
+        contentRoot(activity).find<InkButton>().first { it.isShown && it.contentDescription == "Следующий" }.performClick()
+        idleUntil { contentRoot(activity).find<InkButton>().any { it.isShown && it.text.toString() == "Вечер" } }
+        assertTrue(contentRoot(activity).find<InkButton>().none { it.isShown && it.contentDescription == "Следующий" })
+        contentRoot(activity).find<InkButton>().first { it.isShown && it.contentDescription == "Предыдущий" }.performClick()
+        idleUntil { contentRoot(activity).find<InkButton>().any { it.isShown && it.text.toString() == "Утро" } }
     }
 
     @Test fun aFolderThatCannotBeReadAsksToChooseAgain() {
@@ -145,18 +166,35 @@ class MainActivityTest {
         idleUntil { rows(activity).isNotEmpty() && !TagIndex.music.isUpdating }
 
         tab(activity, "Исполнители").performClick()
-        idleUntil { header(activity) == "Исполнители" }
+        idleUntil { selectedTab(activity) == "Исполнители" }
         assertEquals(listOf("Кино ›"), rows(activity))
         assertPureBlackAndWhite(render(contentRoot(activity)))
         row(activity, "Кино ›").performClick()
         assertEquals(ShelfActivity::class.java.name, shadowOf(activity).nextStartedActivity.component?.className)
 
         tab(activity, "Альбомы").performClick()
-        idleUntil { header(activity) == "Альбомы" }
+        idleUntil { selectedTab(activity) == "Альбомы" }
         assertEquals(listOf("Группа крови\nКино", "Сборник\nРазные исполнители"), rows(activity))
 
         val again = Robolectric.buildActivity(MainActivity::class.java).setup().get()
-        idleUntil { header(again) == "Альбомы" }
+        idleUntil { selectedTab(again) == "Альбомы" }
+    }
+
+    @Test fun thePageRowHoldsReindexingSettingsAndSearchUnderTheTabs() {
+        val music = TestMusic(temp.root)
+        music.write("Song.mp3")
+        music.choose(context)
+        val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        idleUntil { rows(activity).isNotEmpty() }
+        val root = contentRoot(activity)
+        render(root)
+        val shown = listOf("Перечитать библиотеку", "Настройки", "Поиск").map { name -> root.find<InkButton>().single { it.isShown && it.contentDescription == name } }
+        val left = shown.map { IntArray(2).also(it::getLocationInWindow)[0] }
+        assertEquals(left.sorted(), left)
+        val tabs = root.find<InkTabBar<*>>().single()
+        assertTrue(shown.all { IntArray(2).also(it::getLocationInWindow)[1] > IntArray(2).also(tabs::getLocationInWindow)[1] })
+        shown[1].performClick()
+        assertEquals(SettingsActivity::class.java.name, shadowOf(activity).nextStartedActivity.component?.className)
     }
 
     @Test fun theSearchButtonOpensSearch() {
@@ -190,9 +228,8 @@ class MainActivityTest {
         assertFalse(reindex.isSelected)
     }
 
-    private fun tab(activity: Activity, label: String) = contentRoot(activity).find<InkButton>().first { it.text.toString() == label && it.icon != 0 }
+    private fun tab(activity: Activity, label: String) = tabBar(activity).find<InkButton>().single { (it.contentDescription ?: it.text).toString() == label }
 
-    private fun header(activity: Activity) = contentRoot(activity).find<InkTextView>().first { it.tag == "ink_header_title" }.text.toString()
 
     private fun visibleTexts(activity: Activity) = contentRoot(activity).find<InkTextView>().filter { it.isShown }.map { it.text.toString() }
 

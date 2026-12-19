@@ -61,7 +61,6 @@
     <string name="start_last">Dernière ouverte</string>
     <string name="me">Moi</string>
     <string name="compose">Nouveau message</string>
-    <string name="compose_title">Nouveau message</string>
     <string name="compose_to">À</string>
     <string name="compose_to_number">Écrire au %1$s</string>
     <string name="message_field">Message</string>

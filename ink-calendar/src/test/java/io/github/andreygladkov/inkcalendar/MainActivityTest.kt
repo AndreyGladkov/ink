@@ -11,6 +11,9 @@ import android.view.View
 import androidx.core.content.edit
 import androidx.test.core.app.ApplicationProvider
 import io.github.andreygladkov.ink.A9_QUALIFIERS
+import io.github.andreygladkov.ink.SMALL_HEIGHT
+import io.github.andreygladkov.ink.SMALL_QUALIFIERS
+import io.github.andreygladkov.ink.SMALL_WIDTH
 import io.github.andreygladkov.ink.assertPureBlackAndWhite
 import io.github.andreygladkov.ink.contentRoot
 import io.github.andreygladkov.ink.eink.InkStyle
@@ -19,6 +22,7 @@ import io.github.andreygladkov.ink.inkPrefs
 import io.github.andreygladkov.ink.render
 import io.github.andreygladkov.ink.ui.DayCell
 import io.github.andreygladkov.ink.ui.InkButton
+import io.github.andreygladkov.ink.ui.InkFloatingBar
 import io.github.andreygladkov.ink.ui.InkPagedList
 import io.github.andreygladkov.ink.ui.InkTextView
 import io.github.andreygladkov.inkcalendar.Fixtures.TODAY
@@ -26,6 +30,7 @@ import io.github.andreygladkov.inkcalendar.Fixtures.at
 import io.github.andreygladkov.inkcalendar.Fixtures.utcDay
 import io.github.andreygladkov.inkcalendar.event.EditActivity
 import io.github.andreygladkov.inkcalendar.event.EventActivity
+import io.github.andreygladkov.inkcalendar.settings.SettingsActivity
 import io.github.andreygladkov.inkcalendar.tasks.FakeTasksProvider
 import io.github.andreygladkov.inkcalendar.tasks.InkTasks
 import io.github.andreygladkov.inkcalendar.ui.SwipeFrame
@@ -69,6 +74,7 @@ class MainActivityTest {
         assertTrue(shown(activity).any { it.startsWith("Ink Calendar показывает события") })
         assertTrue(buttons(activity).any { it.text.toString() == "Разрешить доступ" && it.isShown })
         assertTrue(days(activity).none { it.isShown })
+        assertTrue(buttons(activity).none { it.contentDescription == activity.getString(R.string.new_event) && it.isShown })
     }
 
     @Test fun theMonthOpensOnTodayWithItsEventsBelowAndDotsOnDaysWithEvents() {
@@ -80,6 +86,26 @@ class MainActivityTest {
         assertEquals(listOf("День рождения\nВесь день", "Стендап\n9:00–10:30", "Ужин\n19:00–20:00"), rows(activity))
         assertFalse(button(activity, "Сегодня").isShown)
         assertPureBlackAndWhite(render(contentRoot(activity)))
+    }
+
+    @Test fun theMonthLeavesRoomForThreeEventsOnOnePage() {
+        Fixtures.allow(application)
+        val activity = open()
+        render(contentRoot(activity))
+        shadowOf(Looper.getMainLooper()).idle()
+        assertTrue("1 / 1" in shown(activity), shown(activity).toString())
+        assertEquals(3, rows(activity).size)
+        assertTrue(days(activity).all { it.height >= it.shortestHeight })
+    }
+
+    @Config(qualifiers = SMALL_QUALIFIERS)
+    @Test fun onASmallScreenTheMonthStaysWholeAndAnEventStillShowsUnderIt() {
+        Fixtures.allow(application)
+        val activity = open()
+        render(contentRoot(activity), SMALL_WIDTH, SMALL_HEIGHT)
+        shadowOf(Looper.getMainLooper()).idle()
+        assertTrue(rows(activity).isNotEmpty())
+        assertTrue(days(activity).all { it.height >= it.shortestHeight })
     }
 
     @Test fun aTappedDayShowsItsEventsAndTodayBringsTheScreenBack() {
@@ -107,6 +133,28 @@ class MainActivityTest {
         swipe(activity, upwards = false)
         swipe(activity, upwards = false)
         assertTrue(shown(activity).containsAll(listOf("Ноябрь 2026", "Четверг, 26 ноября")))
+    }
+
+    @Test fun theMonthFloatsBetweenRoomsThatTurnMonthsAboveAPageRowWithNewEventAndSettings() {
+        Fixtures.allow(application)
+        val activity = open()
+        val root = contentRoot(activity)
+        render(root)
+        val floating = root.find<InkFloatingBar>().single().find<InkButton>()
+        assertEquals(listOf("Ноябрь 2026"), floating.map { it.text.toString() })
+        assertTrue(floating.first().isSelected)
+        val row = listOf("Новое событие", "Настройки").map { name -> buttons(activity).single { it.isShown && it.contentDescription == name } }
+        val left = row.map { IntArray(2).also(it::getLocationInWindow)[0] }
+        assertEquals(0, left.first())
+        assertEquals(left.sorted(), left)
+        assertTrue(row.all { IntArray(2).also(it::getLocationInWindow)[1] > IntArray(2).also(floating.first()::getLocationInWindow)[1] })
+        val sides = listOf("Предыдущий месяц", "Следующий месяц").map { name -> buttons(activity).single { it.contentDescription == name } }
+        assertTrue(sides.all { IntArray(2).also(it::getLocationInWindow)[1] < IntArray(2).also(row.first()::getLocationInWindow)[1] })
+        sides.first().performClick()
+        assertTrue(shown(activity).contains("Октябрь 2026"))
+        assertEquals(0, sides.first().icon)
+        row[1].performClick()
+        assertEquals(SettingsActivity::class.java.name, shadowOf(activity).nextStartedActivity.component?.className)
     }
 
     @Test fun aTappedEventOpensItsCard() {

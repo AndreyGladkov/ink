@@ -54,6 +54,7 @@ class SearchActivity : Activity() {
             }
         }
         list = InkPagedList(this)
+        val pageRow = list.detachFooter()
         status = InkTextView(this).apply {
             gravity = Gravity.CENTER
             visibility = View.GONE
@@ -64,12 +65,13 @@ class SearchActivity : Activity() {
             addView(InkHeader.of(this@SearchActivity, FrameLayout(this@SearchActivity).apply {
                 setPadding(0, 0, dp(PADDING_DP), 0)
                 addView(field)
-            }, InkHeader.back(this@SearchActivity, ::finish)))
+            }, null))
             addView(FrameLayout(this@SearchActivity).apply {
                 addView(list)
                 addView(status)
             }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
-        })
+            addView(pageRow, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+        }, underKeyboard = pageRow)
         field.requestFocus()
     }
 

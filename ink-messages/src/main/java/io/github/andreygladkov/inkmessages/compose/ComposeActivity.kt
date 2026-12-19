@@ -17,7 +17,6 @@ import android.widget.LinearLayout
 import io.github.andreygladkov.ink.eink.InkStyle
 import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkEditText
-import io.github.andreygladkov.ink.ui.InkHeader
 import io.github.andreygladkov.ink.ui.InkPagedList
 import io.github.andreygladkov.ink.ui.InkTextView
 import io.github.andreygladkov.ink.ui.InkWindow
@@ -60,13 +59,13 @@ class ComposeActivity : Activity() {
             })
         }
         list = InkPagedList(this)
+        val pageRow = list.detachFooter()
         val padding = dp(PADDING_DP)
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            addView(header())
             addView(InkTextView(this@ComposeActivity).apply {
                 setText(R.string.compose_to)
-                setPadding(padding, 0, padding, dp(LABEL_GAP_DP))
+                setPadding(padding, padding, padding, dp(LABEL_GAP_DP))
             })
             addView(recipient, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
                 setMargins(padding, 0, padding, padding)
@@ -74,8 +73,9 @@ class ComposeActivity : Activity() {
             addView(View(this@ComposeActivity).apply { setBackgroundColor(InkStyle.of(this@ComposeActivity).foreground) },
                 LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(InkStyle.LINE_DP).coerceAtLeast(1)))
             addView(list, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+            addView(pageRow, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         }
-        InkWindow.setContent(this, root)
+        InkWindow.setContent(this, root, underKeyboard = pageRow)
         recipient.requestFocus()
         val book = PhoneBook(contentResolver, resources)
         Loader.executor.execute {
@@ -121,8 +121,6 @@ class ComposeActivity : Activity() {
             }
         }
     }
-
-    private fun header() = InkHeader.of(this, getString(R.string.compose_title), ::finish)
 
     private fun dp(value: Float) = (value * resources.displayMetrics.density).roundToInt()
 

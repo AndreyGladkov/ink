@@ -15,7 +15,10 @@ import java.time.format.TextStyle
 import java.util.Locale
 import kotlin.math.roundToInt
 
-/** Always six weeks tall, so what sits under the grid stays put from month to month. */
+/**
+ * Always six weeks tall, so what sits under the grid stays put from month to month; weekends are in bold. Given less
+ * height than its weeks ask for, the weeks share what there is.
+ */
 class MonthGrid(context: Context) : LinearLayout(context) {
     private val locale get() = resources.configuration.locales[0]
     private val cells = mutableListOf<DayCell>()
@@ -25,9 +28,14 @@ class MonthGrid(context: Context) : LinearLayout(context) {
 
     init {
         orientation = VERTICAL
-        addView(weekdayRow(), wide())
-        repeat(WEEKS) { addView(weekRow(), wide()) }
+        val first = firstDayOfWeek(locale)
+        val weekdays = List(DAYS_IN_WEEK) { first.plus(it.toLong()) }
+        addView(weekdayRow(weekdays), wide())
+        repeat(WEEKS) { addView(weekRow(weekdays), LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f)) }
     }
+
+    /** The least height, once measured, at which every week still shows its days whole. */
+    val shortestHeight: Int get() = getChildAt(0).measuredHeight + WEEKS * cells.first().shortestHeight + paddingTop + paddingBottom
 
     fun show(month: YearMonth, today: LocalDate, selected: LocalDate?, marks: Map<LocalDate, Int> = emptyMap()) {
         val start = firstShown(month, firstDayOfWeek(locale))
@@ -43,12 +51,12 @@ class MonthGrid(context: Context) : LinearLayout(context) {
         }
     }
 
-    private fun weekdayRow() = LinearLayout(context).apply {
-        val first = firstDayOfWeek(locale)
+    private fun weekdayRow(weekdays: List<DayOfWeek>) = LinearLayout(context).apply {
         val gap = (GAP_DP * resources.displayMetrics.density).roundToInt()
-        repeat(DAYS_IN_WEEK) { index ->
+        weekdays.forEach { day ->
             addView(InkTextView(context).apply {
-                text = first.plus(index.toLong()).getDisplayName(TextStyle.SHORT_STANDALONE, locale)
+                text = day.getDisplayName(TextStyle.SHORT_STANDALONE, locale)
+                isBold = isWeekend(day, locale)
                 textScale = InkStyle.SECONDARY_SCALE
                 gravity = Gravity.CENTER
                 setPadding(0, gap, 0, gap)
@@ -56,11 +64,11 @@ class MonthGrid(context: Context) : LinearLayout(context) {
         }
     }
 
-    private fun weekRow() = LinearLayout(context).apply {
-        repeat(DAYS_IN_WEEK) {
-            val cell = DayCell(context)
+    private fun weekRow(weekdays: List<DayOfWeek>) = LinearLayout(context).apply {
+        weekdays.forEach { day ->
+            val cell = DayCell(context).apply { isBold = isWeekend(day, locale) }
             cells += cell
-            addView(cell, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
+            addView(cell, LayoutParams(0, LayoutParams.MATCH_PARENT, 1f))
         }
     }
 
@@ -74,6 +82,14 @@ class MonthGrid(context: Context) : LinearLayout(context) {
         /** A language set without a country ("ru") would start weeks on Sunday; its likely country decides instead. */
         fun firstDayOfWeek(locale: Locale): DayOfWeek =
             DayOfWeek.SUNDAY.plus(Calendar.getInstance(ULocale.addLikelySubtags(ULocale.forLocale(locale))).firstDayOfWeek - 1L)
+
+        /** The weekend of the locale's likely country, which in some countries is not Saturday and Sunday. */
+        fun isWeekend(day: DayOfWeek, locale: Locale): Boolean {
+            val week = Calendar.getWeekDataForRegion(ULocale.addLikelySubtags(ULocale.forLocale(locale)).country)
+            val icuDay = day.value % DAYS_IN_WEEK + 1
+            val length = (week.weekendCease - week.weekendOnset + DAYS_IN_WEEK) % DAYS_IN_WEEK
+            return (icuDay - week.weekendOnset + DAYS_IN_WEEK) % DAYS_IN_WEEK <= length
+        }
 
         fun firstShown(month: YearMonth, firstDay: DayOfWeek): LocalDate =
             month.atDay(1).let { it.minusDays(((it.dayOfWeek.value - firstDay.value + DAYS_IN_WEEK) % DAYS_IN_WEEK).toLong()) }
