@@ -33,6 +33,7 @@ class ShelfView(private val activity: Activity, private val link: PlayerLink, @S
         })
     }
     val headerActions: List<View> = actions.takeIf { actionsInHeader }.orEmpty()
+    val pages get() = entries.list
 
     val view: View = LinearLayout(activity).apply {
         orientation = LinearLayout.VERTICAL

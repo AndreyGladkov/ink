@@ -17,11 +17,12 @@ import io.github.andreygladkov.ink.files.DocumentTree
 import io.github.andreygladkov.ink.inkPrefs
 import io.github.andreygladkov.ink.ui.BackToStart
 import io.github.andreygladkov.ink.ui.InkButton
-import io.github.andreygladkov.ink.ui.InkHeader
+import io.github.andreygladkov.ink.ui.InkFloatingBar
 import io.github.andreygladkov.ink.ui.InkPagedList
 import io.github.andreygladkov.ink.ui.InkTabBar
 import io.github.andreygladkov.ink.ui.InkTextView
 import io.github.andreygladkov.ink.ui.InkWindow
+import io.github.andreygladkov.ink.ui.iconButton
 import io.github.andreygladkov.inkmusic.books.BooksView
 import io.github.andreygladkov.inkmusic.browse.NowPlayingBar
 import io.github.andreygladkov.inkmusic.browse.Shelf
@@ -37,13 +38,13 @@ import io.github.andreygladkov.inkmusic.search.SearchActivity
 import io.github.andreygladkov.inkmusic.settings.FolderPicker
 import io.github.andreygladkov.inkmusic.settings.SettingsActivity
 import kotlin.math.roundToInt
+import io.github.andreygladkov.ink.R as InkR
 
 class MainActivity : Activity() {
     private val link = PlayerLink(this) { bar.show(it) }
     private val onTags: () -> Unit = { shown?.let { (tree, library) -> show(tree, library) } }
-    private lateinit var header: View
-    private lateinit var search: View
-    private lateinit var reindex: InkButton
+    private lateinit var pageRows: Map<Tab, View>
+    private val reindexButtons = mutableListOf<InkButton>()
     private lateinit var tabBar: InkTabBar<Tab>
     private lateinit var lists: FrameLayout
     private lateinit var shelf: ShelfView
@@ -66,11 +67,13 @@ class MainActivity : Activity() {
         albums = TaggedList(this, R.string.folder_empty)
         books = BooksView(this, link, ::showReindexing)
         bar = NowPlayingBar(this, link)
-        search = InkHeader.button(this, R.drawable.ic_search, getString(R.string.search)) { if (shown != null) startActivity(SearchActivity.intent(this)) }
-        reindex = InkHeader.button(this, R.drawable.ic_refresh, getString(R.string.reindex), ::reindex)
-        header = InkHeader.of(this, InkHeader.title(this, getString(R.string.app_name)), null, reindex, search,
-            InkHeader.settings(this) { startActivity(SettingsActivity.intent(this)) })
-        tabBar = InkTabBar(this, Tab.entries, inkPrefs().getBoolean(InkTabBar.PREF_LABELS, InkTabBar.LABELS_BY_DEFAULT), ::selectTab)
+        tabBar = InkTabBar(this, Tab.entries, inkPrefs().getBoolean(InkTabBar.PREF_LABELS, InkTabBar.LABELS_BY_DEFAULT), ::selectTab, floating = true)
+        pageRows = mapOf(
+            Tab.FOLDERS to pageRow(shelf.pages, withSearch = true),
+            Tab.ARTISTS to pageRow(artists.pages, withSearch = true),
+            Tab.ALBUMS to pageRow(albums.pages, withSearch = true),
+            Tab.BOOKS to pageRow(books.pages, withSearch = false),
+        )
         lists = FrameLayout(this).apply {
             addView(shelf.view)
             addView(artists.view)
@@ -78,14 +81,16 @@ class MainActivity : Activity() {
         }
         InkWindow.setContent(this, LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            addView(header, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
             addView(FrameLayout(this@MainActivity).apply {
                 addView(lists)
                 addView(message(), FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, Gravity.CENTER))
                 addView(books.view)
             }, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
             addView(bar.view, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
-            addView(tabBar, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+            addView(tabBar, InkFloatingBar.layoutParams(this@MainActivity))
+            addView(FrameLayout(this@MainActivity).apply {
+                pageRows.values.forEach { addView(it, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT)) }
+            }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
         })
         appearance = currentAppearance()
         startTab = inkPrefs().getString(PREF_LAST_TAB, null)?.let { name -> Tab.entries.find { it.name == name } } ?: Tab.FOLDERS
@@ -160,7 +165,7 @@ class MainActivity : Activity() {
     }
 
     private fun showReindexing() {
-        reindex.isSelected = Libraries.music.isReindexing || Libraries.books.isReindexing
+        reindexButtons.forEach { it.isSelected = Libraries.music.isReindexing || Libraries.books.isReindexing }
     }
 
     private fun show(tree: DocumentTree, library: Library) {
@@ -189,14 +194,25 @@ class MainActivity : Activity() {
         backToStart.isAway = tab != startTab
         val isMusic = tab != Tab.BOOKS
         books.view.visibility = if (isMusic) View.INVISIBLE else View.VISIBLE
-        search.visibility = if (isMusic) View.VISIBLE else View.INVISIBLE
         message.visibility = if (isMusic && shown == null) View.VISIBLE else View.GONE
         lists.visibility = if (isMusic && shown != null) View.VISIBLE else View.INVISIBLE
         shelf.view.visibility = if (tab == Tab.FOLDERS) View.VISIBLE else View.INVISIBLE
         artists.view.visibility = if (tab == Tab.ARTISTS) View.VISIBLE else View.INVISIBLE
         albums.view.visibility = if (tab == Tab.ALBUMS) View.VISIBLE else View.INVISIBLE
-        val name = shown?.second?.name?.takeIf { tab == Tab.FOLDERS && it.isNotEmpty() }
-        InkHeader.setTitle(header, name ?: getString(if (isMusic && shown == null) R.string.app_name else tab.title))
+        pageRows.forEach { (t, row) -> row.visibility = if (t == tab) View.VISIBLE else View.INVISIBLE }
+    }
+
+    /** Reindexing at the row's start, search at its end, and settings on its page number, for one tab's list. */
+    private fun pageRow(pages: InkPagedList, withSearch: Boolean): View = pages.run {
+        addFooterView(iconButton(this@MainActivity, R.drawable.ic_refresh, getString(R.string.reindex)).apply {
+            setOnClickListener { reindex() }
+            reindexButtons += this
+        }, atStart = true)
+        if (withSearch) addFooterView(iconButton(this@MainActivity, R.drawable.ic_search, getString(R.string.search)).apply {
+            setOnClickListener { if (shown != null) startActivity(SearchActivity.intent(this@MainActivity)) }
+        })
+        setPageNumberAction(InkR.drawable.ic_settings, getString(InkR.string.settings)) { startActivity(SettingsActivity.intent(this@MainActivity)) }
+        checkNotNull(detachFooter())
     }
 
     private fun message() = LinearLayout(this).apply {

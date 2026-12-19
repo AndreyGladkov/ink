@@ -17,6 +17,7 @@ import kotlin.math.roundToInt
  */
 class TaggedList(private val activity: Activity, @StringRes empty: Int) {
     private val entries = EntryList(activity, empty)
+    val pages get() = entries.list
     private var isFilled = false
     private val progress = InkTextView(activity).apply {
         textScale = InkStyle.SECONDARY_SCALE
