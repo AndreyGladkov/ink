@@ -18,6 +18,7 @@ import io.github.andreygladkov.ink.ui.DigitField
 import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkEditText
 import io.github.andreygladkov.ink.ui.InkTextView
+import io.github.andreygladkov.ink.ui.InkToggleRow
 import io.github.andreygladkov.inkcalendar.FakeCalendarProvider
 import io.github.andreygladkov.inkcalendar.Fixtures
 import io.github.andreygladkov.inkcalendar.Fixtures.TODAY
@@ -141,7 +142,7 @@ class EditActivityTest {
 
     @Test fun anAllDayEventHidesTheTimesAndTakesItsDates() {
         val activity = create(TODAY)
-        button(activity, "Вкл").performClick()
+        contentRoot(activity).find<InkToggleRow>().single { it.contentDescription == "Весь день" }.performClick()
         assertFalse(icon(activity, "Время начала").isShown)
         assertFalse(icon(activity, "Время конца").isShown)
         assertEquals(2, texts(activity).count { it == "Чт, 26 нояб." })

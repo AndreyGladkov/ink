@@ -59,8 +59,8 @@ object InkSettings {
         restyle(activity) { putBoolean(InkPagedList.PREF_NUMBER_ICON, shown) }
     }
 
-    fun onOff(activity: Activity, title: Int, current: Boolean, onChange: (Boolean) -> Unit): View = InkChoiceRow(activity, activity.getString(title),
-        listOf(true to activity.getString(R.string.on), false to activity.getString(R.string.off)), current, onChoose = onChange)
+    fun onOff(activity: Activity, title: Int, current: Boolean, onChange: (Boolean) -> Unit): View =
+        InkToggleRow(activity, activity.getString(title), current, onChange)
 
     /** A full-width row that opens something or makes a choice of its own, set off from the row above. */
     fun rowButton(context: Context, label: String, onClick: () -> Unit) = InkButton(context).apply {
