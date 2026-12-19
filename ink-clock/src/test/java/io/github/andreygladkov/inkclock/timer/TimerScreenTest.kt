@@ -94,8 +94,8 @@ class TimerScreenTest {
             .setVisible(WindowInsets.Type.ime(), true).build())
         render(root)
         assertEquals(tabsTop, Rect().also { tabs.getDrawingRect(it); root.offsetDescendantRectToMyCoords(tabs, it) }.top)
-        val start = button(activity, "Старт")
-        val bounds = Rect().also { start.getDrawingRect(it); root.offsetDescendantRectToMyCoords(start, it) }
+        val field = root.find<DigitField>().single()
+        val bounds = Rect().also { field.getDrawingRect(it); root.offsetDescendantRectToMyCoords(field, it) }
         assertTrue(bounds.bottom <= root.height - KEYBOARD_PX, "${bounds.bottom}")
     }
 
@@ -131,6 +131,25 @@ class TimerScreenTest {
         assertTrue(resume.paint.measureText(resume.text.toString()) <= available, "'${resume.text}' overflows $available px")
     }
 
+    @Test fun startIsTheMainActionOfThePageRowAndTheTimeSitsWhereTheStopwatchShowsItsTime() {
+        val activity = open()
+        val root = contentRoot(activity)
+        render(root)
+        val start = button(activity, "Старт")
+        val settings = button(activity, "Настройки")
+        assertEquals(0, IntArray(2).also(start::getLocationInWindow)[0])
+        assertEquals(IntArray(2).also(settings::getLocationInWindow)[1], IntArray(2).also(start::getLocationInWindow)[1])
+        assertTrue(root.find<InkButton>().none { it.isShown && it.text.toString() == "Старт" })
+        val entryTop = IntArray(2).also(root.find<DigitField>().single()::getLocationInWindow)[1]
+        contentRoot(activity).typeDigits("500")
+        start.performClick()
+        render(root)
+        assertFalse(start.isShown)
+        val remaining = root.find<InkTextView>().single { it.isShown && it.text.toString() == "5 мин" }
+        assertEquals(entryTop, IntArray(2).also(remaining::getLocationInWindow)[1])
+        assertTrue(button(activity, "Пауза").isShown)
+    }
+
     @Test fun anEmptyEntryDoesNotStart() {
         val activity = open()
         button(activity, "Старт").performClick()
@@ -140,7 +159,7 @@ class TimerScreenTest {
     private fun open() = Robolectric.buildActivity(MainActivity::class.java, MainActivity.intent(context, Tab.TIMER)).setup().get()
 
     private fun button(activity: MainActivity, label: String) =
-        contentRoot(activity).find<InkButton>().filter { it.isShown }.first { it.text.toString() == label }
+        contentRoot(activity).find<InkButton>().filter { it.isShown }.first { it.text.toString() == label || it.contentDescription == label }
 
     private fun texts(activity: MainActivity) = contentRoot(activity).find<InkTextView>().filter { it.isShown }.map { it.text.toString() }
 

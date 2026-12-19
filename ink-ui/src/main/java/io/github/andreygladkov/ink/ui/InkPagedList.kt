@@ -13,6 +13,7 @@ import android.view.ViewConfiguration
 import android.view.ViewGroup
 import android.widget.AbsListView
 import android.widget.BaseAdapter
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ListView
 import androidx.annotation.DrawableRes
@@ -280,13 +281,24 @@ class InkPagedList(
         // After a resize the page is rebuilt around this item; for a chat it is the newest one shown, so the bottom stays put.
         pendingPosition = if (anchorEnd) (current.end(page) - 1).coerceAtLeast(start) else start
         pageView.removeAllViews()
+        val spread = !anchorEnd && current.end(page) < adapter.count
         for (position in start until current.end(page)) {
-            pageView.addView(adapter.createView(position), LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+            val row = adapter.createView(position)
+            if (spread) pageView.addView(spreadRow(row), LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT, 1f))
+            else pageView.addView(row, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
         }
         updateFooter()
         onPageShown?.invoke(start)
         removeCallbacks(measureRest)
         if (!current.isComplete) postDelayed(measureRest, BACKGROUND_PAUSE_MS)
+    }
+
+    /**
+     * A page followed by another shares out the room its next row did not fit in, so no blank band is left under the
+     * last row: each row is centred in an equal share, which keeps the dividers halfway between rows.
+     */
+    private fun spreadRow(row: View) = FrameLayout(context).apply {
+        addView(row, FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT, Gravity.CENTER_VERTICAL))
     }
 
     private fun updateFooter() {

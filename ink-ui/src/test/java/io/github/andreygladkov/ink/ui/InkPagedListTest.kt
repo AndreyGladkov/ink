@@ -70,6 +70,22 @@ class InkPagedListTest {
         assertEquals("item $top", shown(list).first())
     }
 
+    @Test fun aPageFollowedByAnotherSharesOutTheRoomLeftUnderItsLastRow() {
+        val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
+        val list = InkPagedList(activity, dividers = false)
+        activity.setContentView(FrameLayout(activity).apply { addView(list, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, 1050)) })
+        list.setAdapter(rows(activity))
+        shadowOf(Looper.getMainLooper()).idle()
+        val rows = list.find<TextView>().filter { it.text.startsWith("item") }
+        val page = rows.first().parent.parent as View
+        val shares = rows.map { (it.parent as View).height }
+        assertTrue(shares.all { it > 100 && abs(it - shares.first()) <= 1 }, "$shares")
+        assertTrue(page.height - shares.sum() < rows.size, "${page.height} vs ${shares.sum()}")
+        assertTrue(rows.all { abs((it.top + it.bottom) - (it.parent as View).height) <= 1 })
+        list.showPage(list.pageCount - 1)
+        assertTrue(list.find<TextView>().filter { it.text.startsWith("item") }.all { it.parent === page })
+    }
+
     @Test fun aChatAsksPastItsOldestPageGetsNothing() {
         val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
         val list = InkPagedList(activity, anchorEnd = true, dividers = false)

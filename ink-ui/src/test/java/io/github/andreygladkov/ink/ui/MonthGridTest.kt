@@ -43,6 +43,15 @@ class MonthGridTest {
         assertEquals("Ноябрь 2026", MonthGrid.title(november, Locale.forLanguageTag("ru")))
     }
 
+    @Test fun weekendsAndTheirNamesAreBold() {
+        val grid = MonthGrid(context).apply { show(november, today, null) }
+        val names = grid.find<InkTextView>().filter { it !is DayCell }
+        assertEquals(listOf(false, false, false, false, false, true, true), names.map { it.isBold })
+        assertEquals(listOf(false, false, false, false, false, true, true), grid.days.take(MonthGrid.DAYS_IN_WEEK).map { it.isBold })
+        assertTrue(MonthGrid.isWeekend(DayOfWeek.SUNDAY, Locale.forLanguageTag("en-US")))
+        assertTrue(!MonthGrid.isWeekend(DayOfWeek.FRIDAY, Locale.forLanguageTag("ru")))
+    }
+
     @Test fun todayIsFilledTheSelectedDayRingedAndMarkedDaysDotted() {
         val grid = MonthGrid(context).apply {
             show(november, today, LocalDate.of(2026, 11, 26), mapOf(LocalDate.of(2026, 11, 26) to 1))

@@ -32,10 +32,12 @@ class MiniMonthPainter(private val context: Context, private val style: InkStyle
         }
         val cellWidth = area.width() / MonthGrid.DAYS_IN_WEEK.toFloat()
         val cellHeight = (area.bottom - top) / (MonthGrid.WEEKS + if (weekdays) 1 else 0)
-        use(min(cellHeight * DIGIT_TO_CELL, cellWidth * DIGIT_TO_WIDTH), style.weight)
+        val digitSize = min(cellHeight * DIGIT_TO_CELL, cellWidth * DIGIT_TO_WIDTH)
         val firstDay = MonthGrid.firstDayOfWeek(locale)
+        val weekend = List(MonthGrid.DAYS_IN_WEEK) { MonthGrid.isWeekend(firstDay.plus(it.toLong()), locale) }
         if (weekdays) {
             repeat(MonthGrid.DAYS_IN_WEEK) { index ->
+                useDigits(digitSize, weekend[index])
                 val name = firstDay.plus(index.toLong()).getDisplayName(TextStyle.NARROW_STANDALONE, locale)
                 canvas.drawText(name, area.left + (index + 0.5f) * cellWidth, top + cellHeight / 2 - (text.ascent() + text.descent()) / 2, text)
             }
@@ -52,10 +54,14 @@ class MiniMonthPainter(private val context: Context, private val style: InkStyle
                 fill.color = style.foreground
                 canvas.drawCircle(centerX, centerY, min(cellWidth, cellHeight) / 2, fill)
             }
+            useDigits(digitSize, weekend[index % MonthGrid.DAYS_IN_WEEK])
             text.color = if (isToday) style.background else style.foreground
             canvas.drawText(date.dayOfMonth.toString(), centerX, centerY - (text.ascent() + text.descent()) / 2, text)
         }
     }
+
+    private fun useDigits(size: Float, isWeekend: Boolean) =
+        use(size, if (isWeekend) maxOf(style.weight, InkStyle.BOLD_WEIGHT) else style.weight)
 
     private fun use(size: Float, weight: Int) {
         text.textSize = size

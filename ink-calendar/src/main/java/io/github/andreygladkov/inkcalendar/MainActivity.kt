@@ -27,6 +27,7 @@ import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkFloatingBar
 import io.github.andreygladkov.ink.ui.InkHeader
 import io.github.andreygladkov.ink.ui.InkPagedList
+import io.github.andreygladkov.ink.ui.InkTabRow
 import io.github.andreygladkov.ink.ui.InkTextView
 import io.github.andreygladkov.ink.ui.InkWindow
 import io.github.andreygladkov.ink.ui.MonthGrid
@@ -94,7 +95,9 @@ class MainActivity : Activity() {
         month = YearMonth.from(selected)
         floating = InkFloatingBar(this)
         monthTitle = floating.add(R.drawable.ic_date, getString(R.string.choose_year)) { openYear() }
-        newEvent = floating.add(R.drawable.ic_add, getString(R.string.new_event)) { startActivity(EditActivity.create(this, selected)) }
+        newEvent = iconButton(this, R.drawable.ic_add, getString(R.string.new_event)).apply {
+            setOnClickListener { startActivity(EditActivity.create(this@MainActivity, selected)) }
+        }
         grid = MonthGrid(this).apply { onDay = ::select }
         dayLabel = InkTextView(this).apply {
             isBold = true
@@ -108,12 +111,7 @@ class MainActivity : Activity() {
             setOnClickListener { goToday() }
         }
         list = InkPagedList(this).apply {
-            addFooterView(iconButton(this@MainActivity, InkR.drawable.ic_chevron_left, getString(InkR.string.prev_month)).apply {
-                setOnClickListener { step(-1) }
-            }, atStart = true)
-            addFooterView(iconButton(this@MainActivity, InkR.drawable.ic_chevron_right, getString(InkR.string.next_month)).apply {
-                setOnClickListener { step(1) }
-            })
+            addFooterView(newEvent, atStart = true)
             setPageNumberAction(InkR.drawable.ic_settings, getString(InkR.string.settings)) { startActivity(SettingsActivity.intent(this@MainActivity)) }
         }
         val pageRow = list.detachFooter()
@@ -130,7 +128,8 @@ class MainActivity : Activity() {
                 addView(calendar)
                 addView(permission)
             }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
-            addView(floating, InkFloatingBar.layoutParams(this@MainActivity))
+            addView(InkTabRow(this@MainActivity, floating, InkR.string.prev_month, InkR.string.next_month) { step(it); true },
+                LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
             addView(pageRow, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         })
     }

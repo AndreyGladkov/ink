@@ -139,7 +139,7 @@ open class InkButton @JvmOverloads constructor(
             val plateRadius = minOf(radiusPx, plate.height() / 2)
             canvas.drawRoundRect(plate, plateRadius, plateRadius, fill)
         } else if (isInverted) {
-            drawShape(canvas, 0f, 0f, w, h, radius)
+            drawShape(canvas, 0f, 0f, w, h, radiusPx)
             if (joinedNeighbour(-1)?.isInverted == true) drawJoinLine(canvas, w, h)
         } else if (isBordered) {
             val b = borderPx.toFloat()

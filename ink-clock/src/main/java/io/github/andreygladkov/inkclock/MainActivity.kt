@@ -67,7 +67,7 @@ class MainActivity : Activity() {
             Tab.POMODORO to PomodoroScreen(this))
         val content = FrameLayout(this).apply { screens.values.forEach { addView(it.apply { visibility = View.INVISIBLE }) } }
         tabBar = InkTabBar(this, Tab.entries, inkPrefs().getBoolean(InkTabBar.PREF_LABELS, InkTabBar.LABELS_BY_DEFAULT), ::showTab, floating = true)
-        pageRows = Tab.entries.associateWith { tab -> pageRow((screens[tab] as? AlarmListScreen)?.list ?: InkPagedList(this), newAlarm = tab == Tab.ALARMS) }
+        pageRows = Tab.entries.associateWith { tab -> pageRow((screens[tab] as? AlarmListScreen)?.list ?: InkPagedList(this), mainAction(tab)) }
         val bottom = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             addView(InkTabRow(this@MainActivity, tabBar), LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
@@ -191,11 +191,17 @@ class MainActivity : Activity() {
         return banner
     }
 
-    /** New alarm at the start on the alarms tab, the desk clock at the end, and settings on the page number. */
-    private fun pageRow(list: InkPagedList, newAlarm: Boolean): View = list.run {
-        if (newAlarm) addFooterView(iconButton(this@MainActivity, R.drawable.ic_add, getString(R.string.new_alarm)).apply {
+    private fun mainAction(tab: Tab): View? = when (tab) {
+        Tab.ALARMS -> iconButton(this, R.drawable.ic_add, getString(R.string.new_alarm)).apply {
             setOnClickListener { startActivity(AlarmEditActivity.create(this@MainActivity)) }
-        }, atStart = true)
+        }
+        Tab.TIMER -> (screens[tab] as TimerScreen).startAction
+        else -> null
+    }
+
+    /** The tab's main action at the start, the desk clock at the end, and settings on the page number. */
+    private fun pageRow(list: InkPagedList, action: View?): View = list.run {
+        if (action != null) addFooterView(action, atStart = true)
         addFooterView(iconButton(this@MainActivity, R.drawable.ic_desk_clock, getString(R.string.desk_clock)).apply {
             setOnClickListener { startActivity(DeskClockActivity.intent(this@MainActivity)) }
         })

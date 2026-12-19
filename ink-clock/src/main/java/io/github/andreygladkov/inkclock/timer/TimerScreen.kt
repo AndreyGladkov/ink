@@ -10,6 +10,7 @@ import io.github.andreygladkov.ink.ui.DigitField
 import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkButtonRow
 import io.github.andreygladkov.ink.ui.InkTextView
+import io.github.andreygladkov.ink.ui.iconButton
 import io.github.andreygladkov.inkclock.R
 import io.github.andreygladkov.inkclock.TabScreen
 import io.github.andreygladkov.inkclock.alarm.AlarmLabels
@@ -30,13 +31,17 @@ class TimerScreen(private val activity: Activity) : LinearLayout(activity), TabS
     private val recent = LinearLayout(activity).apply { orientation = VERTICAL }
     private val setup = LinearLayout(activity).apply {
         orientation = VERTICAL
-        addView(entryView, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply { gravity = Gravity.CENTER_HORIZONTAL })
+        addView(entryView, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply {
+            gravity = Gravity.CENTER_HORIZONTAL
+            topMargin = dp(PADDING_DP)
+        })
         addView(View(activity), LayoutParams(0, 0, 1f))
         addView(recent, wide())
-        addView(InkButton(activity).apply {
-            setText(R.string.start)
-            setOnClickListener { start(entryMs()) }
-        }, wide().apply { topMargin = gap })
+    }
+
+    /** Starts the typed time from the page row, where the new alarm is on the alarms tab. */
+    val startAction = iconButton(activity, R.drawable.ic_play, activity.getString(R.string.start)).apply {
+        setOnClickListener { start(entryMs()) }
     }
 
     private val remaining = big()
@@ -44,8 +49,7 @@ class TimerScreen(private val activity: Activity) : LinearLayout(activity), TabS
     private val pauseResume = InkButton(activity)
     private val running = LinearLayout(activity).apply {
         orientation = VERTICAL
-        addView(View(activity), LayoutParams(0, 0, 1f))
-        addView(remaining, wide())
+        addView(remaining, wide().apply { topMargin = dp(PADDING_DP) })
         addView(until, wide().apply { topMargin = gap })
         addView(View(activity), LayoutParams(0, 0, 1f))
         addView(InkButtonRow(activity, gap, 1f).apply {
@@ -82,6 +86,7 @@ class TimerScreen(private val activity: Activity) : LinearLayout(activity), TabS
         removeCallbacks(tick)
         val timer = store.timer()
         setup.visibility = if (timer == Timer.Idle) VISIBLE else GONE
+        startAction.visibility = if (timer == Timer.Idle) VISIBLE else INVISIBLE
         running.visibility = if (timer == Timer.Idle) GONE else VISIBLE
         when (timer) {
             Timer.Idle -> showRecent()

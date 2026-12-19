@@ -112,18 +112,24 @@ class MainActivityTest {
         assertTrue(shown(activity).containsAll(listOf("Ноябрь 2026", "Четверг, 26 ноября")))
     }
 
-    @Test fun theMonthAndNewEventFloatAboveAPageRowThatTurnsMonthsAndOpensSettings() {
+    @Test fun theMonthFloatsBetweenRoomsThatTurnMonthsAboveAPageRowWithNewEventAndSettings() {
         Fixtures.allow(application)
         val activity = open()
         val root = contentRoot(activity)
         render(root)
         val floating = root.find<InkFloatingBar>().single().find<InkButton>()
-        assertEquals(listOf("Ноябрь 2026", ""), floating.map { it.text.toString() })
+        assertEquals(listOf("Ноябрь 2026"), floating.map { it.text.toString() })
         assertTrue(floating.first().isSelected)
-        val row = listOf("Предыдущий месяц", "Настройки", "Следующий месяц").map { name -> buttons(activity).single { it.isShown && it.contentDescription == name } }
+        val row = listOf("Новое событие", "Настройки").map { name -> buttons(activity).single { it.isShown && it.contentDescription == name } }
         val left = row.map { IntArray(2).also(it::getLocationInWindow)[0] }
+        assertEquals(0, left.first())
         assertEquals(left.sorted(), left)
         assertTrue(row.all { IntArray(2).also(it::getLocationInWindow)[1] > IntArray(2).also(floating.first()::getLocationInWindow)[1] })
+        val sides = listOf("Предыдущий месяц", "Следующий месяц").map { name -> buttons(activity).single { it.contentDescription == name } }
+        assertTrue(sides.all { IntArray(2).also(it::getLocationInWindow)[1] < IntArray(2).also(row.first()::getLocationInWindow)[1] })
+        sides.first().performClick()
+        assertTrue(shown(activity).contains("Октябрь 2026"))
+        assertEquals(0, sides.first().icon)
         row[1].performClick()
         assertEquals(SettingsActivity::class.java.name, shadowOf(activity).nextStartedActivity.component?.className)
     }
