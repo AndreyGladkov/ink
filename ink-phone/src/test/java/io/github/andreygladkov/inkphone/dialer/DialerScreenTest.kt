@@ -6,6 +6,7 @@ import android.app.role.RoleManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Looper
 import android.os.SystemClock
 import android.provider.ContactsContract
 import android.view.MotionEvent
@@ -34,6 +35,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadow.api.Shadow
 import org.robolectric.shadows.ShadowRoleManager
+import java.time.Duration
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -152,7 +154,7 @@ class DialerScreenTest {
         press(root, '4')
         idleUntil { root.find<InkButton>().any { it.isShown && it.contentDescription == "Следующая страница" } }
         val counted = Regex("1 / \\d+")
-        idleUntil { root.find<InkTextView>().any { it.isShown && it.text.matches(counted) } }
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(2))
         val pages = root.find<InkTextView>().single { it.isShown && it.text.matches(counted) }
         assertTrue(pages.text.toString() != "1 / 1", pages.text.toString())
     }
