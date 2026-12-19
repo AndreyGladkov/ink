@@ -3,7 +3,9 @@ package io.github.andreygladkov.ink.ui
 import android.app.Activity
 import android.graphics.Color
 import android.os.Looper
+import android.view.MotionEvent
 import android.view.View
+import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -257,6 +259,42 @@ class InkPagedListTest {
         assertEquals(0, number.icon)
         number.performClick()
         assertEquals(1, opened)
+    }
+
+    @Test fun aTapBesideAPageRowButtonPressesItAndItsOutlineKeepsItsSize() {
+        val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
+        activity.inkPrefs().edit().putBoolean(InkPagedList.PREF_NUMBER_ICON, false).commit()
+        val list = InkPagedList(activity)
+        var opened = 0
+        list.setPageNumberAction(R.drawable.ic_settings, "Настройки") { opened++ }
+        activity.setContentView(FrameLayout(activity).apply { addView(list, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, 1200)) })
+        list.setAdapter(object : InkPagedList.Adapter {
+            override val count = 40
+            override fun itemId(position: Int) = position.toLong()
+            override fun createView(position: Int): View = TextView(activity).apply { height = 100 }
+        })
+        shadowOf(Looper.getMainLooper()).idle()
+        render(list, A9_WIDTH, 1200)
+        val number = list.find<InkButton>().single { it.contentDescription == "Настройки" }
+        val next = list.find<InkButton>().single { it.contentDescription == activity.getString(R.string.page_next) }
+        val row = number.parent.parent as ViewGroup
+        val numberSize = number.width to number.height
+        fun at(view: View): IntArray = IntArray(2).also(view::getLocationInWindow)
+        fun tapRow(x: Int, y: Int) {
+            val rowAt = at(row)
+            listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP).forEach { action ->
+                row.dispatchTouchEvent(MotionEvent.obtain(0, 0, action, (x - rowAt[0]).toFloat(), (y - rowAt[1]).toFloat(), 0))
+            }
+            shadowOf(Looper.getMainLooper()).idle()
+        }
+        assertTrue(number.height < row.height, "the number alone is shorter than its row")
+        tapRow(at(number)[0] + number.width / 2, at(row)[1] + row.height - 1)
+        assertEquals(1, opened)
+        tapRow(at(next)[0] + next.width + 2, at(next)[1] + next.height / 2)
+        assertEquals(1, list.page)
+        tapRow((at(number)[0] + number.width + at(next)[0]) / 2, at(row)[1] + 1)
+        assertEquals(1 to 1, opened to list.page)
+        assertEquals(numberSize, number.width to number.height)
     }
 
     @Test fun aScrollingListKeepsTheSettingsIconEvenWhenItIsTurnedOff() {

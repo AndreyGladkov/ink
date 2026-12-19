@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Rect
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.InsetDrawable
 import android.view.Gravity
@@ -146,10 +147,59 @@ class InkPagedList(
         row.addView(view, if (atStart) 0 else row.childCount, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.MATCH_PARENT))
     }
 
-    /** [centered] stands in the middle of the whole row, not of the room left between the ends, as far as that room allows. */
+    /**
+     * [centered] stands in the middle of the whole row, not of the room left between the ends, as far as that room allows.
+     * A tap on the row's empty room goes to the nearest button up to [REACH_DP] away and at any height in the row,
+     * pressing it where it is, so the button's own outline still shows what was hit.
+     */
     private class FooterRow(context: Context, private val centered: () -> View) : LinearLayout(context) {
+        private val reachPx = REACH_DP * resources.displayMetrics.density
+        private val bounds = Rect()
+        private var forwardedTo: View? = null
+
         init {
             orientation = HORIZONTAL
+        }
+
+        override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+            if (event.actionMasked == MotionEvent.ACTION_DOWN) forwardedTo = nearestMissed(event.x, event.y)
+            val target = forwardedTo ?: return super.dispatchTouchEvent(event)
+            boundsOf(target)
+            val pressed = MotionEvent.obtain(event).apply {
+                setLocation(
+                    event.x.coerceIn(bounds.left.toFloat(), bounds.right - 1f) - bounds.left,
+                    event.y.coerceIn(bounds.top.toFloat(), bounds.bottom - 1f) - bounds.top,
+                )
+            }
+            val handled = target.dispatchTouchEvent(pressed)
+            pressed.recycle()
+            if (event.actionMasked == MotionEvent.ACTION_UP || event.actionMasked == MotionEvent.ACTION_CANCEL) forwardedTo = null
+            return handled
+        }
+
+        /** The button nearest to a touch that hit none, or null when one was hit or none is near. */
+        private fun nearestMissed(x: Float, y: Float): View? {
+            var nearest: View? = null
+            var nearestGap = Float.MAX_VALUE
+            for (button in buttons(this)) {
+                boundsOf(button)
+                if (bounds.contains(x.toInt(), y.toInt())) return null
+                val gap = maxOf(bounds.left - x, x - bounds.right, 0f)
+                if (gap <= reachPx && gap < nearestGap) {
+                    nearest = button
+                    nearestGap = gap
+                }
+            }
+            return nearest
+        }
+
+        private fun buttons(group: ViewGroup): List<View> = (0 until group.childCount).map(group::getChildAt)
+            .filter { it.visibility == VISIBLE }
+            .flatMap { child -> if (child.isClickable && child.isEnabled) listOf(child) else if (child is ViewGroup) buttons(child) else emptyList() }
+
+        private fun boundsOf(view: View) {
+            bounds.set(0, 0, view.width, view.height)
+            offsetDescendantRectToMyCoords(view, bounds)
         }
 
         override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
@@ -453,6 +503,7 @@ class InkPagedList(
         /** Off to leave the icon out from under a page number that opens something; a tap on the number still does. */
         const val PREF_NUMBER_ICON = "page_number_icon"
         const val ROW_PADDING_DP = 8f
+        private const val REACH_DP = 24f
         private const val NUMBER_ICON_DP = 16f
         private const val NUMBER_PADDING_DP = 6f
         private const val NUMBER_SIDE_PADDING_DP = 16f
