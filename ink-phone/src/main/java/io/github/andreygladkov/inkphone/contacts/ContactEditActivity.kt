@@ -21,6 +21,7 @@ import io.github.andreygladkov.ink.inkPrefs
 import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkEditText
 import io.github.andreygladkov.ink.ui.InkHeader
+import io.github.andreygladkov.ink.ui.InkScrollPager
 import io.github.andreygladkov.ink.ui.InkTextView
 import io.github.andreygladkov.ink.ui.InkWindow
 import io.github.andreygladkov.ink.ui.addSection
@@ -59,15 +60,19 @@ class ContactEditActivity : Activity() {
             val padding = dp(PADDING_DP)
             setPadding(padding, 0, padding, padding)
         }
+        val scroll = ScrollView(this).apply {
+            isVerticalScrollBarEnabled = false
+            overScrollMode = View.OVER_SCROLL_NEVER
+            addView(body)
+        }
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            header = InkHeader.of(this@ContactEditActivity, "", ::finish)
+            header = InkHeader.of(this@ContactEditActivity, "", null)
             addView(header)
-            addView(ScrollView(this@ContactEditActivity).apply {
-                isVerticalScrollBarEnabled = false
-                overScrollMode = View.OVER_SCROLL_NEVER
-                addView(body)
-            }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+            addView(scroll, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+            addView(InkScrollPager(this@ContactEditActivity, scroll).apply {
+                addStart(InkHeader.back(this@ContactEditActivity, ::finish))
+            }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         }
         InkWindow.setContent(this, root)
         if (PERMISSIONS.all(::hasPermission)) load() else requestPermissions(PERMISSIONS, REQUEST_PERMISSIONS)
