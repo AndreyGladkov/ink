@@ -139,9 +139,20 @@ class DialerScreenTest {
         assertTrue("0123456789*#".all { key(root, it).isBordered })
     }
 
-    @Test fun numberRowHasNoSettingsButton() {
+    @Test fun settingsSitInThePageRowAndNotOnTheKeypadScreen() {
         val root = contentRoot(Robolectric.buildActivity(MainActivity::class.java).setup().get())
-        assertTrue(root.find<InkButton>().none { it.isShown && it.contentDescription == "Настройки" })
+        assertTrue(root.find<DialerScreen>().single().find<InkButton>().none { it.contentDescription == "Настройки" })
+        assertEquals(1, root.find<InkButton>().count { it.isShown && it.contentDescription == "Настройки" })
+    }
+
+    @Test fun moreMatchesThanFitArePagedWithThePageRow() {
+        Shadow.extract<ShadowRoleManager>(context.getSystemService(RoleManager::class.java)).addHeldRole(RoleManager.ROLE_DIALER)
+        (10L..30L).forEach { FakeContactsProvider.addContact(it, "Илья $it", phones = listOf("+7 700 000 00 ${it}")) }
+        val root = contentRoot(Robolectric.buildActivity(MainActivity::class.java).setup().get())
+        press(root, '4')
+        idleUntil { root.find<InkButton>().any { it.isShown && it.contentDescription == "Следующая страница" } }
+        val pages = root.find<InkTextView>().single { it.isShown && it.text.matches(Regex("1 / \\d+")) }
+        assertTrue(pages.text.toString() != "1 / 1", pages.text.toString())
     }
 
     @Test fun dialedNumberStaysLargerThanKeyDigitsAtEveryTextSize() {

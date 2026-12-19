@@ -25,6 +25,7 @@ import io.github.andreygladkov.ink.inkPrefs
 import io.github.andreygladkov.ink.shared.SharedSettings
 import io.github.andreygladkov.ink.ui.BackToStart
 import io.github.andreygladkov.ink.ui.InkButton
+import io.github.andreygladkov.ink.ui.InkFloatingBar
 import io.github.andreygladkov.ink.ui.InkHeader
 import io.github.andreygladkov.ink.ui.InkTabBar
 import io.github.andreygladkov.ink.ui.InkTextView
@@ -123,7 +124,7 @@ class MainActivity : Activity() {
             addView(pickingHeader, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
             addView(roleBanner(), LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
             addView(content, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
-            addView(tabBar, InkTabBar.floatingLayoutParams(this@MainActivity))
+            addView(tabBar, InkFloatingBar.layoutParams(this@MainActivity))
             addView(pageRows, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
         }
         InkWindow.setContent(this, root)

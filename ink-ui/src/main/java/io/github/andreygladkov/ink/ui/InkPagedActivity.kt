@@ -36,7 +36,7 @@ abstract class InkPagedActivity : Activity() {
             addView(InkHeader.of(this@InkPagedActivity, headerTitle(), ::finish))
             addView(list, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
             bottomBar()?.let {
-                addView(it, InkTabBar.floatingLayoutParams(this@InkPagedActivity))
+                addView(it, InkFloatingBar.layoutParams(this@InkPagedActivity))
                 list.detachFooter()?.let { pageRow -> addView(pageRow, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)) }
             }
         }, padForKeyboard = false)

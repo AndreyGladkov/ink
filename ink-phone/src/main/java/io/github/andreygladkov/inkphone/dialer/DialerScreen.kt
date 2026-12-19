@@ -13,13 +13,14 @@ import android.provider.Settings
 import android.text.TextUtils
 import android.view.Gravity
 import android.view.View
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.Space
 import androidx.core.content.edit
 import io.github.andreygladkov.ink.eink.InkStyle
 import io.github.andreygladkov.ink.inkPrefs
-import io.github.andreygladkov.ink.ui.DottedDrawable
 import io.github.andreygladkov.ink.ui.InkButton
+import io.github.andreygladkov.ink.ui.InkPagedList
 import io.github.andreygladkov.ink.ui.InkTextView
 import io.github.andreygladkov.ink.ui.twoLines
 import io.github.andreygladkov.inkphone.R
@@ -30,7 +31,7 @@ import io.github.andreygladkov.inkphone.contacts.ContactList
 import io.github.andreygladkov.inkphone.contacts.ContactListOptions
 import io.github.andreygladkov.inkphone.contacts.ContactsRepository
 import io.github.andreygladkov.inkphone.favorites.SpeedDial
-import io.github.andreygladkov.inkphone.settings.settingsRow
+import io.github.andreygladkov.inkphone.settings.opensSettings
 import java.util.concurrent.Executors
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -59,7 +60,17 @@ class DialerScreen(private val activity: Activity) : LinearLayout(activity), Tab
             true
         }
     }
-    private val suggestions = LinearLayout(activity).apply { orientation = VERTICAL }
+    private val matches = InkPagedList(activity).apply { opensSettings(activity) }
+    override val pageRow = checkNotNull(matches.detachFooter())
+    private val notice = InkTextView(activity).apply {
+        textScale = InkStyle.SECONDARY_SCALE
+        gravity = Gravity.CENTER
+        visibility = GONE
+    }
+    private val suggestions = FrameLayout(activity).apply {
+        addView(matches)
+        addView(notice, FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+    }
     private val dialPad = DialPad(activity, keypadListener())
     private val banner = LinearLayout(activity).apply {
         orientation = VERTICAL
@@ -79,8 +90,6 @@ class DialerScreen(private val activity: Activity) : LinearLayout(activity), Tab
             topMargin = dp(GAP_DP)
         })
     }
-
-    override val pageRow = settingsRow(activity)
 
     init {
         orientation = VERTICAL
@@ -188,12 +197,8 @@ class DialerScreen(private val activity: Activity) : LinearLayout(activity), Tab
         if (assigned != null) {
             CallLauncher.call(activity, assigned)
         } else {
-            suggestions.removeAllViews()
-            suggestions.addView(InkTextView(activity).apply {
-                text = context.getString(R.string.speed_dial_not_set, key.toString())
-                textScale = InkStyle.SECONDARY_SCALE
-                gravity = Gravity.CENTER
-            }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+            notice.text = context.getString(R.string.speed_dial_not_set, key.toString())
+            notice.visibility = VISIBLE
         }
     }
 
@@ -209,26 +214,14 @@ class DialerScreen(private val activity: Activity) : LinearLayout(activity), Tab
     }
 
     private fun renderSuggestions() {
-        suggestions.removeAllViews()
-        if (number.isEmpty() || suggestions.visibility != VISIBLE || !isAttachedToWindow) return
-        if (suggestions.height == 0) {
-            suggestions.post { renderSuggestions() }
-            return
-        }
-        var used = 0
-        T9.suggest(number.toString(), contacts).take(MAX_SUGGESTIONS).forEachIndexed { index, suggestion ->
-            val divider = if (index > 0) View(activity).apply { background = DottedDrawable(context) } else null
-            val row = suggestionRow(suggestion)
-            row.measure(
-                MeasureSpec.makeMeasureSpec(suggestions.width, MeasureSpec.EXACTLY),
-                MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED),
-            )
-            val dividerHeight = divider?.background?.intrinsicHeight ?: 0
-            if (used + dividerHeight + row.measuredHeight > suggestions.height) return
-            used += dividerHeight + row.measuredHeight
-            divider?.let { suggestions.addView(it, LayoutParams(LayoutParams.MATCH_PARENT, dividerHeight)) }
-            suggestions.addView(row)
-        }
+        notice.visibility = GONE
+        val found = if (number.isEmpty() || suggestions.visibility != VISIBLE) emptyList()
+        else T9.suggest(number.toString(), contacts).take(MAX_SUGGESTIONS)
+        matches.setAdapter(object : InkPagedList.Adapter {
+            override val count = found.size
+            override fun itemId(position: Int) = position.toLong()
+            override fun createView(position: Int): View = suggestionRow(found[position])
+        })
     }
 
     private fun suggestionRow(suggestion: Suggestion) = InkButton(activity).apply {
@@ -272,7 +265,7 @@ class DialerScreen(private val activity: Activity) : LinearLayout(activity), Tab
         private const val KEYPAD_HEIGHT_DP = 240f
         private const val CALL_ICON_DP = 24f
         private const val SUGGESTION_PADDING_DP = 8f
-        private const val MAX_SUGGESTIONS = 4
+        private const val MAX_SUGGESTIONS = 100
         private const val TONE_VOLUME = 80
         private const val TONE_MS = 150
         private val TONES = mapOf(

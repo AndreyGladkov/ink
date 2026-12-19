@@ -3,9 +3,7 @@ package io.github.andreygladkov.ink.ui
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
-import android.graphics.RectF
 import android.os.Bundle
-import android.view.Gravity
 import android.widget.LinearLayout
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
@@ -37,7 +35,7 @@ class InkTabBar<T : InkTab>(
         color = inkStyle.foreground
     }
     private val linePx = (InkStyle.LINE_DP * resources.displayMetrics.density).roundToInt().coerceAtLeast(1)
-    private val outline = RectF()
+    private val outline = FloatingOutline(context)
     private val buttons = tabs.associateWith { tab -> if (floating) word(tab) else cell(tab) }
 
     private var fittedForWidth = -1
@@ -49,7 +47,7 @@ class InkTabBar<T : InkTab>(
         orientation = HORIZONTAL
         setWillNotDraw(false)
         if (floating) {
-            val inset = (FLOATING_INSET_DP * resources.displayMetrics.density).roundToInt()
+            val inset = (FloatingOutline.INSET_DP * resources.displayMetrics.density).roundToInt()
             setPadding(inset, inset, inset, inset)
             buttons.values.forEach { addView(it, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT)) }
         } else {
@@ -74,24 +72,13 @@ class InkTabBar<T : InkTab>(
         setOnClickListener { select(tab, afterRedraw = true) }
     }
 
-    private fun word(tab: T) = InkButton(context).apply {
+    private fun word(tab: T) = FloatingOutline.item(context).apply {
         if (showLabels) {
             setText(tab.title)
-            maxLines = 1
-            textScale = InkStyle.SECONDARY_SCALE
         } else {
             icon = tab.icon
-            iconSizeDp = TAB_ICON_DP
-            iconPosition = InkButton.IconPosition.START
-            maxLines = 1
-            textScale = InkStyle.SECONDARY_SCALE
             contentDescription = context.getString(tab.title)
         }
-        isBordered = false
-        isFillRounded = true
-        isPlated = false
-        cornerRadiusDp = FLOATING_HEIGHT_DP / 2
-        minHeight = (FLOATING_HEIGHT_DP * resources.displayMetrics.density).roundToInt()
         if (showLabels) {
             val side = (FLOATING_WORD_PADDING_DP * resources.displayMetrics.density).roundToInt()
             setPadding(side, 0, side, 0)
@@ -149,13 +136,7 @@ class InkTabBar<T : InkTab>(
     }
 
     override fun onDraw(canvas: Canvas) {
-        if (!floating) return canvas.drawRect(0f, 0f, width.toFloat(), linePx.toFloat(), line)
-        val half = linePx / 2f
-        outline.set(half, half, width - half, height - half)
-        line.style = Paint.Style.STROKE
-        line.strokeWidth = linePx.toFloat()
-        canvas.drawRoundRect(outline, height / 2f, height / 2f, line)
-        line.style = Paint.Style.FILL
+        if (floating) outline.draw(canvas, this) else canvas.drawRect(0f, 0f, width.toFloat(), linePx.toFloat(), line)
     }
 
     companion object {
@@ -164,19 +145,10 @@ class InkTabBar<T : InkTab>(
         const val PREF_CHOSEN_NAME = "tab_chosen_name"
         const val CHOSEN_NAME_BY_DEFAULT = true
 
-        /** Centres a [floating] bar in a vertical LinearLayout, clear of the screen's edges and of the rows around it. */
-        fun floatingLayoutParams(context: Context) = LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply {
-            val margin = (FLOATING_MARGIN_DP * context.resources.displayMetrics.density).roundToInt()
-            setMargins(margin, margin / 2, margin, 0)
-            gravity = Gravity.CENTER_HORIZONTAL
-        }
         private const val STATE_SELECTED = "tab_bar_selected"
         private const val LABEL_PADDING_DP = 4f
         private const val TAB_PADDING_DP = 8f
         private const val TAB_ICON_DP = 24f
-        private const val FLOATING_HEIGHT_DP = 40f
-        private const val FLOATING_INSET_DP = 4f
-        private const val FLOATING_MARGIN_DP = 12f
         private const val FLOATING_WORD_PADDING_DP = 14f
     }
 }
