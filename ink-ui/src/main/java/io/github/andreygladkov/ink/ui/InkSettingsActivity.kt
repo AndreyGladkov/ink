@@ -47,6 +47,8 @@ abstract class InkSettingsActivity : InkPagedActivity() {
 
     override fun InkPagedItems.build() = tab.build(this)
 
+    override fun startAction(): View = InkHeader.back(this, ::finish)
+
     override fun bottomBar(): View = InkTabBar(this, tabs, inkPrefs().getBoolean(InkTabBar.PREF_LABELS, InkTabBar.LABELS_BY_DEFAULT), onSelect = { chosen ->
         if (chosen != tab) {
             tab = chosen

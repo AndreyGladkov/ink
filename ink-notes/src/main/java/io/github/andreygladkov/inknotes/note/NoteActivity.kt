@@ -15,6 +15,7 @@ import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.FrameLayout
 import android.widget.LinearLayout
+import android.widget.Space
 import android.widget.Toast
 import android.window.OnBackInvokedDispatcher
 import androidx.core.net.toUri
@@ -33,8 +34,8 @@ import io.github.andreygladkov.inknotes.note.render.Block
 import io.github.andreygladkov.inknotes.note.render.BlockBuilder
 import io.github.andreygladkov.inknotes.note.render.Hit
 import io.github.andreygladkov.inknotes.note.render.LinkTarget
-import io.github.andreygladkov.inknotes.note.render.NoteLinks
 import io.github.andreygladkov.inknotes.note.render.NoteLayout
+import io.github.andreygladkov.inknotes.note.render.NoteLinks
 import io.github.andreygladkov.inknotes.note.render.NotePageView
 import io.github.andreygladkov.inknotes.note.render.ReadingPlace
 import io.github.andreygladkov.inknotes.note.render.ReadingStyle
@@ -48,6 +49,7 @@ import io.github.andreygladkov.inknotes.vault.Note
 import io.github.andreygladkov.inknotes.vault.Vault
 import io.github.andreygladkov.inknotes.vault.VaultTree
 import java.util.concurrent.Executors
+import kotlin.math.roundToInt
 import io.github.andreygladkov.ink.R as InkR
 
 class NoteActivity : Activity() {
@@ -108,7 +110,7 @@ class NoteActivity : Activity() {
             addView(LinearLayout(this@NoteActivity).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                addView(InkHeader.back(this@NoteActivity, ::close))
+                addView(Space(this@NoteActivity), LinearLayout.LayoutParams((InkButton.MIN_HEIGHT_DP * resources.displayMetrics.density).roundToInt(), 0))
                 addView(previous)
                 addView(pageLabel, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
                 addView(next)

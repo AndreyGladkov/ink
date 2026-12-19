@@ -24,9 +24,9 @@ import io.github.andreygladkov.ink.ui.InkWindow
 import io.github.andreygladkov.ink.ui.InlinePickers
 import io.github.andreygladkov.ink.ui.PermissionGate
 import io.github.andreygladkov.ink.ui.addSection
+import io.github.andreygladkov.ink.ui.confirmBeforeAction
 import io.github.andreygladkov.ink.ui.iconButton
 import io.github.andreygladkov.ink.ui.valueRow
-import io.github.andreygladkov.ink.ui.confirmBeforeAction
 import io.github.andreygladkov.inktasks.MainActivity
 import io.github.andreygladkov.inktasks.R
 import io.github.andreygladkov.inktasks.remind.ReminderNotifications
@@ -87,7 +87,7 @@ class TaskActivity : Activity() {
             overScrollMode = View.OVER_SCROLL_NEVER
             addView(body())
         }
-        val pager = InkScrollPager(this, scroll).apply { addStart(InkHeader.back(this@TaskActivity, ::finish)) }
+        val pager = InkScrollPager(this, scroll).apply { addStart(InkHeader.save(this@TaskActivity, ::finish)) }
         InkWindow.setContent(this, LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             addView(InkHeader.of(this@TaskActivity, getString(headerTitle()), null))

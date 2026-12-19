@@ -26,7 +26,7 @@ class PlaceList(private val activity: Activity, title: String, onAdd: () -> Unit
         val padding = dp(PADDING_DP)
         InkWindow.setContent(activity, LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
-            addView(InkHeader.of(activity, title, activity::finish))
+            addView(InkHeader.of(activity, title, null))
             addView(ScrollView(activity).apply {
                 isVerticalScrollBarEnabled = false
                 overScrollMode = View.OVER_SCROLL_NEVER

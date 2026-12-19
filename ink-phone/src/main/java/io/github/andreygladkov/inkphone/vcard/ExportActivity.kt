@@ -50,7 +50,7 @@ class ExportActivity : Activity() {
         }
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            addView(InkHeader.of(this@ExportActivity, getString(R.string.export_contacts), ::finish))
+            addView(InkHeader.of(this@ExportActivity, getString(R.string.export_contacts), null))
             addView(ScrollView(this@ExportActivity).apply {
                 isVerticalScrollBarEnabled = false
                 overScrollMode = View.OVER_SCROLL_NEVER

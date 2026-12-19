@@ -17,7 +17,6 @@ import android.widget.LinearLayout
 import io.github.andreygladkov.ink.eink.InkStyle
 import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkEditText
-import io.github.andreygladkov.ink.ui.InkHeader
 import io.github.andreygladkov.ink.ui.InkPagedList
 import io.github.andreygladkov.ink.ui.InkTextView
 import io.github.andreygladkov.ink.ui.InkWindow
@@ -60,7 +59,6 @@ class ComposeActivity : Activity() {
             })
         }
         list = InkPagedList(this)
-        list.addFooterView(InkHeader.back(this, ::finish), atStart = true)
         val pageRow = checkNotNull(list.detachFooter())
         val padding = dp(PADDING_DP)
         val root = LinearLayout(this).apply {

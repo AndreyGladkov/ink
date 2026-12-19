@@ -2,12 +2,14 @@ package io.github.andreygladkov.inkcalendar.event
 
 import android.content.Context
 import android.content.Intent
+import android.view.View
 import io.github.andreygladkov.ink.eink.InkStyle
 import io.github.andreygladkov.ink.ui.InkPagedActivity
 import io.github.andreygladkov.ink.ui.InkPagedItems
 import io.github.andreygladkov.ink.ui.InkSettings
 import io.github.andreygladkov.ink.ui.InkTextView
 import io.github.andreygladkov.ink.ui.confirmBeforeAction
+import io.github.andreygladkov.ink.ui.iconButton
 import io.github.andreygladkov.inkcalendar.R
 import io.github.andreygladkov.inkcalendar.events.CalendarClock
 import io.github.andreygladkov.inkcalendar.events.EventFormat
@@ -26,13 +28,22 @@ class EventActivity : InkPagedActivity() {
 
     /** A change to a repeating event waits for the choice between its occurrence and the whole series. */
     private var asked: Change? = null
+    private var repeats = false
+    private val editButton by lazy {
+        iconButton(this, R.drawable.ic_edit, getString(R.string.edit_event)).apply {
+            setOnClickListener { if (repeats) ask(Change.EDIT) else edit(onlyThis = false) }
+        }
+    }
 
+    override fun startAction(): View = editButton
 
     override fun outsideState(): Any = load()
 
     override fun InkPagedItems.build() {
         val (occurrence, reminders) = load()
+        editButton.visibility = if (occurrence?.editable == true) View.VISIBLE else View.GONE
         if (occurrence == null) return item { text(getString(R.string.event_gone)) }
+        repeats = occurrence.repeats
         val format = EventFormat(this@EventActivity)
         item {
             text(occurrence.title.ifBlank { getString(R.string.no_title) }).apply {
@@ -58,7 +69,6 @@ class EventActivity : InkPagedActivity() {
         }
         if (!occurrence.editable) return
         if (!occurrence.repeats) {
-            item { InkSettings.rowButton(this@EventActivity, getString(R.string.edit_event)) { edit(onlyThis = false) } }
             item {
                 InkSettings.rowButton(this@EventActivity, getString(R.string.delete_event)) {}.apply {
                     confirmBeforeAction(R.string.delete_confirm) { if (occurrence.originalId != null) cancel() else delete() }
@@ -66,7 +76,6 @@ class EventActivity : InkPagedActivity() {
             }
             return
         }
-        item { InkSettings.rowButton(this@EventActivity, getString(R.string.edit_event)) { ask(Change.EDIT) } }
         if (asked == Change.EDIT) scope { onlyThis -> edit(onlyThis) }
         item { InkSettings.rowButton(this@EventActivity, getString(R.string.delete_event)) { ask(Change.DELETE) } }
         if (asked == Change.DELETE) scope { onlyThis -> if (onlyThis) deleteOccurrence() else delete() }

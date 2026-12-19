@@ -7,7 +7,6 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import io.github.andreygladkov.ink.eink.InkStyle
 import io.github.andreygladkov.ink.search.SearchQuery
-import io.github.andreygladkov.ink.ui.InkHeader
 import io.github.andreygladkov.ink.ui.InkPagedList
 import io.github.andreygladkov.ink.ui.InkTextView
 import io.github.andreygladkov.inklauncher.HomeActivity
@@ -33,7 +32,6 @@ class WidgetPickerScreen(private val activity: HomeActivity, private val target:
     init {
         orientation = VERTICAL
         addView(search)
-        list.addFooterView(InkHeader.back(activity) { activity.showHome() }, atStart = true)
         list.addFooterView(search.magnifier)
         addView(FrameLayout(activity).apply {
             addView(list)

@@ -22,7 +22,7 @@ class YearActivity : Activity() {
         super.onCreate(savedInstanceState)
         year = savedInstanceState?.getInt(EXTRA_YEAR) ?: intent.getIntExtra(EXTRA_YEAR, CalendarClock.today().year)
         months = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        header = InkHeader.of(this, InkHeader.title(this, ""), InkHeader.back(this, ::finish),
+        header = InkHeader.of(this, InkHeader.title(this, ""), null,
             InkHeader.button(this, InkR.drawable.ic_chevron_left, getString(R.string.prev_year)) { step(-1) },
             InkHeader.button(this, InkR.drawable.ic_chevron_right, getString(R.string.next_year)) { step(1) })
         InkWindow.setContent(this, LinearLayout(this).apply {

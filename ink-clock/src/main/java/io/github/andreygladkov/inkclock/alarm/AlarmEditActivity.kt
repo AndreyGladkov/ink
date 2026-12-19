@@ -18,6 +18,7 @@ import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkButtonRow
 import io.github.andreygladkov.ink.ui.InkEditText
 import io.github.andreygladkov.ink.ui.InkHeader
+import io.github.andreygladkov.ink.ui.InkScrollPager
 import io.github.andreygladkov.ink.ui.InkSettings
 import io.github.andreygladkov.ink.ui.InkWindow
 import io.github.andreygladkov.ink.ui.TimeInput
@@ -54,15 +55,18 @@ class AlarmEditActivity : AutosaveActivity() {
         ringtone = savedInstanceState?.let(::restoredRingtone) ?: original.ringtone
         vibrates = savedInstanceState?.getBoolean(STATE_VIBRATES, original.vibrates) ?: original.vibrates
         timeState = savedInstanceState?.getBundle(STATE_TIME)
+        val scroll = ScrollView(this).apply {
+            isVerticalScrollBarEnabled = false
+            overScrollMode = View.OVER_SCROLL_NEVER
+            addView(body())
+        }
+        val pager = InkScrollPager(this, scroll).apply { addStart(InkHeader.save(this@AlarmEditActivity, ::leave)) }
         InkWindow.setContent(this, LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             addView(header())
-            addView(ScrollView(this@AlarmEditActivity).apply {
-                isVerticalScrollBarEnabled = false
-                overScrollMode = View.OVER_SCROLL_NEVER
-                addView(body())
-            }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
-        })
+            addView(scroll, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+            addView(pager, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+        }, underKeyboard = pager)
         showRingtone()
     }
 
@@ -81,7 +85,7 @@ class AlarmEditActivity : AutosaveActivity() {
         showRingtone()
     }
 
-    private fun header() = InkHeader.of(this, getString(if (isNew) R.string.new_alarm else R.string.alarm), ::leave)
+    private fun header() = InkHeader.of(this, getString(if (isNew) R.string.new_alarm else R.string.alarm), null)
 
     private fun body() = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL

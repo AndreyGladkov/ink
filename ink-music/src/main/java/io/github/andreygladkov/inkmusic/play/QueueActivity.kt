@@ -10,10 +10,8 @@ import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.widget.LinearLayout
 import androidx.media3.common.Player
 import io.github.andreygladkov.ink.ui.InkButton
-import io.github.andreygladkov.ink.ui.InkHeader
 import io.github.andreygladkov.ink.ui.InkPagedList
 import io.github.andreygladkov.ink.ui.InkWindow
-import io.github.andreygladkov.inkmusic.R
 
 /** The queue in the order it plays; the playing track is filled, and a tap plays another. */
 class QueueActivity : Activity() {
@@ -31,7 +29,6 @@ class QueueActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         list = InkPagedList(this)
-        list.addFooterView(InkHeader.back(this, ::finish), atStart = true)
         InkWindow.setContent(this, LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             addView(list, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))

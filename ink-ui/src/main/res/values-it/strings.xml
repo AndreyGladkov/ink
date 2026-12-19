@@ -24,6 +24,7 @@
     <string name="settings_tab_labels">Etichette delle schede</string>
     <string name="tab_prev">Scheda precedente</string>
     <string name="tab_next">Scheda successiva</string>
+    <string name="editor_save">Salva</string>
     <string name="settings_tab_chosen_name">Nome della scheda scelta</string>
     <string name="settings_page_number_icon">Icona delle impostazioni sotto il numero di pagina</string>
     <string name="on">On</string>

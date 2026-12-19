@@ -48,7 +48,7 @@ class ImportActivity : Activity() {
         }
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            addView(InkHeader.of(this@ImportActivity, getString(R.string.import_title), ::finish))
+            addView(InkHeader.of(this@ImportActivity, getString(R.string.import_title), null))
             addView(body, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
         }
         InkWindow.setContent(this, root)

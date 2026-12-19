@@ -3,11 +3,11 @@ package io.github.andreygladkov.inktasks.lists
 import android.content.Context
 import android.content.Intent
 import android.view.Gravity
+import android.view.View
 import android.widget.LinearLayout
 import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkPagedActivity
 import io.github.andreygladkov.ink.ui.InkPagedItems
-import io.github.andreygladkov.ink.ui.InkSettings
 import io.github.andreygladkov.ink.ui.iconButton
 import io.github.andreygladkov.inktasks.R
 import io.github.andreygladkov.inktasks.store.TaskLists
@@ -25,12 +25,10 @@ class ListsActivity : InkPagedActivity() {
         (lists.names() + current).distinct().sortedWith { a, b -> collator.compare(a, b) }.forEach { name ->
             item { row(name, isCurrent = name == current) }
         }
-        item {
-            InkSettings.rowButton(this@ListsActivity, getString(R.string.new_list)) { startActivity(ListEditActivity.create(this@ListsActivity)) }.apply {
-                icon = R.drawable.ic_add
-                iconPosition = InkButton.IconPosition.START
-            }
-        }
+    }
+
+    override fun startAction(): View = iconButton(this, R.drawable.ic_add, getString(R.string.new_list)).apply {
+        setOnClickListener { startActivity(ListEditActivity.create(this@ListsActivity)) }
     }
 
     private fun row(name: String, isCurrent: Boolean) = LinearLayout(this).apply {

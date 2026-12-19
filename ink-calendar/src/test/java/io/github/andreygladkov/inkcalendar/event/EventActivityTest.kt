@@ -3,10 +3,12 @@ package io.github.andreygladkov.inkcalendar.event
 import android.app.Activity
 import android.app.Application
 import android.provider.CalendarContract
+import android.view.View
 import androidx.test.core.app.ApplicationProvider
 import io.github.andreygladkov.ink.A9_QUALIFIERS
 import io.github.andreygladkov.ink.assertPureBlackAndWhite
 import io.github.andreygladkov.ink.contentRoot
+import io.github.andreygladkov.ink.find
 import io.github.andreygladkov.ink.findOnPages
 import io.github.andreygladkov.ink.firstOnPages
 import io.github.andreygladkov.ink.render
@@ -50,14 +52,14 @@ class EventActivityTest {
     @Test fun theCardShowsWhenWhereAndWhatRemindsOfTheEvent() {
         val activity = open(5, at(TODAY, 14))
         assertEquals(listOf("Врач", "Четверг, 26 ноября", "14:00–15:00", "Каждый месяц", "Календарь", "Личный", "Место", "Поликлиника №2",
-            "Заметки", "Взять полис", "Напоминания", "За 1 час", "За 1 день", "Изменить", "Удалить"), texts(activity))
+            "Заметки", "Взять полис", "Напоминания", "За 1 час", "За 1 день", "Удалить"), texts(activity))
         assertPureBlackAndWhite(render(contentRoot(activity)))
     }
 
     @Test fun anEventOfAWritableCalendarCanBeEditedAndDeletedOnASecondTap() {
         provider.instance(8, at(TODAY, 18), at(TODAY, 19), "Ужин")
         val activity = open(8, at(TODAY, 18))
-        contentRoot(activity).firstOnPages<InkButton> { it.text.toString() == "Изменить" }.performClick()
+        tap(activity, "Изменить")
         val asked = shadowOf(activity).nextStartedActivityForResult
         assertEquals(EditActivity::class.java.name, asked.intent.component?.className)
         val delete = contentRoot(activity).firstOnPages<InkButton> { it.text.toString() == "Удалить" }
@@ -71,14 +73,16 @@ class EventActivityTest {
     @Test fun aReadOnlyEventCannotBeChangedHere() {
         provider.calendar(2, "Праздники", accessLevel = CalendarContract.Calendars.CAL_ACCESS_READ)
         provider.instance(9, at(TODAY, 18), at(TODAY, 19), "Новый год", calendarId = 2)
-        assertTrue(texts(open(9, at(TODAY, 18))).none { it == "Изменить" || it == "Удалить" })
+        val activity = open(9, at(TODAY, 18))
+        assertTrue(texts(activity).none { it == "Удалить" })
+        assertTrue(contentRoot(activity).find<InkButton>().none { it.contentDescription == "Изменить" && it.visibility == View.VISIBLE })
     }
 
     @Test fun aRepeatingEventIsEditedForThisOccurrenceOrTheWholeSeries() {
         val activity = open(5, at(TODAY, 14))
         assertTrue(texts(activity).none { it == "Только это событие" || it == "Все повторы" })
         tap(activity, "Изменить")
-        assertEquals(listOf("Изменить", "Только это событие", "Все повторы", "Удалить"), texts(activity).takeLast(4))
+        assertEquals(listOf("Только это событие", "Все повторы", "Удалить"), texts(activity).takeLast(3))
         assertPureBlackAndWhite(render(contentRoot(activity)))
         tap(activity, "Только это событие")
         assertEquals(true, shadowOf(activity).nextStartedActivityForResult.intent.getBooleanExtra("only_this", false))
@@ -90,7 +94,7 @@ class EventActivityTest {
     @Test fun deletingOneOccurrenceCancelsItAndLeavesTheSeries() {
         val activity = open(5, at(TODAY, 14))
         tap(activity, "Удалить")
-        assertEquals(listOf("Изменить", "Удалить", "Только это событие", "Все повторы"), texts(activity).takeLast(4))
+        assertEquals(listOf("Удалить", "Только это событие", "Все повторы"), texts(activity).takeLast(3))
         tap(activity, "Только это событие")
         val cancelled = provider.events.values.single()
         assertEquals(listOf<Any?>(5L, at(TODAY, 14), CalendarContract.Events.STATUS_CANCELED),
@@ -125,7 +129,7 @@ class EventActivityTest {
     private fun open(eventId: Long, begin: Long): Activity =
         Robolectric.buildActivity(EventActivity::class.java, EventActivity.intent(application, eventId, begin)).setup().get()
 
-    private fun tap(activity: Activity, label: String) = contentRoot(activity).firstOnPages<InkButton> { it.text.toString() == label }.performClick()
+    private fun tap(activity: Activity, label: String) = contentRoot(activity).firstOnPages<InkButton> { it.text.toString() == label || it.contentDescription == label }.performClick()
 
     private fun texts(activity: Activity) = contentRoot(activity).findOnPages<InkTextView>().map { it.text.toString() }.filter { it.isNotEmpty() && !it.contains(" / ") }.distinct()
 }

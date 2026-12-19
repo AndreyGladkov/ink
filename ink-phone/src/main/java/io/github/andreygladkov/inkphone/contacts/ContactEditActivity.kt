@@ -30,6 +30,7 @@ import io.github.andreygladkov.inkphone.R
 import io.github.andreygladkov.inkphone.hasPermission
 import java.util.concurrent.Executors
 import kotlin.math.roundToInt
+import io.github.andreygladkov.ink.R as InkR
 
 class ContactEditActivity : Activity() {
     private class PhoneRow(val dataId: Long?, val field: InkEditText, var type: Int)
@@ -50,6 +51,7 @@ class ContactEditActivity : Activity() {
     private var account: AccountRef = ContactWriter.LOCAL
     private var deleteArmed = false
     private lateinit var error: InkTextView
+    private lateinit var saveButton: InkButton
 
     private var contactId = -1L
 
@@ -66,7 +68,11 @@ class ContactEditActivity : Activity() {
             overScrollMode = View.OVER_SCROLL_NEVER
             addView(body)
         }
-        val pager = InkScrollPager(this, scroll).apply { addStart(InkHeader.back(this@ContactEditActivity, ::finish)) }
+        saveButton = iconButton(this, InkR.drawable.ic_check, getString(R.string.save)).apply {
+            visibility = View.INVISIBLE
+            setOnClickListener { save() }
+        }
+        val pager = InkScrollPager(this, scroll).apply { addStart(saveButton) }
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             header = InkHeader.of(this@ContactEditActivity, "", null)
@@ -110,6 +116,7 @@ class ContactEditActivity : Activity() {
 
     private fun show(contact: EditableContact?, accounts: List<AccountRef>, number: String?, name: String?) {
         original = contact
+        saveButton.visibility = View.VISIBLE
         body.removeAllViews()
         InkHeader.setTitle(header, getString(if (contact == null) R.string.contact_new else R.string.contact_edit))
         if (contact == null) {
@@ -163,13 +170,6 @@ class ContactEditActivity : Activity() {
             visibility = View.GONE
         }
         body.addView(error, rowParams().apply { topMargin = dp(SECTION_GAP_DP) })
-        body.addView(InkButton(this).apply {
-            setText(R.string.save)
-            icon = R.drawable.ic_edit
-            iconPosition = InkButton.IconPosition.START
-            iconSizeDp = ICON_DP
-            setOnClickListener { save() }
-        }, rowParams())
         if (contact != null) {
             body.addView(InkButton(this).apply {
                 setText(R.string.contact_delete)

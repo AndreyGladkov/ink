@@ -35,7 +35,7 @@ class ListEditActivityTest {
     @Test fun aNewListGetsAFileAndOpens() {
         val activity = create()
         field(activity).setText("Работа")
-        back(activity)
+        save(activity)
         assertTrue(Fixtures.file(context, "Работа").exists())
         assertEquals("Работа", lists.current)
         assertTrue(activity.isFinishing)
@@ -52,10 +52,10 @@ class ListEditActivityTest {
         Fixtures.write(context, "Дом", "")
         val activity = create()
         field(activity).setText("дом")
-        back(activity)
+        save(activity)
         assertEquals(View.VISIBLE, contentRoot(activity).find<InkTextView>().single { it.text.toString() == "Такой список уже есть" }.visibility)
         assertFalse(activity.isFinishing)
-        back(activity)
+        save(activity)
         assertTrue(activity.isFinishing)
         assertEquals(listOf("Дом"), lists.names())
     }
@@ -73,7 +73,7 @@ class ListEditActivityTest {
 
     @Test fun aNewListWithoutANameIsNotMade() {
         val activity = create()
-        back(activity)
+        save(activity)
         assertTrue(activity.isFinishing)
         assertEquals(emptyList<String>(), lists.names())
     }
@@ -91,7 +91,7 @@ class ListEditActivityTest {
         val activity = edit("Дом")
         button(activity, "По сроку").performClick()
         field(activity).setText("Дача")
-        back(activity)
+        save(activity)
         assertEquals("- [ ] a\n", Fixtures.read(context, "Дача"))
         assertEquals(TaskLists.Sort.DUE, lists.sort("Дача"))
         assertTrue(activity.isFinishing)
@@ -101,7 +101,7 @@ class ListEditActivityTest {
         val activity = edit("Мои задачи")
         assertTrue(contentRoot(activity).find<InkButton>().none { it.text.toString() == "Удалить список" })
         field(activity).setText("Входящие")
-        back(activity)
+        save(activity)
         assertEquals(listOf("Входящие"), lists.names())
         assertEquals("Входящие", lists.current)
     }
@@ -123,7 +123,7 @@ class ListEditActivityTest {
 
     private fun field(activity: ListEditActivity) = contentRoot(activity).find<InkEditText>().single()
 
-    private fun back(activity: ListEditActivity) = contentRoot(activity).find<InkButton>().single { it.contentDescription == "Назад" }.performClick()
+    private fun save(activity: ListEditActivity) = contentRoot(activity).find<InkButton>().single { it.contentDescription == "Сохранить" }.performClick()
 
     private fun button(activity: ListEditActivity, label: String) = contentRoot(activity).find<InkButton>().single { it.text.toString() == label }
 }

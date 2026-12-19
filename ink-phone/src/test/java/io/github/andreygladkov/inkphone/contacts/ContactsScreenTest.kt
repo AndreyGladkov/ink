@@ -38,12 +38,12 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import kotlin.test.Test
 import java.time.Duration
+import kotlin.math.roundToInt
+import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-import kotlin.math.roundToInt
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -214,7 +214,7 @@ class ContactsScreenTest {
         val root = contentRoot(activity)
         idleUntil { root.find<TextView>().any { it.text.toString() == "Новый контакт" } }
         root.find<io.github.andreygladkov.ink.ui.InkEditText>().first().setText("Тест")
-        root.find<InkButton>().single { it.text.toString() == "Сохранить" }.performClick()
+        root.find<InkButton>().single { it.contentDescription == "Сохранить" }.performClick()
         idleUntil { root.find<TextView>().any { it.isShown && it.text.toString() == "Не удалось сохранить изменения" } }
         assertTrue(!activity.isFinishing)
     }
@@ -222,7 +222,7 @@ class ContactsScreenTest {
     @Test fun numberCardWorksWithoutContactsAccess() {
         val activity = Robolectric.buildActivity(ContactCardActivity::class.java, ContactCardActivity.intentForNumber(context, "+77019998877")).setup().get()
         val root = contentRoot(activity)
-        idleUntil { root.find<TextView>().any { it.text.toString() == "В контакты" } }
+        idleUntil { root.find<InkButton>().any { it.isShown && it.contentDescription == "В контакты" } }
         assertTrue(root.find<TextView>().any { it.text.toString() == "+77019998877" })
     }
 
@@ -310,7 +310,7 @@ class ContactsScreenTest {
             assertEquals(2, root.find<InkButton>().count { it.contentDescription == action && it.text.isEmpty() && !it.isBordered }, action)
         }
         assertTrue("В избранное" in texts)
-        assertTrue("Изменить" in texts)
+        assertTrue(root.find<InkButton>().any { it.isShown && it.contentDescription == "Изменить" })
         val marks = root.find<InkButton>().filter { it.contentDescription == "по умолчанию" || it.contentDescription == "Сделать основным" }
         assertEquals(listOf("Сделать основным", "по умолчанию"), marks.map { it.contentDescription.toString() }.sorted().reversed())
         assertFalse(marks.single { it.contentDescription == "по умолчанию" }.isClickable)
@@ -327,8 +327,8 @@ class ContactsScreenTest {
             val root = contentRoot(activity)
             idleUntil { root.find<InkButton>().any { it.text.toString() == "Из избранного" } }
             render(root)
-            val actions = root.find<InkButton>().filter { it.text.toString() in setOf("Из избранного", "Изменить", "Поделиться") }
-            assertEquals(3, actions.size)
+            val actions = root.find<InkButton>().filter { it.text.toString() in setOf("Из избранного", "Поделиться") }
+            assertEquals(2, actions.size)
             actions.forEach { button ->
                 val label = button.text.toString()
                 assertEquals(label.length, button.layout.getLineEnd(0), "\"$label\" is cut at ${size}sp")
@@ -341,24 +341,26 @@ class ContactsScreenTest {
         grantContacts()
         val activity = Robolectric.buildActivity(ContactCardActivity::class.java, ContactCardActivity.intentForNumber(context, "+77019998877")).setup().get()
         val root = contentRoot(activity)
-        idleUntil { root.find<TextView>().any { it.text.toString() == "В контакты" } }
+        idleUntil { root.find<InkButton>().any { it.isShown && it.contentDescription == "В контакты" } }
+        root.find<InkButton>().single { it.contentDescription == "В контакты" }.performClick()
+        assertEquals(ContactEditActivity::class.java.name, shadowOf(activity).nextStartedActivity.component?.className)
         assertPureBlackAndWhite(render(root))
     }
 
-    @Test fun theCardIsPagedWithTheWayBackAtTheStartOfItsPageRow() {
+    @Test fun theCardIsPagedWithEditingAtTheStartOfItsPageRow() {
         FakeContactsProvider.addContact(300, "Длинный", phones = (1..12).map { "+7 700 000 00 ${10 + it}" })
         grantContacts()
         val activity = Robolectric.buildActivity(ContactCardActivity::class.java, ContactCardActivity.intent(context, 300)).setup().get()
         val root = contentRoot(activity)
         idleUntil { root.find<InkButton>().any { it.isShown && it.contentDescription == "Следующая страница" } }
         render(root)
-        val back = root.find<InkButton>().single { it.contentDescription == "Назад" }
-        assertEquals(0, IntArray(2).also(back::getLocationInWindow)[0])
+        val edit = root.find<InkButton>().single { it.contentDescription == "Изменить" }
+        assertEquals(0, IntArray(2).also(edit::getLocationInWindow)[0])
         assertTrue(root.find<TextView>().any { it.isShown && it.text.toString() == "Длинный" })
         val numbers = root.find<TextView>().filter { it.isShown && it.text.startsWith("+7 700") }
         assertTrue(numbers.size > 2, "${numbers.size} numbers on the first page")
-        back.performClick()
-        assertTrue(activity.isFinishing)
+        edit.performClick()
+        assertEquals(ContactEditActivity::class.java.name, shadowOf(activity).nextStartedActivityForResult.intent.component?.className)
     }
 
     @Test fun newContactEditorRendersBlackAndWhite() {

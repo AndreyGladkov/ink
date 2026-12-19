@@ -67,7 +67,6 @@ class SearchActivity : Activity() {
             })
         }
         results = EntryList(this, R.string.search_nothing)
-        results.list.addFooterView(InkHeader.back(this, ::finish), atStart = true)
         val pageRow = checkNotNull(results.list.detachFooter())
         reading = InkTextView(this).apply {
             textScale = InkStyle.SECONDARY_SCALE

@@ -63,6 +63,8 @@ object InkHeader {
 
     fun back(context: Context, onBack: () -> Unit) = button(context, R.drawable.ic_arrow_back, context.getString(R.string.back), onBack)
 
+    fun save(context: Context, onSave: () -> Unit) = button(context, R.drawable.ic_check, context.getString(R.string.editor_save), onSave)
+
     fun settings(context: Context, onOpen: () -> Unit) = button(context, R.drawable.ic_settings, context.getString(R.string.settings), onOpen)
 
     fun button(context: Context, @DrawableRes icon: Int, description: String, onClick: () -> Unit) =

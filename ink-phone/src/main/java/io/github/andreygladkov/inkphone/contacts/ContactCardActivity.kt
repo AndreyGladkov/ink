@@ -49,11 +49,12 @@ class ContactCardActivity : Activity() {
     private lateinit var list: InkPagedList
     private lateinit var header: View
     private var rows = InkPagedItems(this)
+    private val mainAction by lazy { iconButton(this, R.drawable.ic_edit, getString(R.string.edit)).apply { visibility = View.INVISIBLE } }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         list = InkPagedList(this, dividers = false)
-        list.addFooterView(InkHeader.back(this, ::finish), atStart = true)
+        list.addFooterView(mainAction, atStart = true)
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             header = InkHeader.of(this@ContactCardActivity, "", null)
@@ -121,7 +122,7 @@ class ContactCardActivity : Activity() {
         val shownFrom = rows.keyAt(list.firstPosition)
         rows = InkPagedItems(this).apply {
             if (details == null) return@apply item { text(getString(R.string.contact_not_found)) }
-            item { actions(details) }
+            if (details.id >= 0) item { actions(details) }
             if (details.phones.isNotEmpty()) {
                 section(getString(R.string.card_phones))
                 details.phones.forEachIndexed { index, phone ->
@@ -148,6 +149,7 @@ class ContactCardActivity : Activity() {
             }
         }
         details?.let { InkHeader.setTitle(header, it.name) }
+        showMainAction(details)
         list.replaceAdapter(rows, shownFrom?.let(rows::positionOf) ?: 0)
     }
 
@@ -160,25 +162,28 @@ class ContactCardActivity : Activity() {
 
     private fun actions(details: ContactDetails) = InkButtonRow(this, dp(ROW_GAP_DP), InkStyle.SECONDARY_SCALE).apply {
         setPadding(0, dp(ROW_GAP_DP), 0, 0)
-        val buttons = if (details.id >= 0) {
-            listOf(
-                action(if (details.starred) R.string.favorite_remove else R.string.favorite_add,
-                    if (details.starred) R.drawable.ic_tab_favorites else R.drawable.ic_star_outline) {
-                    write { it.setStarred(details.id, !details.starred) }
-                },
-                action(R.string.edit, R.drawable.ic_edit) {
-                    @Suppress("DEPRECATION")
-                    startActivityForResult(ContactEditActivity.intentForEdit(this@ContactCardActivity, details.id), REQUEST_EDIT)
-                },
-                action(R.string.share, R.drawable.ic_share) { share(details.id) },
-            )
-        } else {
-            listOf(action(R.string.add_to_contacts, R.drawable.ic_add) {
-                startActivity(ContactEditActivity.intentForNew(this@ContactCardActivity, details.phones.firstOrNull()?.number))
+        addButton(action(if (details.starred) R.string.favorite_remove else R.string.favorite_add,
+            if (details.starred) R.drawable.ic_tab_favorites else R.drawable.ic_star_outline) {
+            write { it.setStarred(details.id, !details.starred) }
+        })
+        addButton(action(R.string.share, R.drawable.ic_share) { share(details.id) })
+    }
+
+    private fun showMainAction(details: ContactDetails?) {
+        mainAction.visibility = if (details == null) View.INVISIBLE else View.VISIBLE
+        if (details == null) return
+        val known = details.id >= 0
+        mainAction.icon = if (known) R.drawable.ic_edit else R.drawable.ic_add
+        mainAction.contentDescription = getString(if (known) R.string.edit else R.string.add_to_contacts)
+        mainAction.setOnClickListener {
+            if (known) {
+                @Suppress("DEPRECATION")
+                startActivityForResult(ContactEditActivity.intentForEdit(this, details.id), REQUEST_EDIT)
+            } else {
+                startActivity(ContactEditActivity.intentForNew(this, details.phones.firstOrNull()?.number))
                 finish()
-            })
+            }
         }
-        buttons.forEach { addButton(it) }
     }
 
     private fun share(contactId: Long) {

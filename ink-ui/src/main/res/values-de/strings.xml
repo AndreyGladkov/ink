@@ -24,6 +24,7 @@
     <string name="settings_tab_labels">Tab-Beschriftungen</string>
     <string name="tab_prev">Vorheriger Tab</string>
     <string name="tab_next">Nächster Tab</string>
+    <string name="editor_save">Speichern</string>
     <string name="settings_tab_chosen_name">Name des gewählten Tabs</string>
     <string name="settings_page_number_icon">Einstellungssymbol unter der Seitenzahl</string>
     <string name="on">An</string>

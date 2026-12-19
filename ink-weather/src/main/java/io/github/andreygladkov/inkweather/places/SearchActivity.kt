@@ -54,7 +54,6 @@ class SearchActivity : Activity() {
             }
         }
         list = InkPagedList(this)
-        list.addFooterView(InkHeader.back(this, ::finish), atStart = true)
         val pageRow = checkNotNull(list.detachFooter())
         status = InkTextView(this).apply {
             gravity = Gravity.CENTER
