@@ -15,7 +15,10 @@ import java.time.format.TextStyle
 import java.util.Locale
 import kotlin.math.roundToInt
 
-/** Always six weeks tall, so what sits under the grid stays put from month to month; weekends are in bold. */
+/**
+ * Always six weeks tall, so what sits under the grid stays put from month to month; weekends are in bold. Given less
+ * height than its weeks ask for, the weeks share what there is.
+ */
 class MonthGrid(context: Context) : LinearLayout(context) {
     private val locale get() = resources.configuration.locales[0]
     private val cells = mutableListOf<DayCell>()
@@ -28,8 +31,11 @@ class MonthGrid(context: Context) : LinearLayout(context) {
         val first = firstDayOfWeek(locale)
         val weekdays = List(DAYS_IN_WEEK) { first.plus(it.toLong()) }
         addView(weekdayRow(weekdays), wide())
-        repeat(WEEKS) { addView(weekRow(weekdays), wide()) }
+        repeat(WEEKS) { addView(weekRow(weekdays), LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f)) }
     }
+
+    /** The least height, once measured, at which every week still shows its days whole. */
+    val shortestHeight: Int get() = getChildAt(0).measuredHeight + WEEKS * cells.first().shortestHeight + paddingTop + paddingBottom
 
     fun show(month: YearMonth, today: LocalDate, selected: LocalDate?, marks: Map<LocalDate, Int> = emptyMap()) {
         val start = firstShown(month, firstDayOfWeek(locale))
@@ -62,7 +68,7 @@ class MonthGrid(context: Context) : LinearLayout(context) {
         weekdays.forEach { day ->
             val cell = DayCell(context).apply { isBold = isWeekend(day, locale) }
             cells += cell
-            addView(cell, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
+            addView(cell, LayoutParams(0, LayoutParams.MATCH_PARENT, 1f))
         }
     }
 

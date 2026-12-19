@@ -11,6 +11,9 @@ import android.view.View
 import androidx.core.content.edit
 import androidx.test.core.app.ApplicationProvider
 import io.github.andreygladkov.ink.A9_QUALIFIERS
+import io.github.andreygladkov.ink.SMALL_HEIGHT
+import io.github.andreygladkov.ink.SMALL_QUALIFIERS
+import io.github.andreygladkov.ink.SMALL_WIDTH
 import io.github.andreygladkov.ink.assertPureBlackAndWhite
 import io.github.andreygladkov.ink.contentRoot
 import io.github.andreygladkov.ink.eink.InkStyle
@@ -83,6 +86,26 @@ class MainActivityTest {
         assertEquals(listOf("День рождения\nВесь день", "Стендап\n9:00–10:30", "Ужин\n19:00–20:00"), rows(activity))
         assertFalse(button(activity, "Сегодня").isShown)
         assertPureBlackAndWhite(render(contentRoot(activity)))
+    }
+
+    @Test fun theMonthLeavesRoomForThreeEventsOnOnePage() {
+        Fixtures.allow(application)
+        val activity = open()
+        render(contentRoot(activity))
+        shadowOf(Looper.getMainLooper()).idle()
+        assertTrue("1 / 1" in shown(activity), shown(activity).toString())
+        assertEquals(3, rows(activity).size)
+        assertTrue(days(activity).all { it.height >= it.shortestHeight })
+    }
+
+    @Config(qualifiers = SMALL_QUALIFIERS)
+    @Test fun onASmallScreenTheMonthStaysWholeAndAnEventStillShowsUnderIt() {
+        Fixtures.allow(application)
+        val activity = open()
+        render(contentRoot(activity), SMALL_WIDTH, SMALL_HEIGHT)
+        shadowOf(Looper.getMainLooper()).idle()
+        assertTrue(rows(activity).isNotEmpty())
+        assertTrue(days(activity).all { it.height >= it.shortestHeight })
     }
 
     @Test fun aTappedDayShowsItsEventsAndTodayBringsTheScreenBack() {

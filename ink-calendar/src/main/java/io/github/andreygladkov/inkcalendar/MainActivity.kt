@@ -108,6 +108,7 @@ class MainActivity : Activity() {
         toToday = InkButton(this).apply {
             setText(R.string.today)
             isBordered = false
+            minHeight = 0
             setOnClickListener { goToday() }
         }
         list = InkPagedList(this).apply {
@@ -134,19 +135,47 @@ class MainActivity : Activity() {
         })
     }
 
-    private fun calendarBody() = LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL
-        addView(SwipeFrame(this@MainActivity, ::step).apply { addView(grid) }, wide())
-        addView(LinearLayout(this@MainActivity).apply {
-            gravity = Gravity.CENTER_VERTICAL
-            addView(dayLabel, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-            addView(toToday)
-        }, wide())
-        addView(InkHeader.line(this@MainActivity))
-        addView(FrameLayout(this@MainActivity).apply {
-            addView(list)
-            addView(empty)
-        }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+    /** The month gives up height, down to what keeps its days whole, so the day under it shows a few whole events. */
+    private fun calendarBody() = object : LinearLayout(this) {
+        private val monthFrame = SwipeFrame(this@MainActivity, ::step).apply { addView(grid) }
+        private val events: View
+
+        init {
+            orientation = VERTICAL
+            addView(monthFrame, wide())
+            addView(LinearLayout(this@MainActivity).apply {
+                gravity = Gravity.CENTER_VERTICAL
+                addView(dayLabel, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
+                addView(toToday)
+            }, wide())
+            addView(InkHeader.line(this@MainActivity))
+            events = FrameLayout(this@MainActivity).apply {
+                addView(list)
+                addView(empty)
+            }
+            addView(events, LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f))
+        }
+
+        override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+            monthFrame.layoutParams.height = LayoutParams.WRAP_CONTENT
+            super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+            if (MeasureSpec.getMode(heightMeasureSpec) == MeasureSpec.UNSPECIFIED) return
+            val missing = MIN_EVENTS * eventRowHeight(MeasureSpec.getSize(widthMeasureSpec)) - events.measuredHeight
+            if (missing <= 0) return
+            monthFrame.layoutParams.height = (monthFrame.measuredHeight - missing).coerceAtLeast(grid.shortestHeight)
+            super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+        }
+    }
+
+    private var eventRowHeight = 0 to 0
+
+    private fun eventRowHeight(width: Int): Int {
+        if (eventRowHeight.first != width) {
+            val sample = row(twoLines(getString(R.string.no_title), format.day(selected))) {}
+            sample.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
+            eventRowHeight = width to sample.measuredHeight
+        }
+        return eventRowHeight.second
     }
 
     private fun permissionBody() = LinearLayout(this).apply {
@@ -349,6 +378,7 @@ class MainActivity : Activity() {
         const val TASK_BOX_DP = 24f
         const val STATE_SELECTED = "selected"
         const val PADDING_DP = 16f
+        const val MIN_EVENTS = 3
         const val MAX_LINES = 4
     }
 }

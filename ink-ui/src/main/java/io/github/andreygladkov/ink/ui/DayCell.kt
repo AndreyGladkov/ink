@@ -43,10 +43,17 @@ class DayCell(context: Context) : InkTextView(context) {
     private val dotRadius get() = DOT_RADIUS_DP * density
     private val dotGap get() = DOT_GAP_DP * density
 
+    private val dotsRoom get() = dotGap + 2 * dotRadius
+    private val fullHeight get() = ceil(2 * (radius + dotsRoom)).toInt()
+
+    private val tightRadius get() = textSize * TIGHT_CIRCLE_TO_TEXT_SIZE
+
+    /** The height that still holds the day's number in its circle and the event dots, drawn closer under it. */
+    val shortestHeight get() = ceil(2 * (tightRadius + 2 * dotRadius + dotGap / 2)).toInt()
+
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         super.onMeasure(widthMeasureSpec, heightMeasureSpec)
-        val needed = ceil(2 * (radius + dotGap + 2 * dotRadius)).toInt()
-        if (MeasureSpec.getMode(heightMeasureSpec) != MeasureSpec.EXACTLY && measuredHeight < needed) setMeasuredDimension(measuredWidth, needed)
+        if (MeasureSpec.getMode(heightMeasureSpec) != MeasureSpec.EXACTLY && measuredHeight < fullHeight) setMeasuredDimension(measuredWidth, fullHeight)
     }
 
     override fun setPressed(pressed: Boolean) {
@@ -63,7 +70,7 @@ class DayCell(context: Context) : InkTextView(context) {
     override fun onDraw(canvas: Canvas) {
         val centerX = width / 2f
         val centerY = height / 2f
-        val circle = minOf(radius, centerX)
+        val circle = minOf(radius, centerX, maxOf(tightRadius, centerY - dotsRoom))
         fill.color = style.foreground
         if (isFilled) {
             canvas.drawCircle(centerX, centerY, circle, fill)
@@ -73,7 +80,7 @@ class DayCell(context: Context) : InkTextView(context) {
             canvas.drawCircle(centerX, centerY, circle - ringPx / 2f, fill)
             fill.style = Paint.Style.FILL
         }
-        drawDots(canvas, centerX, centerY + circle + dotGap + dotRadius)
+        drawDots(canvas, centerX, minOf(centerY + circle + dotGap + dotRadius, height - dotRadius))
         super.onDraw(canvas)
     }
 
@@ -87,6 +94,7 @@ class DayCell(context: Context) : InkTextView(context) {
     companion object {
         const val MAX_DOTS = 3
         private const val CIRCLE_TO_TEXT_SIZE = 0.9f
+        private const val TIGHT_CIRCLE_TO_TEXT_SIZE = 0.7f
         private const val DOT_RADIUS_DP = 2.5f
         private const val DOT_GAP_DP = 3f
     }
