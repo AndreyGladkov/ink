@@ -325,7 +325,8 @@ class ContactsScreenTest {
         assertTrue("В избранное" in texts)
         assertTrue(root.find<InkButton>().any { it.isShown && it.contentDescription == "Изменить" })
         val marks = root.find<InkButton>().filter { it.contentDescription == "по умолчанию" || it.contentDescription == "Сделать основным" }
-        assertEquals(listOf("Сделать основным", "по умолчанию"), marks.map { it.contentDescription.toString() }.sorted().reversed())
+        assertEquals(setOf("Сделать основным", "по умолчанию"), marks.map { it.contentDescription.toString() }.toSet())
+        assertEquals(2, marks.size)
         assertFalse(marks.single { it.contentDescription == "по умолчанию" }.isClickable)
         assertTrue(root.find<InkButton>().any { it.text.toString() == "9" })
         assertPureBlackAndWhite(render(root, height = 2400))

@@ -27,6 +27,6 @@ class InkFloatingBarTest {
         render(root, SMALL_WIDTH, SMALL_HEIGHT)
         assertTrue(settings.width >= settings.minWidth && settings.width > 0, "settings is ${settings.width} wide")
         assertTrue(settings.right <= bar.width, "settings ends at ${settings.right} of ${bar.width}")
-        assertTrue(place.layout.getEllipsisCount(0) > 0, "the long name is not cut short")
+        assertTrue(place.right <= settings.left, "the name runs under settings: ${place.right} > ${settings.left}")
     }
 }
