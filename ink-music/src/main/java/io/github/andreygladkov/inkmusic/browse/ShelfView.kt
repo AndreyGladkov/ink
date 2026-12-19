@@ -5,8 +5,10 @@ import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.LinearLayout
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.media3.common.MediaItem
+import io.github.andreygladkov.ink.eink.InkStyle
 import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkButtonRow
 import io.github.andreygladkov.ink.ui.InkHeader
@@ -27,9 +29,9 @@ class ShelfView(private val activity: Activity, private val link: PlayerLink, @S
     } else {
         listOf(InkButtonRow(activity, dp(GAP_DP), 1f).apply {
             val padding = dp(GAP_DP)
-            setPadding(padding, padding, padding, padding)
-            addButton(button(R.string.play) { startQueue(shuffle = false) })
-            addButton(button(R.string.shuffle) { startQueue(shuffle = true) })
+            setPadding(padding, padding / 2, padding, padding / 2)
+            addButton(button(R.string.play, R.drawable.ic_play) { startQueue(shuffle = false) })
+            addButton(button(R.string.shuffle, R.drawable.ic_shuffle) { startQueue(shuffle = true) })
         })
     }
     val headerActions: List<View> = actions.takeIf { actionsInHeader }.orEmpty()
@@ -53,8 +55,13 @@ class ShelfView(private val activity: Activity, private val link: PlayerLink, @S
         activity.startActivity(PlayerActivity.intent(activity))
     }
 
-    private fun button(@StringRes label: Int, onClick: () -> Unit) = InkButton(activity).apply {
+    private fun button(@StringRes label: Int, @DrawableRes icon: Int, onClick: () -> Unit) = InkButton(activity).apply {
         setText(label)
+        this.icon = icon
+        iconPosition = InkButton.IconPosition.START
+        textScale = InkStyle.SECONDARY_SCALE
+        paddingDp = COMPACT_PADDING_DP
+        minHeight = dp(COMPACT_HEIGHT_DP)
         setOnClickListener { onClick() }
     }
 
@@ -62,5 +69,7 @@ class ShelfView(private val activity: Activity, private val link: PlayerLink, @S
 
     private companion object {
         const val GAP_DP = 8f
+        const val COMPACT_PADDING_DP = 6f
+        const val COMPACT_HEIGHT_DP = 40f
     }
 }

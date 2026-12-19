@@ -80,6 +80,18 @@ class MainActivityTest {
         assertEquals(ShelfActivity::class.java.name, shadowOf(activity).nextStartedActivity.component?.className)
     }
 
+    @Test fun rowsAndThePlayAndShuffleButtonsAreShorterThanAPlainButton() {
+        val music = TestMusic(temp.root)
+        listOf("Rock/a.mp3", "02 Two.mp3").forEach { music.write(it) }
+        music.choose(context)
+        val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        idleUntil { rows(activity).isNotEmpty() }
+        render(contentRoot(activity))
+        val plain = (InkButton.MIN_HEIGHT_DP * activity.resources.displayMetrics.density).toInt()
+        val shorter = listOf(button(activity, "Играть"), button(activity, "Перемешать"), row(activity, "02 Two"))
+        assertTrue(shorter.all { it.height in 1 until plain }, shorter.map { it.height }.toString())
+    }
+
     @Test fun playQueuesTheWholeFolderInItsOrderAndShuffleShufflesIt() {
         val music = TestMusic(temp.root)
         listOf("Rock/a.mp3", "Jazz/b.flac", "02 Two.mp3").forEach { music.write(it) }
