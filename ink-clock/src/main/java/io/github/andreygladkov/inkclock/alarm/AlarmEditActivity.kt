@@ -61,8 +61,8 @@ class AlarmEditActivity : AutosaveActivity() {
             addView(body())
         }
         val pager = InkScrollPager(this, scroll).apply {
-            addStart(InkHeader.cancel(this@AlarmEditActivity, ::finish))
-            addEnd(InkHeader.save(this@AlarmEditActivity, ::leave))
+            addStart(InkHeader.save(this@AlarmEditActivity, ::leave))
+            addEnd(InkHeader.cancel(this@AlarmEditActivity, ::finish))
         }
         InkWindow.setContent(this, LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL

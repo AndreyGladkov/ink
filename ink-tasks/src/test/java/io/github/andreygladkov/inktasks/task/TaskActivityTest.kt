@@ -78,7 +78,7 @@ class TaskActivityTest {
         assertEquals("# Дом\n- [ ] Вынести мусор 📅 2026-12-01\n\tдо восьми\n- [ ] Купить молоко", Fixtures.read(context, "Дом").substringBefore(" 📅 2026-11-25"))
     }
 
-    @Test fun cancelPutsBackTheFieldsAlreadyWrittenAndSitsLeftOfSave() {
+    @Test fun cancelPutsBackTheFieldsAlreadyWrittenAndSitsRightOfSave() {
         val activity = edit(milk).get()
         fields(activity)[0].setText("Купить кефир")
         pickDue(activity, "Изменить срок", LocalDate.of(2026, 12, 1))
@@ -86,7 +86,7 @@ class TaskActivityTest {
         val cancel = icon(activity, "Отмена")
         val save = icon(activity, "Сохранить")
         render(contentRoot(activity))
-        assertTrue(IntArray(2).also(cancel::getLocationInWindow)[0] < IntArray(2).also(save::getLocationInWindow)[0])
+        assertTrue(IntArray(2).also(save::getLocationInWindow)[0] < IntArray(2).also(cancel::getLocationInWindow)[0])
         cancel.performClick()
         assertTrue(activity.isFinishing)
         assertEquals(home, Fixtures.read(context, "Дом"))

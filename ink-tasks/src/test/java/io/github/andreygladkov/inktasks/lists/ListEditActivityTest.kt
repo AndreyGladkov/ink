@@ -97,7 +97,7 @@ class ListEditActivityTest {
         assertTrue(activity.isFinishing)
     }
 
-    @Test fun cancelLeavesTheListAsItWasAndSitsAtTheStartOfThePageRowWithSaveAtItsEnd() {
+    @Test fun cancelLeavesTheListAsItWasAndSitsAtTheEndOfThePageRowWithSaveAtItsStart() {
         Fixtures.write(context, "Дом", "- [ ] a\n")
         val activity = edit("Дом")
         field(activity).setText("Дача")
@@ -105,7 +105,7 @@ class ListEditActivityTest {
         val cancel = root.find<InkButton>().single { it.contentDescription == "Отмена" }
         val save = root.find<InkButton>().single { it.contentDescription == "Сохранить" }
         render(root)
-        assertTrue(IntArray(2).also(cancel::getLocationInWindow)[0] < IntArray(2).also(save::getLocationInWindow)[0])
+        assertTrue(IntArray(2).also(save::getLocationInWindow)[0] < IntArray(2).also(cancel::getLocationInWindow)[0])
         cancel.performClick()
         assertTrue(activity.isFinishing)
         assertEquals(listOf("Дом"), lists.names())

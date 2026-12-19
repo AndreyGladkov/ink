@@ -93,8 +93,8 @@ class TaskActivity : Activity() {
             addView(body())
         }
         val pager = InkScrollPager(this, scroll).apply {
-            addStart(InkHeader.cancel(this@TaskActivity, ::cancel))
-            addEnd(InkHeader.save(this@TaskActivity, ::finish))
+            addStart(InkHeader.save(this@TaskActivity, ::finish))
+            addEnd(InkHeader.cancel(this@TaskActivity, ::cancel))
         }
         InkWindow.setContent(this, LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL

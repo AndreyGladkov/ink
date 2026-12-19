@@ -72,8 +72,8 @@ class EditActivity : AutosaveActivity() {
             addView(body())
         }
         val pager = InkScrollPager(this, scroll).apply {
-            addStart(InkHeader.cancel(this@EditActivity, ::finish))
-            addEnd(InkHeader.save(this@EditActivity, ::leave))
+            addStart(InkHeader.save(this@EditActivity, ::leave))
+            addEnd(InkHeader.cancel(this@EditActivity, ::finish))
         }
         InkWindow.setContent(this, LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
