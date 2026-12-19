@@ -312,6 +312,32 @@ class HomeActivityTest {
         assertTrue(contentRoot(activity).find<AllAppsScreen>().single().find<InkButton>().none { it.contentDescription == "Настройки" })
     }
 
+    @Test fun allAppsShowsNoHeaderUntilItsMagnifierInThePageRowIsTapped() {
+        val activity = open()
+        activity.showAllApps()
+        val screen = contentRoot(activity).find<AllAppsScreen>().single()
+        val header = screen.find<SearchHeader>().single()
+        assertFalse(header.isShown)
+        screen.find<InkButton>().single { it.contentDescription == "Поиск по названию" }.performClick()
+        assertTrue(header.isShown)
+        assertTrue(header.close())
+        assertFalse(header.isShown)
+    }
+
+    @Test fun notificationsClearAndOpenSettingsFromThePageRowWithNoHeader() {
+        grantNotificationAccess()
+        NotificationFeed.publish(listOf(InkNotification("a", "com.mail", "Письмо", "Привет", 2)))
+        val activity = open()
+        arrow(activity, "Предыдущая страница").performClick()
+        laidOut(activity)
+        val screen = contentRoot(activity).find<NotificationsScreen>().single()
+        assertTrue(screen.find<InkTextView>().none { it.tag == "ink_header_title" })
+        val clear = screen.find<InkButton>().single { it.contentDescription == "Очистить всё" }
+        assertTrue(windowRect(clear).left < windowRect(homeButton(screen)).left)
+        screen.find<InkButton>().single { it.contentDescription == "Настройки" }.performClick()
+        assertEquals(SettingsActivity::class.java.name, shadowOf(activity).nextStartedActivity.component?.className)
+    }
+
     @Test fun theRightArrowOnTheLastPageOpensAllAppsInOrder() {
         val activity = open()
         arrow(activity, "Следующая страница").performClick()

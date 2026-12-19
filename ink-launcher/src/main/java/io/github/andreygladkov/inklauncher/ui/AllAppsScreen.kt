@@ -8,7 +8,6 @@ import androidx.core.view.doOnAttach
 import io.github.andreygladkov.ink.search.SearchQuery
 import io.github.andreygladkov.ink.eink.InkStyle
 import io.github.andreygladkov.ink.inkPrefs
-import io.github.andreygladkov.ink.ui.InkHeader
 import io.github.andreygladkov.ink.ui.InkPagedList
 import io.github.andreygladkov.ink.ui.InkTextView
 import io.github.andreygladkov.ink.ui.LetterIndexView
@@ -17,13 +16,14 @@ import io.github.andreygladkov.inklauncher.LauncherPrefs
 import io.github.andreygladkov.inklauncher.R
 import io.github.andreygladkov.inklauncher.apps.LauncherApp
 import io.github.andreygladkov.inklauncher.home.Spot
+import io.github.andreygladkov.ink.R as InkR
 
 /** Every launchable app by name, searchable. With a [target] cell a tap puts the app there instead of opening it. */
 class AllAppsScreen(private val activity: HomeActivity, private val target: Spot?) : LinearLayout(activity), SideScreen {
     private val list = InkPagedList(activity)
     private val index = LetterIndexView(activity) { letter -> jumpTo(letter) }
     private val search = SearchHeader(activity, activity.getString(if (target == null) R.string.all_apps else R.string.pick_app),
-        R.string.search_apps, null, listOfNotNull(InkHeader.settings(activity) { activity.openSettings() }.takeIf { target == null })) {
+        R.string.search_apps, null, hiddenUntilOpened = target == null) {
         show(keepPage = false)
         openOnlyMatch()
     }
@@ -36,6 +36,10 @@ class AllAppsScreen(private val activity: HomeActivity, private val target: Spot
         orientation = VERTICAL
         addView(search)
         list.addFooterView(footerButton(activity, R.drawable.ic_chevron_left, R.string.home) { activity.showHome() }, atStart = true)
+        if (target == null) {
+            list.addFooterView(search.magnifier)
+            list.setPageNumberAction(InkR.drawable.ic_settings, activity.getString(InkR.string.settings)) { activity.openSettings() }
+        }
         list.setAside(index)
         list.onPageShown = { first -> index.current = apps.getOrNull(first)?.let(::letter) }
         addView(FrameLayout(activity).apply {

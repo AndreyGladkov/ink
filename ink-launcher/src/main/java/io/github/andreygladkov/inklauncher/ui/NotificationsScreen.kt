@@ -8,7 +8,6 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import io.github.andreygladkov.ink.eink.InkStyle
 import io.github.andreygladkov.ink.ui.InkButton
-import io.github.andreygladkov.ink.ui.InkHeader
 import io.github.andreygladkov.ink.ui.InkPagedList
 import io.github.andreygladkov.ink.ui.InkTextView
 import io.github.andreygladkov.ink.ui.iconButton
@@ -18,6 +17,7 @@ import io.github.andreygladkov.inklauncher.notify.InkNotification
 import io.github.andreygladkov.inklauncher.notify.NotificationFeed
 import io.github.andreygladkov.inklauncher.notify.NotificationGroups
 import kotlin.math.roundToInt
+import io.github.andreygladkov.ink.R as InkR
 
 class NotificationsScreen(private val activity: HomeActivity) : LinearLayout(activity), SideScreen {
     private sealed interface Row {
@@ -28,12 +28,7 @@ class NotificationsScreen(private val activity: HomeActivity) : LinearLayout(act
     private val density = resources.displayMetrics.density
     private val padding = (PADDING_DP * density).roundToInt()
     private val list = InkPagedList(activity)
-    private val clearAll = InkButton(activity).apply {
-        setText(R.string.clear_all)
-        textScale = InkStyle.SECONDARY_SCALE
-        isBordered = false
-        setOnClickListener { NotificationFeed.dismissAll() }
-    }
+    private val clearAll = footerButton(activity, InkR.drawable.ic_delete, R.string.clear_all) { NotificationFeed.dismissAll() }
     private val message = InkTextView(activity).apply { gravity = Gravity.CENTER }
     private val action = InkButton(activity).apply {
         setText(R.string.grant_notification_access)
@@ -53,8 +48,9 @@ class NotificationsScreen(private val activity: HomeActivity) : LinearLayout(act
 
     init {
         orientation = VERTICAL
-        addView(InkHeader.of(activity, activity.getString(R.string.notifications), null, clearAll))
+        list.addFooterView(clearAll, atStart = true)
         list.addFooterView(footerButton(activity, R.drawable.ic_chevron_right, R.string.home) { activity.showHome() })
+        list.setPageNumberAction(InkR.drawable.ic_settings, activity.getString(InkR.string.settings)) { activity.openSettings() }
         addView(FrameLayout(activity).apply {
             addView(list)
             addView(state)
