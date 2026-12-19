@@ -24,6 +24,9 @@ abstract class InkPagedActivity : Activity() {
     /** A bar under the rows, such as tabs, made once when the screen is created. */
     protected open fun bottomBar(): View? = null
 
+    /** The way back sits at the start of the page row instead of in a header, and the screen has no header. */
+    protected open val backInPageRow: Boolean = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         look = SharedSettings.look(this)
@@ -31,9 +34,10 @@ abstract class InkPagedActivity : Activity() {
         // focus, so the window pans to the field instead.
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_PAN)
         list = InkPagedList(this, dividers = false)
+        if (backInPageRow) list.addFooterView(InkHeader.back(this, ::finish), atStart = true)
         InkWindow.setContent(this, LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            addView(InkHeader.of(this@InkPagedActivity, headerTitle(), ::finish))
+            if (!backInPageRow) addView(InkHeader.of(this@InkPagedActivity, headerTitle(), ::finish))
             addView(list, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
             bottomBar()?.let {
                 addView(it, InkFloatingBar.layoutParams(this@InkPagedActivity))

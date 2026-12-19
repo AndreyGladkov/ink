@@ -11,6 +11,7 @@ import io.github.andreygladkov.ink.R
 import io.github.andreygladkov.ink.assertPureBlackAndWhite
 import io.github.andreygladkov.ink.contentRoot
 import io.github.andreygladkov.ink.eink.InkStyle
+import io.github.andreygladkov.ink.find
 import io.github.andreygladkov.ink.findOnPages
 import io.github.andreygladkov.ink.firstOnPages
 import io.github.andreygladkov.ink.inkPrefs
@@ -92,6 +93,19 @@ class InkSettingsActivityTest {
         contentRoot(activity).firstOnPages<InkButton> { it.text.toString().startsWith("Иконки Material") }.performClick()
         val license = Robolectric.buildActivity(InkLicenseActivity::class.java, shadowOf(activity).nextStartedActivity).setup().get()
         assertTrue(texts(license).joinToString("\n").let { it.contains("Apache License") && it.length > 1000 })
+    }
+
+    @Test fun backSitsAtTheStartOfThePageRowUnderTheTabsAndThereIsNoHeader() {
+        val activity = open(AppSettingsActivity::class.java)
+        val root = contentRoot(activity)
+        render(root)
+        assertTrue(root.find<InkTextView>().none { it.tag == "ink_header_title" })
+        val back = root.find<InkButton>().single { it.contentDescription == "Назад" }
+        val tabs = root.find<InkTabBar<*>>().single()
+        assertTrue(IntArray(2).also(back::getLocationInWindow)[1] > IntArray(2).also(tabs::getLocationInWindow)[1])
+        assertEquals(0, IntArray(2).also(back::getLocationInWindow)[0])
+        back.performClick()
+        assertTrue(activity.isFinishing)
     }
 
     private fun open(type: Class<out InkSettingsActivity>) = Robolectric.buildActivity(type).setup().get()
