@@ -151,7 +151,9 @@ class DialerScreenTest {
         val root = contentRoot(Robolectric.buildActivity(MainActivity::class.java).setup().get())
         press(root, '4')
         idleUntil { root.find<InkButton>().any { it.isShown && it.contentDescription == "Следующая страница" } }
-        val pages = root.find<InkTextView>().single { it.isShown && it.text.matches(Regex("1 / \\d+")) }
+        val counted = Regex("1 / \\d+")
+        idleUntil { root.find<InkTextView>().any { it.isShown && it.text.matches(counted) } }
+        val pages = root.find<InkTextView>().single { it.isShown && it.text.matches(counted) }
         assertTrue(pages.text.toString() != "1 / 1", pages.text.toString())
     }
 
