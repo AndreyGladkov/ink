@@ -4,7 +4,6 @@ import android.Manifest
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
-import android.graphics.Paint
 import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
@@ -26,6 +25,7 @@ import io.github.andreygladkov.ink.ui.InkPagedItems
 import io.github.andreygladkov.ink.ui.InkPagedList
 import io.github.andreygladkov.ink.ui.InkTextView
 import io.github.andreygladkov.ink.ui.InkWindow
+import io.github.andreygladkov.ink.ui.iconButton
 import io.github.andreygladkov.inkphone.R
 import io.github.andreygladkov.inkphone.call.CallLauncher
 import io.github.andreygladkov.inkphone.call.ContactLookup
@@ -125,7 +125,7 @@ class ContactCardActivity : Activity() {
             if (details.phones.isNotEmpty()) {
                 section(getString(R.string.card_phones))
                 details.phones.forEachIndexed { index, phone ->
-                    item { lineAbove(index > 0, phoneRow(phone, canMakeDefault = details.phones.size > 1 && !phone.isDefault && phone.dataId >= 0)) }
+                    item { lineAbove(index > 0, phoneRow(phone, marked = details.phones.size > 1 && phone.dataId >= 0)) }
                 }
             }
             if (details.emails.isNotEmpty()) {
@@ -221,36 +221,27 @@ class ContactCardActivity : Activity() {
         }
     }
 
-    private fun phoneRow(phone: PhoneEntry, canMakeDefault: Boolean) = LinearLayout(this).apply {
+    private fun phoneRow(phone: PhoneEntry, marked: Boolean) = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
+        if (marked) addView(iconButton(context, if (phone.isDefault) R.drawable.ic_radio_on else R.drawable.ic_radio_off,
+            getString(if (phone.isDefault) R.string.default_number else R.string.make_default_number)).apply {
+            minWidth = dp(MARK_WIDTH_DP)
+            setPadding(0, paddingTop, 0, paddingBottom)
+            if (phone.isDefault) isClickable = false else setOnClickListener { write { it.setDefaultPhone(phone.dataId) } }
+        })
         val type = if (phone.type == NUMBER_ONLY) null else Phone.getTypeLabel(resources, phone.type, phone.label).toString()
-        val details = listOfNotNull(type, getString(R.string.default_number).takeIf { phone.isDefault }).joinToString(" · ")
         addView(LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             addView(InkTextView(context).apply {
                 text = phone.number
                 isBold = true
             })
-            if (details.isNotEmpty() || canMakeDefault) addView(LinearLayout(context).apply {
-                gravity = Gravity.CENTER_VERTICAL
-                if (details.isNotEmpty()) addView(InkTextView(context).apply {
-                    text = details
-                    textScale = InkStyle.SECONDARY_SCALE
-                    maxLines = 1
-                    ellipsize = TextUtils.TruncateAt.END
-                    setPadding(0, 0, dp(TYPE_GAP_DP), 0)
-                }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-                if (canMakeDefault) addView(InkButton(context).apply {
-                    setText(R.string.make_default_number)
-                    textScale = InkStyle.SECONDARY_SCALE
-                    maxLines = 1
-                    isBordered = false
-                    minHeight = 0
-                    setPadding(0, 0, 0, 0)
-                    paintFlags = paintFlags or Paint.UNDERLINE_TEXT_FLAG
-                    setOnClickListener { write { it.setDefaultPhone(phone.dataId) } }
-                })
+            if (type != null) addView(InkTextView(context).apply {
+                text = type
+                textScale = InkStyle.SECONDARY_SCALE
+                maxLines = 1
+                ellipsize = TextUtils.TruncateAt.END
             })
         }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         addView(messageAndCallButtons(this@ContactCardActivity, phone.number))
@@ -295,7 +286,7 @@ class ContactCardActivity : Activity() {
         private const val HISTORY_SIZE = 10
         private const val ACTION_ICON_DP = 20f
         private const val ROW_GAP_DP = 6f
-        private const val TYPE_GAP_DP = 4f
+        private const val MARK_WIDTH_DP = 36f
         private val loader = Executors.newSingleThreadExecutor()
 
         fun intent(context: Context, contactId: Long): Intent =

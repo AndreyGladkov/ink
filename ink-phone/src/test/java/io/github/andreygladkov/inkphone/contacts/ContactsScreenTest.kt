@@ -303,7 +303,7 @@ class ContactsScreenTest {
         val root = contentRoot(activity)
         idleUntil { root.find<TextView>().any { it.text.toString() == "+7 701 111 22 33" } }
         val texts = root.findOnPages<TextView>().map { it.text.toString() }
-        assertTrue("Мобильный · по умолчанию" in texts, texts.toString())
+        assertTrue("Мобильный" in texts, texts.toString())
         assertTrue("konstantin@example.com" in texts)
         assertTrue("Google · me@gmail.com" in texts)
         listOf("SMS", "Вызов").forEach { action ->
@@ -311,7 +311,9 @@ class ContactsScreenTest {
         }
         assertTrue("В избранное" in texts)
         assertTrue("Изменить" in texts)
-        assertEquals(1, root.find<InkButton>().count { it.text.toString() == "Сделать основным" })
+        val marks = root.find<InkButton>().filter { it.contentDescription == "по умолчанию" || it.contentDescription == "Сделать основным" }
+        assertEquals(listOf("Сделать основным", "по умолчанию"), marks.map { it.contentDescription.toString() }.sorted().reversed())
+        assertFalse(marks.single { it.contentDescription == "по умолчанию" }.isClickable)
         assertTrue(root.find<InkButton>().any { it.text.toString() == "9" })
         assertPureBlackAndWhite(render(root, height = 2400))
     }
