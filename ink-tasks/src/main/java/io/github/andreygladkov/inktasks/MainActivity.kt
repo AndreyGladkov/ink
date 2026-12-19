@@ -30,7 +30,6 @@ import io.github.andreygladkov.inktasks.task.TaskActivity
 import io.github.andreygladkov.inktasks.tasks.Task
 import io.github.andreygladkov.inktasks.tasks.TaskRef
 import io.github.andreygladkov.inktasks.ui.DueLabels
-import io.github.andreygladkov.inktasks.ui.ListDots
 import io.github.andreygladkov.inktasks.ui.MarkPause
 import io.github.andreygladkov.inktasks.ui.TaskRows
 import kotlin.math.roundToInt
@@ -49,7 +48,6 @@ class MainActivity : Activity() {
     private lateinit var list: InkPagedList
     private lateinit var prevList: InkButton
     private lateinit var nextList: InkButton
-    private lateinit var dots: ListDots
     private lateinit var empty: InkTextView
     private lateinit var pickFolder: InkButton
     private lateinit var back: BackToStart
@@ -75,8 +73,6 @@ class MainActivity : Activity() {
         nextList = listButton(InkR.drawable.ic_chevron_right, R.string.next_list, 1)
         list.addFooterView(prevList, atStart = true)
         list.addFooterView(nextList)
-        dots = ListDots(this)
-        list.addFooterCenterView(dots)
         empty = InkTextView(this).apply { gravity = Gravity.CENTER }
         pickFolder = InkButton(this).apply {
             setText(R.string.choose_folder)
@@ -164,8 +160,6 @@ class MainActivity : Activity() {
         val switches = if (moving == null && available && names.size > 1) View.VISIBLE else View.GONE
         prevList.visibility = switches
         nextList.visibility = switches
-        dots.visibility = switches
-        dots.show(names.indexOf(name), names.size)
         val done = tasks.count { it.isDone }
         rows = when {
             moving != null -> moveRows(open, moving)

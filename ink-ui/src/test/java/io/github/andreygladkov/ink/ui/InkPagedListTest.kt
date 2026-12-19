@@ -3,7 +3,6 @@ package io.github.andreygladkov.ink.ui
 import android.app.Activity
 import android.os.Looper
 import android.view.View
-import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -163,31 +162,6 @@ class InkPagedListTest {
         assertTrue(settings.isFillRounded)
         settings.performClick()
         assertEquals(1, opened)
-    }
-
-    @Test fun aCenterViewSitsUnderThePageNumbersWhichKeepTheirPlaceWhenThereAreNone() {
-        val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
-        val paged = InkPagedList(activity)
-        val dots = TextView(activity).apply { text = "•" }
-        paged.addFooterCenterView(dots)
-        val middle = dots.parent as LinearLayout
-        val label = middle.getChildAt(0) as InkTextView
-        assertEquals(1, middle.indexOfChild(dots))
-        activity.setContentView(FrameLayout(activity).apply { addView(paged, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, 1200)) })
-        paged.setAdapter(object : InkPagedList.Adapter {
-            override val count = 0
-            override fun itemId(position: Int) = position.toLong()
-            override fun createView(position: Int) = View(activity)
-        })
-        shadowOf(Looper.getMainLooper()).idle()
-        assertEquals("", label.text.toString())
-        assertTrue(dots.top > label.top)
-
-        activity.inkPrefs().edit().putBoolean(InkPagedList.PREF_SCROLL, true).commit()
-        val scrolling = InkPagedList(activity)
-        val more = TextView(activity)
-        scrolling.addFooterCenterView(more)
-        assertEquals(scrolling, (more.parent.parent as View).parent)
     }
 
     @Test fun aScrollingListKeepsItsOffsetWhenItsRowsAreReplaced() {

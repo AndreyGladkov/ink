@@ -68,7 +68,6 @@
     <string name="new_list">Nuovo elenco</string>
     <string name="prev_list">Elenco precedente</string>
     <string name="next_list">Elenco successivo</string>
-    <string name="list_position">Elenco %1$d di %2$d</string>
     <string name="list">Elenco</string>
     <string name="edit_list">Modifica «%1$s»</string>
     <string name="list_name_hint">Nome dell\'elenco</string>

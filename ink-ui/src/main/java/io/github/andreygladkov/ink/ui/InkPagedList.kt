@@ -207,11 +207,6 @@ class InkPagedList(
     /** Takes the page row out of the list, for a screen that puts it elsewhere, such as under its tabs. */
     fun detachFooter(): View? = footer?.also { removeView(it) }
 
-    fun addFooterCenterView(view: View) {
-        footerRow()
-        middle.addView(view, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
-    }
-
     private fun footerRow(): LinearLayout = footer ?: FooterRow(context) { label }.apply {
         addView(middle, LayoutParams(0, LayoutParams.MATCH_PARENT, 1f))
     }.also {
