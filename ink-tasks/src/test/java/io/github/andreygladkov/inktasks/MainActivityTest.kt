@@ -15,9 +15,11 @@ import io.github.andreygladkov.ink.firstOnPages
 import io.github.andreygladkov.ink.inkPrefs
 import io.github.andreygladkov.ink.render
 import io.github.andreygladkov.ink.ui.InkButton
+import io.github.andreygladkov.ink.ui.InkFloatingBar
 import io.github.andreygladkov.ink.ui.InkPagedList
 import io.github.andreygladkov.ink.ui.InkTextView
 import io.github.andreygladkov.inktasks.lists.ListsActivity
+import io.github.andreygladkov.inktasks.settings.SettingsActivity
 import io.github.andreygladkov.inktasks.store.Storage
 import io.github.andreygladkov.inktasks.store.TaskLists
 import io.github.andreygladkov.inktasks.store.TestDocumentsProvider
@@ -236,6 +238,20 @@ class MainActivityTest {
         assertEquals(listOf("Купить молоко\nЗавтра, 10:00", "Полить цветы"), titles(open().get()))
     }
 
+    @Test fun theListNameAndNewTaskFloatAboveThePageRowWhichOpensSettings() {
+        Fixtures.write(context, "Дом", home)
+        val activity = open().get()
+        val root = contentRoot(activity)
+        val floating = root.find<InkFloatingBar>().single()
+        assertEquals(listOf("Списки", "Новая задача"), floating.find<InkButton>().map { it.contentDescription.toString() })
+        assertTrue(header(activity).isSelected)
+        val settings = root.find<InkButton>().single { it.contentDescription == "Настройки" }
+        render(root)
+        assertTrue(IntArray(2).also(settings::getLocationInWindow)[1] > IntArray(2).also(floating::getLocationInWindow)[1])
+        settings.performClick()
+        assertEquals(SettingsActivity::class.java.name, shadowOf(activity).nextStartedActivity.component?.className)
+    }
+
     @Test fun aListNamedInTheIntentIsOpened() {
         Fixtures.write(context, "Дом", home)
         Fixtures.write(context, "Работа", "- [ ] Отчёт\n")
@@ -246,7 +262,8 @@ class MainActivityTest {
     private fun open(intent: Intent = Intent(context, MainActivity::class.java)): ActivityController<MainActivity> =
         Robolectric.buildActivity(MainActivity::class.java, intent).setup()
 
-    private fun header(activity: MainActivity) = contentRoot(activity).find<InkButton>().first()
+    /** The chosen list's name, on the first button of the floating block that stands in for a header. */
+    private fun header(activity: MainActivity) = contentRoot(activity).find<InkFloatingBar>().single().find<InkButton>().first()
 
     private fun buttons(activity: MainActivity) = contentRoot(activity).findOnPages<InkButton>()
 

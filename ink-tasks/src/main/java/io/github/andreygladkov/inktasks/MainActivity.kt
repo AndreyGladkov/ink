@@ -14,10 +14,11 @@ import io.github.andreygladkov.ink.eink.InkStyle
 import io.github.andreygladkov.ink.shared.SharedSettings
 import io.github.andreygladkov.ink.ui.BackToStart
 import io.github.andreygladkov.ink.ui.InkButton
-import io.github.andreygladkov.ink.ui.InkHeader
+import io.github.andreygladkov.ink.ui.InkFloatingBar
 import io.github.andreygladkov.ink.ui.InkPagedList
 import io.github.andreygladkov.ink.ui.InkTextView
 import io.github.andreygladkov.ink.ui.InkWindow
+import io.github.andreygladkov.ink.ui.iconButton
 import io.github.andreygladkov.ink.R as InkR
 import io.github.andreygladkov.inktasks.lists.ListsActivity
 import io.github.andreygladkov.inktasks.remind.Reminders
@@ -42,9 +43,9 @@ class MainActivity : Activity() {
 
     private val lists get() = TaskLists.of(this)
     private lateinit var look: List<Any>
+    private lateinit var floating: InkFloatingBar
     private lateinit var title: InkButton
     private lateinit var add: View
-    private lateinit var settings: View
     private lateinit var list: InkPagedList
     private lateinit var prevList: InkButton
     private lateinit var nextList: InkButton
@@ -65,13 +66,11 @@ class MainActivity : Activity() {
         }
         takeMove(intent)
         takeList(intent)
-        title = InkHeader.action(this, R.drawable.ic_list, "") { if (moving == null && lists.isAvailable) startActivity(ListsActivity.intent(this)) }.apply {
-            textScale = InkStyle.TITLE_SCALE
-            isBold = true
-        }
-        add = InkHeader.button(this, R.drawable.ic_add, getString(R.string.new_task)) { startActivity(TaskActivity.create(this, lists.current)) }
-        settings = InkHeader.settings(this) { startActivity(SettingsActivity.intent(this)) }
+        floating = InkFloatingBar(this)
+        title = floating.add(R.drawable.ic_list, getString(R.string.lists)) { if (moving == null && lists.isAvailable) startActivity(ListsActivity.intent(this)) }
+        add = floating.add(R.drawable.ic_add, getString(R.string.new_task)) { startActivity(TaskActivity.create(this, lists.current)) }
         list = InkPagedList(this)
+        list.setPageNumberAction(InkR.drawable.ic_settings, getString(InkR.string.settings)) { startActivity(SettingsActivity.intent(this)) }
         prevList = listButton(InkR.drawable.ic_chevron_left, R.string.prev_list, -1)
         nextList = listButton(InkR.drawable.ic_chevron_right, R.string.next_list, 1)
         list.addFooterView(prevList, atStart = true)
@@ -83,9 +82,9 @@ class MainActivity : Activity() {
             setText(R.string.choose_folder)
             setOnClickListener { FolderPicker.open(this@MainActivity) }
         }
+        val pageRow = checkNotNull(list.detachFooter())
         InkWindow.setContent(this, LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            addView(InkHeader.of(this@MainActivity, title, null, add, settings))
             addView(FrameLayout(this@MainActivity).apply {
                 addView(list)
                 addView(LinearLayout(this@MainActivity).apply {
@@ -97,6 +96,8 @@ class MainActivity : Activity() {
                     })
                 })
             }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+            addView(floating, InkFloatingBar.layoutParams(this@MainActivity))
+            addView(pageRow, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         })
     }
 
@@ -157,10 +158,9 @@ class MainActivity : Activity() {
         if (open.none { it.ref == moving }) moving = null
         val moving = moving
         back.isAway = moving != null
-        title.text = if (moving != null) getString(R.string.move_where) else name
+        floating.name(title, if (moving != null) getString(R.string.move_where) else name)
         title.icon = if (moving != null) 0 else R.drawable.ic_list
         add.visibility = if (moving != null || !available) View.GONE else View.VISIBLE
-        settings.visibility = if (moving != null) View.GONE else View.VISIBLE
         val switches = if (moving == null && available && names.size > 1) View.VISIBLE else View.GONE
         prevList.visibility = switches
         nextList.visibility = switches
@@ -182,10 +182,7 @@ class MainActivity : Activity() {
         }, position.coerceAtMost(shown.size - 1).coerceAtLeast(0))
     }
 
-    private fun listButton(icon: Int, description: Int, step: Int) = InkButton(this).apply {
-        this.icon = icon
-        contentDescription = getString(description)
-        isBordered = false
+    private fun listButton(icon: Int, description: Int, step: Int) = iconButton(this, icon, getString(description)).apply {
         setOnClickListener { switchList(step) }
     }
 
