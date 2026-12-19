@@ -22,8 +22,8 @@ import io.github.andreygladkov.ink.eink.InkStyle
 import io.github.andreygladkov.ink.inkPrefs
 import io.github.andreygladkov.ink.ui.BackToStart
 import io.github.andreygladkov.ink.ui.InkPagedList
-import io.github.andreygladkov.ink.ui.InkFloatingBar
 import io.github.andreygladkov.ink.ui.InkTabBar
+import io.github.andreygladkov.ink.ui.InkTabRow
 import io.github.andreygladkov.ink.ui.InkWindow
 import io.github.andreygladkov.inkphone.call.CallLauncher
 import io.github.andreygladkov.inkphone.calllog.CallLogRepository
@@ -55,7 +55,7 @@ class MainActivity : Activity() {
         pageRows = FrameLayout(this)
         val bottom = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            addView(tabBar, InkFloatingBar.layoutParams(this@MainActivity))
+            addView(InkTabRow(this@MainActivity, tabBar), LinearLayout.LayoutParams(MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
             addView(pageRows, LinearLayout.LayoutParams(MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
             setOnApplyWindowInsetsListener { view, insets ->
                 view.visibility = if (insets.isVisible(WindowInsets.Type.ime())) View.GONE else View.VISIBLE

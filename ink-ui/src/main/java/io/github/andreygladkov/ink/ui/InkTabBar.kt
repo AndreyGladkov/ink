@@ -103,9 +103,19 @@ class InkTabBar<T : InkTab>(
         fittedForWidth = -1
     }
 
+    internal var onSelectionChanged: (() -> Unit)? = null
+
+    /** Selects the tab [by] places from the chosen one; false when there is none there. */
+    fun step(by: Int): Boolean {
+        val tab = tabs.getOrNull(tabs.indexOf(selected) + by) ?: return false
+        select(tab, afterRedraw = true)
+        return true
+    }
+
     fun select(tab: T, afterRedraw: Boolean = false) {
         if (tab == selected) return
         selected = tab
+        onSelectionChanged?.invoke()
         buttons.forEach { (t, button) -> button.isSelected = t == tab }
         if (floating && !showLabels && namesChosen) buttons.forEach { (t, button) -> button.text = if (t == tab) context.getString(t.title) else null }
         // The animation callback runs before this frame's traversal and the post after it, so the new

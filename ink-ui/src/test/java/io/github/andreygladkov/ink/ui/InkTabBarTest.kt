@@ -1,6 +1,7 @@
 package io.github.andreygladkov.ink.ui
 
 import android.content.Context
+import android.os.Looper
 import androidx.core.content.edit
 import androidx.test.core.app.ApplicationProvider
 import io.github.andreygladkov.ink.A9_QUALIFIERS
@@ -12,6 +13,7 @@ import io.github.andreygladkov.ink.inkPrefs
 import io.github.andreygladkov.ink.render
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import kotlin.test.Test
@@ -40,6 +42,25 @@ class InkTabBarTest {
         assertEquals(listOf("", "Настройки", ""), buttons.map { it.text.toString() })
         assertEquals(listOf("Назад", "Настройки", "Следующая страница"), buttons.map { it.contentDescription.toString() })
         assertTrue(buttons.none { it.isPlated })
+    }
+
+    @Test fun theRoomBesideTheTabsTurnsToTheNextOneAndShowsAStopPastTheLast() {
+        val chosen = mutableListOf<Tab>()
+        val bar = InkTabBar(context, Tab.entries, false, onSelect = { chosen += it }, floating = true)
+        val row = InkTabRow(context, bar)
+        bar.select(Tab.BACK)
+        val (before, after) = row.find<InkButton>().filter { it.contentDescription == "Предыдущая вкладка" || it.contentDescription == "Следующая вкладка" }
+        after.performClick()
+        after.performClick()
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(Tab.NEXT, bar.selected)
+        assertEquals(0, after.icon)
+        after.performClick()
+        assertEquals(R.drawable.ic_stop, after.icon)
+        before.performClick()
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(Tab.SETTINGS, bar.selected)
+        assertEquals(0, after.icon)
     }
 
     @Test fun theChosenTabsNameCanBeTurnedOff() {

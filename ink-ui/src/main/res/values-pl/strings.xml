@@ -22,6 +22,8 @@
     <string name="colors_black_on_white">Czarne na białym</string>
     <string name="colors_white_on_black">Białe na czarnym</string>
     <string name="settings_tab_labels">Podpisy kart</string>
+    <string name="tab_prev">Poprzednia karta</string>
+    <string name="tab_next">Następna karta</string>
     <string name="settings_tab_chosen_name">Nazwa wybranej karty</string>
     <string name="settings_page_number_icon">Ikona ustawień pod numerem strony</string>
     <string name="on">Wł.</string>

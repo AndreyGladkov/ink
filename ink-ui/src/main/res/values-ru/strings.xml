@@ -22,6 +22,8 @@
     <string name="colors_black_on_white">Чёрным по белому</string>
     <string name="colors_white_on_black">Белым по чёрному</string>
     <string name="settings_tab_labels">Подписи вкладок</string>
+    <string name="tab_prev">Предыдущая вкладка</string>
+    <string name="tab_next">Следующая вкладка</string>
     <string name="settings_tab_chosen_name">Название выбранной вкладки</string>
     <string name="settings_page_number_icon">Значок настроек под номером страницы</string>
     <string name="on">Вкл</string>

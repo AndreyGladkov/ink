@@ -192,21 +192,21 @@ class ContactEditActivity : Activity() {
         phones += row
         phoneList.addView(LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            addView(field, rowParams())
             addView(LinearLayout(context).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                addView(InkButton(context).apply {
-                    text = typeLabel(row.type)
-                    textScale = InkStyle.SECONDARY_SCALE
-                    setOnClickListener {
-                        row.type = ContactDiff.nextPhoneType(row.type)
-                        text = typeLabel(row.type)
-                    }
-                }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+                addView(field, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
                 addView(removeButton { phoneList.removeView(this@apply.parent as View); phones.remove(row) },
                     LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { marginStart = dp(GAP_DP) })
             }, rowParams())
+            addView(InkButton(context).apply {
+                text = typeLabel(row.type)
+                textScale = InkStyle.SECONDARY_SCALE
+                setOnClickListener {
+                    row.type = ContactDiff.nextPhoneType(row.type)
+                    text = typeLabel(row.type)
+                }
+            }, rowParams().apply { width = LinearLayout.LayoutParams.WRAP_CONTENT })
         })
     }
 

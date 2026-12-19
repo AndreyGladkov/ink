@@ -37,7 +37,8 @@ abstract class InkPagedActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             addView(list, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
             bottomBar()?.let {
-                addView(it, InkFloatingBar.layoutParams(this@InkPagedActivity))
+                if (it is InkTabBar<*>) addView(InkTabRow(this@InkPagedActivity, it), LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+                else addView(it, InkFloatingBar.layoutParams(this@InkPagedActivity))
                 list.detachFooter()?.let { pageRow -> addView(pageRow, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)) }
             }
         }, padForKeyboard = false)
