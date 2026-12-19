@@ -97,20 +97,33 @@ class ContactsScreenTest {
         assertTrue(rows(list).size >= 10, "${rows(list)}")
     }
 
-    @Test fun searchBarHasCompactIconsAndSmallerHint() {
+    @Test fun searchOpensFromThePageRowAndClosesFromItsBar() {
         grantContacts()
         val root = contentRoot(launch())
         awaitList(root)
-        val density = context.resources.displayMetrics.density
+        render(root)
+        assertTrue(root.find<InkEditText>().none { it.isShown })
+        val add = root.find<InkButton>().single { it.isShown && it.contentDescription == "Новый контакт" }
+        val open = root.find<InkButton>().single { it.isShown && it.contentDescription == "Поиск" }
+        assertTrue(left(add) < left(open))
+        open.performClick()
+        render(root)
         val search = root.find<InkEditText>().single { it.isShown }
-        val bar = search.parent as View
-        val icons = bar.find<InkButton>().filter { it.isShown }
-        assertEquals(listOf("Новый контакт", "Настройки"), icons.map { it.contentDescription.toString() })
-        icons.forEach { assertTrue(it.width >= 56 * density && it.height >= 56 * density, "${it.contentDescription}: ${it.width}x${it.height}") }
+        assertTrue(search.hasFocus())
         val hint = search.hint as Spanned
         assertEquals(InkStyle.SECONDARY_SCALE, hint.getSpans(0, hint.length, RelativeSizeSpan::class.java).single().sizeChange)
+        val clear = (search.parent as View).find<InkButton>().single { it.isShown }
+        assertEquals("Очистить", clear.contentDescription.toString())
         assertPureBlackAndWhite(render(root))
+        search.setText("лев")
+        clear.performClick()
+        assertEquals("", search.text.toString())
+        assertTrue(search.isShown)
+        clear.performClick()
+        assertTrue(root.find<InkEditText>().none { it.isShown })
     }
+
+    private fun left(view: View) = IntArray(2).also(view::getLocationInWindow)[0]
 
     @Test fun pagerSpansFullWidthBelowIndex() {
         grantContacts()
@@ -266,7 +279,8 @@ class ContactsScreenTest {
         grantContacts()
         val root = contentRoot(launch())
         val list = awaitList(root)
-        val search = root.find<InkEditText>().single()
+        root.find<InkButton>().single { it.isShown && it.contentDescription == "Поиск" }.performClick()
+        val search = root.find<InkEditText>().single { it.isShown }
         search.setText("лев тол")
         idleUntil { rows(list) == listOf("Лев Толстой") }
         search.setText("770 1000 0002")

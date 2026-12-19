@@ -38,6 +38,7 @@ class MainActivity : Activity() {
     private val main = Handler(Looper.getMainLooper())
     private var screen: View? = null
     private val screens = HashMap<Tab, View>()
+    private lateinit var pageRows: FrameLayout
     private var appearance: List<Any>? = null
     private var pendingNumber: String? = null
     private var startTab = Tab.DIALER
@@ -49,16 +50,21 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         content = FrameLayout(this)
-        tabBar = InkTabBar(this, Tab.entries, inkPrefs().getBoolean(InkTabBar.PREF_LABELS, InkTabBar.LABELS_BY_DEFAULT), ::showTab).apply {
-            setOnApplyWindowInsetsListener { bar, insets ->
-                bar.visibility = if (insets.isVisible(WindowInsets.Type.ime())) View.GONE else View.VISIBLE
+        tabBar = InkTabBar(this, Tab.entries, inkPrefs().getBoolean(InkTabBar.PREF_LABELS, InkTabBar.LABELS_BY_DEFAULT), ::showTab, floating = true)
+        pageRows = FrameLayout(this)
+        val bottom = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(tabBar, InkTabBar.floatingLayoutParams(this@MainActivity))
+            addView(pageRows, LinearLayout.LayoutParams(MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+            setOnApplyWindowInsetsListener { view, insets ->
+                view.visibility = if (insets.isVisible(WindowInsets.Type.ime())) View.GONE else View.VISIBLE
                 insets
             }
         }
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             addView(content, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
-            addView(tabBar, LinearLayout.LayoutParams(MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+            addView(bottom, LinearLayout.LayoutParams(MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         }
         InkWindow.setContent(this, root)
         appearance = currentAppearance()
@@ -154,7 +160,11 @@ class MainActivity : Activity() {
         backToStart.isAway = tab != startTab
         val view = ensureScreen(tab)
         // Hidden tabs stay INVISIBLE rather than GONE so they are still laid out and their pages are ready.
-        screens.forEach { (t, v) -> v.visibility = if (t == tab) View.VISIBLE else View.INVISIBLE }
+        screens.forEach { (t, v) ->
+            val visibility = if (t == tab) View.VISIBLE else View.INVISIBLE
+            v.visibility = visibility
+            (v as TabScreen).pageRow.visibility = visibility
+        }
         screen?.takeIf { it !== view }?.let { (it as? TabScreen)?.onHidden() }
         screen = view
         (view as? TabScreen)?.onShown()
@@ -167,6 +177,8 @@ class MainActivity : Activity() {
         createScreen(tab).also {
             it.visibility = View.INVISIBLE
             content.addView(it)
+            pageRows.addView((it as TabScreen).pageRow.apply { visibility = View.INVISIBLE },
+                FrameLayout.LayoutParams(MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT))
         }
     }
 

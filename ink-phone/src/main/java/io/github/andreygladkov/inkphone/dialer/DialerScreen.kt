@@ -30,6 +30,7 @@ import io.github.andreygladkov.inkphone.contacts.ContactList
 import io.github.andreygladkov.inkphone.contacts.ContactListOptions
 import io.github.andreygladkov.inkphone.contacts.ContactsRepository
 import io.github.andreygladkov.inkphone.favorites.SpeedDial
+import io.github.andreygladkov.inkphone.settings.settingsRow
 import java.util.concurrent.Executors
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -78,6 +79,8 @@ class DialerScreen(private val activity: Activity) : LinearLayout(activity), Tab
             topMargin = dp(GAP_DP)
         })
     }
+
+    override val pageRow = settingsRow(activity)
 
     init {
         orientation = VERTICAL

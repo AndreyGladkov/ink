@@ -5,6 +5,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.Insets
+import android.graphics.Rect
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowInsets
@@ -25,12 +26,15 @@ import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkEditText
 import io.github.andreygladkov.ink.ui.InkSegments
 import io.github.andreygladkov.ink.ui.InkTabBar
+import io.github.andreygladkov.inkphone.settings.SettingsActivity
 import kotlin.test.assertFalse
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -41,13 +45,13 @@ import kotlin.test.assertTrue
 class MainActivityRenderingTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
 
-    @Test fun tabBarHidesWhileKeyboardIsShown() {
+    @Test fun tabsAndPageRowHideWhileKeyboardIsShown() {
         val root = contentRoot(launch())
-        val bar = tabBar(root)
+        val bottom = tabBar(root).parent as View
         root.dispatchApplyWindowInsets(keyboardInsets(visible = true))
-        assertEquals(View.GONE, bar.visibility)
+        assertEquals(View.GONE, bottom.visibility)
         root.dispatchApplyWindowInsets(keyboardInsets(visible = false))
-        assertEquals(View.VISIBLE, bar.visibility)
+        assertEquals(View.VISIBLE, bottom.visibility)
     }
 
     private fun keyboardInsets(visible: Boolean) = WindowInsets.Builder()
@@ -58,7 +62,7 @@ class MainActivityRenderingTest {
     @Test fun listTabsHaveHeadersOfTheSameHeight() {
         val root = contentRoot(launch())
         val bar = tabBar(root)
-        val heights = listOf(Tab.CALL_LOG, Tab.FAVORITES, Tab.CONTACTS).map { tab ->
+        val heights = listOf(Tab.CALL_LOG, Tab.FAVORITES).map { tab ->
             bar.getChildAt(tab.ordinal).performClick()
             var header: View? = null
             idleUntil {
@@ -71,23 +75,26 @@ class MainActivityRenderingTest {
         assertEquals(1, heights.distinct().size, heights.toString())
     }
 
-    @Test fun tabBarIsCompactButKeepsTouchTargets() {
+    @Test fun tabsFloatAsACompactCentredBlockAbovePageRow() {
         val root = contentRoot(launch())
         render(root)
         val density = context.resources.displayMetrics.density
         val bar = tabBar(root)
+        val bounds = boundsIn(root, bar)
         assertTrue(bar.height <= 64 * density, "tab bar ${bar.height / density}dp")
-        (0 until bar.childCount).forEach { assertTrue(bar.getChildAt(it).height >= 48 * density) }
+        assertTrue(abs(bounds.centerX() - root.width / 2) <= 1 && bar.width < root.width, "$bounds")
+        (0 until bar.childCount).forEach { assertTrue(bar.getChildAt(it).height >= 40 * density) }
+        val settings = root.find<InkButton>().single { it.isShown && it.contentDescription == "Настройки" }
+        assertTrue(boundsIn(root, settings).top >= bounds.bottom)
     }
 
-    @Test fun selectedTabFillsItsCellSquare() {
-        context.inkPrefs().edit { putBoolean(InkTabBar.PREF_LABELS, true) }
+    @Test fun selectedTabIsFilledFromTopToBottom() {
         val root = contentRoot(launch())
         val bitmap = render(root)
         val bar = tabBar(root)
-        val tab = (0 until bar.childCount).map(bar::getChildAt).single { it.isSelected }
-        assertEquals(Color.BLACK, bitmap.getPixel(bar.left + tab.left, bar.top + tab.top))
-        assertEquals(Color.BLACK, bitmap.getPixel(bar.left + tab.right - 1, bar.top + tab.bottom - 1))
+        val tab = boundsIn(root, (0 until bar.childCount).map(bar::getChildAt).single { it.isSelected })
+        assertEquals(Color.BLACK, bitmap.getPixel(tab.centerX(), tab.top))
+        assertEquals(Color.BLACK, bitmap.getPixel(tab.centerX(), tab.bottom - 1))
     }
 
     @Test fun blackOnWhiteIsPureBlackAndWhite() {
@@ -114,6 +121,7 @@ class MainActivityRenderingTest {
     }
 
     @Test fun tabLabelsFitWithoutTruncation() {
+        context.inkPrefs().edit { putBoolean(InkTabBar.PREF_LABELS, true) }
         val root = contentRoot(launch())
         render(root)
         val bar = tabBar(root)
@@ -130,12 +138,12 @@ class MainActivityRenderingTest {
         assertPureBlackAndWhite(bitmap)
         val bar = tabBar(root)
         (0 until bar.childCount).map { bar.getChildAt(it) as TextView }.forEach { tab ->
-            assertTrue(tab.text.isEmpty())
+            assertEquals(if (tab.isSelected) tab.contentDescription.toString() else "", tab.text.toString())
             assertTrue(!tab.contentDescription.isNullOrEmpty())
         }
     }
 
-    @Test fun selectedTabShowsInvertedIcon() {
+    @Test fun selectedTabIsInverted() {
         listOf(true, false).forEach { labels ->
             context.inkPrefs().edit { putBoolean(InkTabBar.PREF_LABELS, labels) }
             val root = contentRoot(launch())
@@ -143,8 +151,8 @@ class MainActivityRenderingTest {
             val bar = tabBar(root)
             val selected = bar.getChildAt(Tab.DIALER.ordinal)
             val unselected = bar.getChildAt(Tab.FAVORITES.ordinal)
-            assertTrue(pixelsIn(bitmap, bar, selected).count { it == Color.WHITE } > 0, "labels=$labels: no icon on selected tab")
-            assertTrue(pixelsIn(bitmap, bar, unselected).count { it == Color.BLACK } > 0, "labels=$labels: no icon on tab")
+            assertTrue(pixelsIn(bitmap, root, selected).count { it == Color.WHITE } > 0, "labels=$labels: no icon on selected tab")
+            assertTrue(pixelsIn(bitmap, root, unselected).count { it == Color.BLACK } > 0, "labels=$labels: no icon on tab")
         }
     }
 
@@ -177,15 +185,19 @@ class MainActivityRenderingTest {
         assertEquals(1, (0 until content.childCount).count { content.getChildAt(it).visibility == View.VISIBLE })
     }
 
-    @Test fun everyListTabEndsItsTopRowWithSettings() {
-        val root = contentRoot(launch())
+    @Test fun everyTabOpensSettingsFromTheMiddleOfItsPageRow() {
+        val activity = launch()
+        val root = contentRoot(activity)
         val bar = tabBar(root)
-        listOf(Tab.CALL_LOG, Tab.FAVORITES, Tab.CONTACTS).forEach { tab ->
-            bar.getChildAt(tab.ordinal).performClick()
+        Tab.entries.forEach { tab ->
+            bar.select(tab)
             idleUntil { root.find<InkButton>().any { it.isShown && it.contentDescription == "Настройки" } }
+            render(root)
             val gear = root.find<InkButton>().single { it.isShown && it.contentDescription == "Настройки" }
-            val row = gear.parent as ViewGroup
-            assertTrue(row.getChildAt(row.childCount - 1) === gear, "$tab")
+            assertTrue(abs(boundsIn(root, gear).centerX() - root.width / 2) <= 1, "$tab")
+            assertTrue(boundsIn(root, gear).top > boundsIn(root, bar).bottom, "$tab")
+            gear.performClick()
+            assertEquals(SettingsActivity::class.java.name, shadowOf(activity).nextStartedActivity?.component?.className, "$tab")
         }
     }
 
@@ -224,14 +236,15 @@ class MainActivityRenderingTest {
 
     private fun content(root: ViewGroup): ViewGroup = (0 until root.childCount).map(root::getChildAt).filterIsInstance<FrameLayout>().single()
 
-    private fun tabBar(root: ViewGroup): InkTabBar<Tab> = (0 until root.childCount).map(root::getChildAt).filterIsInstance<InkTabBar<Tab>>().single()
+    private fun tabBar(root: ViewGroup): InkTabBar<Tab> = root.find<InkTabBar<Tab>>().single()
+
+    private fun boundsIn(root: ViewGroup, view: View) = Rect(0, 0, view.width, view.height).also { root.offsetDescendantRectToMyCoords(view, it) }
 
     private fun render(activity: Activity) = render(contentRoot(activity))
 
-    private fun pixelsIn(bitmap: Bitmap, bar: View, tab: View): IntArray {
-        val left = bar.left + tab.left
-        val top = bar.top + tab.top
-        return IntArray(tab.width * tab.height).also { bitmap.getPixels(it, 0, tab.width, left, top, tab.width, tab.height) }
+    private fun pixelsIn(bitmap: Bitmap, root: ViewGroup, tab: View): IntArray {
+        val bounds = boundsIn(root, tab)
+        return IntArray(tab.width * tab.height).also { bitmap.getPixels(it, 0, tab.width, bounds.left, bounds.top, tab.width, tab.height) }
     }
 
     private fun blackPixels(bitmap: Bitmap) = bitmap.pixels().count { it == Color.BLACK }

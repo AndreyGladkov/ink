@@ -30,7 +30,7 @@ import io.github.andreygladkov.inkphone.TabScreen
 import io.github.andreygladkov.inkphone.call.CallLauncher
 import io.github.andreygladkov.inkphone.call.messageAndCallButtons
 import io.github.andreygladkov.inkphone.contacts.ContactCardActivity
-import io.github.andreygladkov.inkphone.settings.settingsButton
+import io.github.andreygladkov.inkphone.settings.opensSettings
 import java.time.ZoneId
 import java.util.concurrent.Executors
 import kotlin.math.roundToInt
@@ -41,7 +41,8 @@ class CallLogScreen(private val activity: Activity, private val onMissedRead: ()
     private val permission = PermissionGate(activity, Manifest.permission.READ_CALL_LOG, REQUEST_CALL_LOG)
     private val main = Handler(Looper.getMainLooper())
     private val density = resources.displayMetrics.density
-    private val list = InkPagedList(activity)
+    private val list = InkPagedList(activity).apply { opensSettings(activity) }
+    override val pageRow = checkNotNull(list.detachFooter())
     private val message = InkTextView(activity).apply { gravity = Gravity.CENTER }
     private val action = InkButton(activity).apply { visibility = GONE }
     private val state = LinearLayout(activity).apply {
@@ -65,7 +66,6 @@ class CallLogScreen(private val activity: Activity, private val onMissedRead: ()
             missedOnly = index == 1
             show()
         }, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
-        addView(settingsButton(activity))
     }
     private val pickingBar = PickingBar(activity, ::stopPicking, onPickAll = {
         picking.pickAll(shown.map(::key))
