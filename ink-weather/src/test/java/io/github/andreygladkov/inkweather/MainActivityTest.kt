@@ -23,10 +23,10 @@ import io.github.andreygladkov.inkweather.forecast.Place
 import io.github.andreygladkov.inkweather.forecast.Source
 import io.github.andreygladkov.inkweather.forecast.Weather
 import io.github.andreygladkov.inkweather.places.PlaceStore
-import io.github.andreygladkov.inkweather.places.SearchActivity
-import io.github.andreygladkov.inkweather.ui.PlaceBar
 import io.github.andreygladkov.inkweather.places.PlacesActivity
+import io.github.andreygladkov.inkweather.places.SearchActivity
 import io.github.andreygladkov.inkweather.settings.SettingsActivity
+import io.github.andreygladkov.inkweather.ui.PlaceBar
 import org.junit.After
 import org.junit.Before
 import org.junit.runner.RunWith

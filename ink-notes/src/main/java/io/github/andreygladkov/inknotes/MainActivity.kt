@@ -16,11 +16,12 @@ import io.github.andreygladkov.ink.eink.InkStyle
 import io.github.andreygladkov.ink.inkPrefs
 import io.github.andreygladkov.ink.ui.BackToStart
 import io.github.andreygladkov.ink.ui.InkButton
-import io.github.andreygladkov.ink.ui.InkHeader
+import io.github.andreygladkov.ink.ui.InkFloatingBar
 import io.github.andreygladkov.ink.ui.InkPagedList
 import io.github.andreygladkov.ink.ui.InkTabBar
 import io.github.andreygladkov.ink.ui.InkTextView
 import io.github.andreygladkov.ink.ui.InkWindow
+import io.github.andreygladkov.ink.ui.iconButton
 import io.github.andreygladkov.inknotes.browse.Entries
 import io.github.andreygladkov.inknotes.browse.EntryList
 import io.github.andreygladkov.inknotes.note.NoteActivity
@@ -32,9 +33,10 @@ import io.github.andreygladkov.inknotes.vault.Listing
 import io.github.andreygladkov.inknotes.vault.Listings
 import io.github.andreygladkov.inknotes.vault.Vault
 import kotlin.math.roundToInt
+import io.github.andreygladkov.ink.R as InkR
 
 class MainActivity : Activity() {
-    private lateinit var header: View
+    private lateinit var pageRows: Map<EntryList, View>
     private lateinit var tabBar: InkTabBar<Tab>
     private lateinit var folders: EntryList
     private lateinit var recent: EntryList
@@ -51,22 +53,22 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         folders = EntryList(this, R.string.folder_empty)
         recent = EntryList(this, R.string.no_notes)
-        header = InkHeader.of(this, InkHeader.title(this, ""), null,
-            InkHeader.button(this, R.drawable.ic_search, getString(R.string.search)) { if (listing != null) startActivity(SearchActivity.intent(this)) },
-            InkHeader.settings(this) { startActivity(SettingsActivity.intent(this)) })
-        tabBar = InkTabBar(this, Tab.entries, inkPrefs().getBoolean(InkTabBar.PREF_LABELS, InkTabBar.LABELS_BY_DEFAULT), ::showTab)
+        tabBar = InkTabBar(this, Tab.entries, inkPrefs().getBoolean(InkTabBar.PREF_LABELS, InkTabBar.LABELS_BY_DEFAULT), ::showTab, floating = true)
         lists = FrameLayout(this).apply {
             addView(folders.view)
             addView(recent.view)
         }
+        pageRows = listOf(folders, recent).associateWith(::pageRow)
         InkWindow.setContent(this, LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            addView(header, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
             addView(FrameLayout(this@MainActivity).apply {
                 addView(lists)
                 addView(message(), FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, Gravity.CENTER))
             }, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
-            addView(tabBar, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+            addView(tabBar, InkFloatingBar.layoutParams(this@MainActivity))
+            addView(FrameLayout(this@MainActivity).apply {
+                pageRows.values.forEach { addView(it, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT)) }
+            }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
         })
         appearance = currentAppearance()
         startTab = inkPrefs().getString(PREF_LAST_TAB, null)?.let { name -> Tab.entries.find { it.name == name } } ?: Tab.FOLDERS
@@ -115,7 +117,6 @@ class MainActivity : Activity() {
         backToStart.isAway = tabBar.selected != startTab
         folders.show(Entries.folder(this, listing, ""))
         recent.show(Entries.recent(this, listing))
-        tabBar.selected?.let(::updateTitle)
     }
 
     private fun showMessage(@StringRes text: Int, canChoose: Boolean) {
@@ -126,7 +127,6 @@ class MainActivity : Activity() {
         lists.visibility = View.INVISIBLE
         tabBar.visibility = View.GONE
         backToStart.isAway = false
-        InkHeader.setTitle(header, getString(R.string.app_name))
     }
 
     private fun showTab(tab: Tab) {
@@ -134,13 +134,16 @@ class MainActivity : Activity() {
         backToStart.isAway = tab != startTab
         folders.view.visibility = if (tab == Tab.FOLDERS) View.VISIBLE else View.INVISIBLE
         recent.view.visibility = if (tab == Tab.RECENT) View.VISIBLE else View.INVISIBLE
-        updateTitle(tab)
+        pageRows.forEach { (entries, row) -> row.visibility = if (entries.view.visibility == View.VISIBLE) View.VISIBLE else View.INVISIBLE }
     }
 
-    private fun updateTitle(tab: Tab) {
-        val listing = listing ?: return
-        val vaultName = listing.vaultName.takeIf { tab == Tab.FOLDERS && it.isNotEmpty() }
-        InkHeader.setTitle(header, vaultName ?: getString(tab.title))
+    /** Search at the row's end and settings on its page number, for each tab's list. */
+    private fun pageRow(entries: EntryList): View = entries.list.run {
+        addFooterView(iconButton(this@MainActivity, R.drawable.ic_search, getString(R.string.search)).apply {
+            setOnClickListener { if (listing != null) startActivity(SearchActivity.intent(this@MainActivity)) }
+        })
+        setPageNumberAction(InkR.drawable.ic_settings, getString(InkR.string.settings)) { startActivity(SettingsActivity.intent(this@MainActivity)) }
+        checkNotNull(detachFooter())
     }
 
     private fun message() = LinearLayout(this).apply {
