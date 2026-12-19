@@ -58,7 +58,6 @@
     <string name="delete">Удалить</string>
     <string name="delete_confirm">Удалить?</string>
 
-    <string name="done">Выполнено</string>
     <string name="no_done">Выполненных нет</string>
     <string name="done_on">Выполнено %1$s</string>
     <string name="delete_done">Удалить выполненные</string>
@@ -66,9 +65,6 @@
 
     <string name="lists">Списки</string>
     <string name="new_list">Новый список</string>
-    <string name="prev_list">Предыдущий список</string>
-    <string name="next_list">Следующий список</string>
-    <string name="list_position">Список %1$d из %2$d</string>
     <string name="list">Список</string>
     <string name="edit_list">Изменить «%1$s»</string>
     <string name="list_name_hint">Название списка</string>

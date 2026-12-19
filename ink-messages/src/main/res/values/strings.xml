@@ -63,7 +63,6 @@
     <string name="start_last">Last opened</string>
     <string name="me">Me</string>
     <string name="compose">New message</string>
-    <string name="compose_title">New message</string>
     <string name="compose_to">To</string>
     <string name="compose_to_number">Write to %1$s</string>
     <string name="message_field">Message</string>

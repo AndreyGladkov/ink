@@ -58,7 +58,6 @@
     <string name="delete">Eliminar</string>
     <string name="delete_confirm">¿Eliminar?</string>
 
-    <string name="done">Completadas</string>
     <string name="no_done">Aún no hay tareas completadas</string>
     <string name="done_on">Completada %1$s</string>
     <string name="delete_done">Eliminar completadas</string>
@@ -66,9 +65,6 @@
 
     <string name="lists">Listas</string>
     <string name="new_list">Nueva lista</string>
-    <string name="prev_list">Lista anterior</string>
-    <string name="next_list">Lista siguiente</string>
-    <string name="list_position">Lista %1$d de %2$d</string>
     <string name="list">Lista</string>
     <string name="edit_list">Editar «%1$s»</string>
     <string name="list_name_hint">Nombre de la lista</string>

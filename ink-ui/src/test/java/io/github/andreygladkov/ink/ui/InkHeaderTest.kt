@@ -6,6 +6,7 @@ import android.graphics.Color
 import androidx.test.core.app.ApplicationProvider
 import io.github.andreygladkov.ink.A9_QUALIFIERS
 import io.github.andreygladkov.ink.assertPureBlackAndWhite
+import io.github.andreygladkov.ink.eink.InkStyle
 import io.github.andreygladkov.ink.find
 import io.github.andreygladkov.ink.render
 import org.junit.runner.RunWith
@@ -30,7 +31,8 @@ class InkHeaderTest {
         val header = InkHeader.of(context, "Настройки", { backs++ }, InkHeader.settings(context) {})
         render(header, height = 300)
         val minHeight = (InkHeader.MIN_HEIGHT_DP * context.resources.displayMetrics.density).roundToInt()
-        assertTrue(header.height >= minHeight + 1, "${header.height}")
+        val line = (InkStyle.LINE_DP * context.resources.displayMetrics.density).roundToInt()
+        assertEquals(listOf(minHeight, line), listOf(header.getChildAt(0).height, header.getChildAt(1).height))
         header.find<InkButton>().single { it.contentDescription == "Назад" }.performClick()
         assertEquals(1, backs)
         assertTrue(header.find<InkButton>().any { it.contentDescription == "Настройки" })

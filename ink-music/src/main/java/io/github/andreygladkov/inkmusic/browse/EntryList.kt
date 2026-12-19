@@ -14,7 +14,7 @@ import io.github.andreygladkov.ink.ui.InkTextView
 class EntryList(private val context: Context, @StringRes empty: Int) {
     class Entry(val key: String, val text: CharSequence, val open: () -> Unit)
 
-    private val list = InkPagedList(context)
+    val list = InkPagedList(context)
     private val emptyLabel = InkTextView(context).apply {
         setText(empty)
         gravity = Gravity.CENTER

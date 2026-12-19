@@ -10,6 +10,7 @@ import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
 import android.view.View
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import androidx.core.content.edit
 import io.github.andreygladkov.ink.eink.InkStyle
@@ -33,6 +34,7 @@ class ImportActivity : Activity() {
     private val main = Handler(Looper.getMainLooper())
     private val density get() = resources.displayMetrics.density
     private lateinit var body: LinearLayout
+    private lateinit var rowSlot: FrameLayout
     private var items: List<ImportItem> = emptyList()
     private var accounts: List<AccountRef> = emptyList()
     private var account: AccountRef = ContactWriter.LOCAL
@@ -46,10 +48,12 @@ class ImportActivity : Activity() {
             val padding = dp(PADDING_DP)
             setPadding(padding, 0, padding, padding)
         }
+        rowSlot = FrameLayout(this)
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            addView(InkHeader.of(this@ImportActivity, getString(R.string.import_title), ::finish))
+            addView(InkHeader.of(this@ImportActivity, getString(R.string.import_title), null))
             addView(body, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+            addView(rowSlot, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         }
         InkWindow.setContent(this, root)
         val uri = intent.data
@@ -104,17 +108,22 @@ class ImportActivity : Activity() {
         val remembered = inkPrefs().getString(ContactWriter.PREF_DEFAULT_ACCOUNT, null)?.let(AccountRef::decode)
         account = remembered?.takeIf { it in writable } ?: writable.first()
         body.removeAllViews()
-        body.addView(InkTextView(this).apply {
+        val summary = InkTextView(this).apply {
             text = getString(R.string.import_found, matched.size, matched.count { it.match != null })
             textScale = InkStyle.SECONDARY_SCALE
-        }, rowParams())
-        body.addView(InkPagedList(this).apply {
+        }
+        body.addView(summary, rowParams())
+        val preview = InkPagedList(this).apply {
+            addFooterView(InkHeader.button(this@ImportActivity, R.drawable.ic_upload, getString(R.string.import_start)) { start(summary) }, atStart = true)
             setAdapter(object : InkPagedList.Adapter {
                 override val count = matched.size
                 override fun itemId(position: Int) = position.toLong()
                 override fun createView(position: Int): View = previewRow(matched[position])
             })
-        }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+        }
+        body.addView(preview, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+        rowSlot.removeAllViews()
+        rowSlot.addView(preview.detachFooter())
         val labels = AccountLabels(this)
         body.addSection(getString(R.string.contact_account))
         writable.forEach { option ->
@@ -138,13 +147,6 @@ class ImportActivity : Activity() {
                 policy,
             ) { policy = it })
         }
-        body.addView(InkButton(this).apply {
-            setText(R.string.import_start)
-            icon = R.drawable.ic_upload
-            iconPosition = InkButton.IconPosition.START
-            iconSizeDp = ICON_DP
-            setOnClickListener { start(this) }
-        }, rowParams())
     }
 
     private fun previewRow(item: ImportItem): View = InkButton(this).apply {
@@ -158,7 +160,7 @@ class ImportActivity : Activity() {
         gravity = Gravity.START or Gravity.CENTER_VERTICAL
     }
 
-    private fun start(button: InkButton) {
+    private fun start(progress: InkTextView) {
         if (importing) return
         importing = true
         inkPrefs().edit { putString(ContactWriter.PREF_DEFAULT_ACCOUNT, account.encode()) }
@@ -171,7 +173,7 @@ class ImportActivity : Activity() {
         loader.execute {
             var added = 0
             var merged = 0
-            val report = { main.post { button.text = getString(R.string.import_progress, added + merged, total) } }
+            val report = { main.post { progress.text = getString(R.string.import_progress, added + merged, total) } }
             val fresh = plan.filter { it.match == null || chosenPolicy == DuplicatePolicy.ADD }
             val completed = runCatching {
                 cards.insert(fresh.map { it.card }, target) { step ->
@@ -198,6 +200,7 @@ class ImportActivity : Activity() {
     }
 
     private fun showMessage(text: String) {
+        rowSlot.removeAllViews()
         body.removeAllViews()
         body.addView(View(this), LinearLayout.LayoutParams(0, 0, 1f))
         body.addView(InkTextView(this).apply {
@@ -225,7 +228,6 @@ class ImportActivity : Activity() {
         const val ACCOUNT_TAG = "account"
         const val PADDING_DP = 16f
         const val GAP_DP = 8f
-        const val ICON_DP = 20f
         val PERMISSIONS = arrayOf(Manifest.permission.READ_CONTACTS, Manifest.permission.WRITE_CONTACTS)
         val loader = Executors.newSingleThreadExecutor()
     }

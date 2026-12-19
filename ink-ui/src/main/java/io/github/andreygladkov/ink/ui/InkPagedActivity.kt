@@ -7,19 +7,23 @@ import android.view.WindowManager
 import android.widget.LinearLayout
 import io.github.andreygladkov.ink.shared.SharedSettings
 
-/** A nested screen of rows under a header, paged or scrolled like the app's lists, that keeps its place when recreated. */
+/**
+ * A nested screen of rows, paged or scrolled like the app's lists, that keeps its place when recreated. It has no
+ * header: the start of the page row holds [startAction], and the way back is the system's.
+ */
 abstract class InkPagedActivity : Activity() {
     private lateinit var list: InkPagedList
     private lateinit var items: InkPagedItems
     private var shownState: Any? = null
     private lateinit var look: List<Any>
 
-    protected abstract fun headerTitle(): String
-
     protected abstract fun InkPagedItems.build()
 
     /** What the rows show from outside the app's preferences; the screen is built again on return only when it changed. */
     protected open fun outsideState(): Any? = null
+
+    /** The screen's main action, such as editing what it shows, at the start of the page row. */
+    protected open fun startAction(): View? = null
 
     /** A bar under the rows, such as tabs, made once when the screen is created. */
     protected open fun bottomBar(): View? = null
@@ -31,11 +35,15 @@ abstract class InkPagedActivity : Activity() {
         // focus, so the window pans to the field instead.
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_PAN)
         list = InkPagedList(this, dividers = false)
+        startAction()?.let { list.addFooterView(it, atStart = true) }
         InkWindow.setContent(this, LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            addView(InkHeader.of(this@InkPagedActivity, headerTitle(), ::finish))
             addView(list, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
-            bottomBar()?.let { addView(it, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)) }
+            bottomBar()?.let {
+                if (it is InkTabBar<*>) addView(InkTabRow(this@InkPagedActivity, it), LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+                else addView(it, InkFloatingBar.layoutParams(this@InkPagedActivity))
+                addView(list.detachFooter(), LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+            }
         }, padForKeyboard = false)
         shownState = outsideState()
         items = items()

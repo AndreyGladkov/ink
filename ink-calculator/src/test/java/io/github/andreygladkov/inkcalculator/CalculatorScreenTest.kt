@@ -5,6 +5,9 @@ import android.content.ClipboardManager
 import android.view.View
 import androidx.test.core.app.ApplicationProvider
 import io.github.andreygladkov.ink.A9_QUALIFIERS
+import io.github.andreygladkov.ink.SMALL_HEIGHT
+import io.github.andreygladkov.ink.SMALL_QUALIFIERS
+import io.github.andreygladkov.ink.SMALL_WIDTH
 import io.github.andreygladkov.ink.assertPureBlackAndWhite
 import io.github.andreygladkov.ink.contentRoot
 import io.github.andreygladkov.ink.eink.InkStyle
@@ -12,14 +15,17 @@ import io.github.andreygladkov.ink.find
 import io.github.andreygladkov.ink.inkPrefs
 import io.github.andreygladkov.ink.render
 import io.github.andreygladkov.ink.ui.InkButton
+import io.github.andreygladkov.ink.ui.InkFloatingBar
 import io.github.andreygladkov.ink.ui.InkTextView
 import io.github.andreygladkov.inkcalculator.calc.CalculatorStore
 import io.github.andreygladkov.inkcalculator.calc.TapeLine
+import io.github.andreygladkov.inkcalculator.settings.SettingsActivity
 import io.github.andreygladkov.inkcalculator.ui.BottomUpColumn
 import io.github.andreygladkov.inkcalculator.ui.FitTextView
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import kotlin.test.Test
@@ -46,6 +52,18 @@ class CalculatorScreenTest {
         assertEquals("", preview(activity).text.toString())
         assertEquals(listOf("12 + 30,5 = 42,5"), tape(activity).map { it.text.toString() })
         assertPureBlackAndWhite(render(contentRoot(activity)))
+    }
+
+    @Config(qualifiers = SMALL_QUALIFIERS)
+    @Test fun onASmallScreenEveryKeyRowStaysAboveTheSettingsBar() {
+        val activity = open()
+        val root = contentRoot(activity)
+        render(root, SMALL_WIDTH, SMALL_HEIGHT)
+        fun top(view: View) = IntArray(2).also(view::getLocationInWindow)[1]
+        val equals = key(activity, "=")
+        val settings = root.find<InkButton>().single { it.contentDescription == "Настройки" }
+        assertTrue(top(equals) + equals.height <= top(settings), "= ends at ${top(equals) + equals.height}, settings start at ${top(settings)}")
+        assertPureBlackAndWhite(render(root, SMALL_WIDTH, SMALL_HEIGHT))
     }
 
     @Test fun theEqualsKeyIsFilled() {
@@ -143,6 +161,18 @@ class CalculatorScreenTest {
         press(activity, "1", "2", "3", "4", "−", "5", "0", "0", "0")
         expression(activity).performLongClick()
         assertEquals("-3766", context.getSystemService(ClipboardManager::class.java).primaryClip!!.getItemAt(0).text.toString())
+    }
+
+    @Test fun settingsFloatUnderTheKeypadWithNoRowAboveTheTape() {
+        val activity = open()
+        val root = contentRoot(activity)
+        render(root)
+        val settings = root.find<InkFloatingBar>().single().find<InkButton>().single()
+        assertEquals("Настройки", settings.contentDescription.toString())
+        val keypadBottom = root.find<InkButton>().filter { it.text.toString() == "=" }.maxOf { IntArray(2).also(it::getLocationInWindow)[1] + it.height }
+        assertTrue(IntArray(2).also(settings::getLocationInWindow)[1] >= keypadBottom)
+        settings.performClick()
+        assertEquals(SettingsActivity::class.java.name, shadowOf(activity).nextStartedActivity.component?.className)
     }
 
     private fun assertFits(view: InkTextView) {

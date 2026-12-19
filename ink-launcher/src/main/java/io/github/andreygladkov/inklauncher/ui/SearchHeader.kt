@@ -22,13 +22,18 @@ import io.github.andreygladkov.ink.ui.InkHeader
 import io.github.andreygladkov.inklauncher.HomeActivity
 import io.github.andreygladkov.inklauncher.R
 
-/** A screen title with a magnifier; the magnifier swaps the title for a queryField and reports every change of the query. */
+/**
+ * A screen title with a magnifier; the magnifier swaps the title for a queryField and reports every change of the query.
+ * [hiddenUntilOpened] leaves out the title, and the magnifier for the screen to place as [magnifier] elsewhere: the
+ * header shows only while searching.
+ */
 class SearchHeader(
     private val activity: HomeActivity,
     title: String,
     @StringRes hint: Int,
     leading: View?,
     actions: List<View> = emptyList(),
+    private val hiddenUntilOpened: Boolean = false,
     private val onQuery: (SearchQuery) -> Unit,
 ) : LinearLayout(activity) {
     private val titleView = InkHeader.title(activity, title)
@@ -53,6 +58,9 @@ class SearchHeader(
         setOnFocusChangeListener { _, focused -> onFieldFocus(focused) }
     }
     private val openButton = InkHeader.button(activity, R.drawable.ic_search, activity.getString(hint)) { open() }
+
+    /** Shown whenever the header would show it, but placed by the screen; only without a title in the header. */
+    val magnifier: View get() = openButton.also { check(hiddenUntilOpened) }
     private val closeButton = InkHeader.button(activity, R.drawable.ic_close, activity.getString(R.string.close_search)) { close() }.apply { visibility = GONE }
 
     init {
@@ -61,7 +69,9 @@ class SearchHeader(
             addView(titleView)
             addView(queryField, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER_VERTICAL))
         }
-        addView(InkHeader.of(activity, center, leading, openButton, closeButton, *actions.toTypedArray()))
+        val buttons = listOfNotNull(openButton.takeUnless { hiddenUntilOpened }, closeButton) + actions
+        addView(InkHeader.of(activity, center, leading, *buttons.toTypedArray()))
+        if (hiddenUntilOpened) visibility = GONE
         setOnApplyWindowInsetsListener { _, insets -> insets.also { onKeyboard(it.isVisible(WindowInsets.Type.ime())) } }
     }
 
@@ -111,6 +121,7 @@ class SearchHeader(
         if (!queryField.text.isNullOrEmpty()) queryField.text = null
         showCloseButton(false)
         titleView.visibility = VISIBLE
+        if (hiddenUntilOpened) visibility = GONE
         return true
     }
 
@@ -130,6 +141,7 @@ class SearchHeader(
 
     fun open(asked: Boolean = true) {
         openedUnasked = !asked
+        visibility = VISIBLE
         titleView.visibility = GONE
         queryField.visibility = VISIBLE
         showCloseButton(true)

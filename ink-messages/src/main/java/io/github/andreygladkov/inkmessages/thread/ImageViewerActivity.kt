@@ -79,7 +79,7 @@ class ImageViewerActivity : Activity() {
         return resolver.openInputStream(attachment.uri)?.use { BitmapFactory.decodeStream(it, null, options) }
     }
 
-    private fun header() = InkHeader.of(this, getString(R.string.viewer_title), ::finish)
+    private fun header() = InkHeader.of(this, getString(R.string.viewer_title), null)
 
     private fun line(style: InkStyle) = View(this).apply {
         setBackgroundColor(style.foreground)

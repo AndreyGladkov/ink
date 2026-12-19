@@ -7,8 +7,8 @@ import android.view.Gravity
 import android.view.accessibility.AccessibilityNodeInfo
 import io.github.andreygladkov.ink.eink.MonochromeIcons
 import io.github.andreygladkov.ink.ui.InkButton
-import io.github.andreygladkov.inklauncher.R
 import kotlin.math.roundToInt
+import io.github.andreygladkov.ink.R as InkR
 
 class SheetAction(context: Context, private val insetPx: Int) : InkButton(context) {
     private val density = resources.displayMetrics.density
@@ -44,7 +44,7 @@ class SheetAction(context: Context, private val insetPx: Int) : InkButton(contex
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         if (!isChecked) return
-        val check = MonochromeIcons.bitmap(context, R.drawable.ic_check, checkPx, textColor)
+        val check = MonochromeIcons.bitmap(context, InkR.drawable.ic_check, checkPx, textColor)
         val left = if (layoutDirection == LAYOUT_DIRECTION_RTL) insetPx else width - insetPx - checkPx
         canvas.drawBitmap(check, left.toFloat(), ((height - checkPx) / 2).toFloat(), null)
     }

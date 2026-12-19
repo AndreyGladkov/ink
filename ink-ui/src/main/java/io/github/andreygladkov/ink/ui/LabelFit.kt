@@ -25,3 +25,12 @@ fun fittedLabelScale(buttons: Collection<InkButton>, buttonWidthPx: Int, maxScal
     val step = (largest downTo 1).firstOrNull { fits(it.toFloat() / SCALE_STEPS) } ?: 1
     return step.toFloat() / SCALE_STEPS
 }
+
+/** The largest scale up to [maxScale] at which all the [buttons] side by side fit [rowWidthPx], each with its padding. */
+fun fittedRowScale(buttons: Collection<InkButton>, rowWidthPx: Int, maxScale: Float): Float {
+    val probe = Paint(buttons.first().paint)
+    fun fits(scale: Float) = buttons.sumOf { it.textWidthAtScale(it.text, scale, probe).toDouble() + it.paddingLeft + it.paddingRight } <= rowWidthPx
+    val largest = floor(maxScale * SCALE_STEPS).toInt()
+    val step = (largest downTo 1).firstOrNull { fits(it.toFloat() / SCALE_STEPS) } ?: 1
+    return step.toFloat() / SCALE_STEPS
+}

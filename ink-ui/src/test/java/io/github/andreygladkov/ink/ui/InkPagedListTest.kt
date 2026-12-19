@@ -1,25 +1,30 @@
 package io.github.andreygladkov.ink.ui
 
 import android.app.Activity
+import android.graphics.Color
 import android.os.Looper
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
-import io.github.andreygladkov.ink.A9_QUALIFIERS
-import io.github.andreygladkov.ink.R
 import io.github.andreygladkov.ink.A9_HEIGHT
+import io.github.andreygladkov.ink.A9_QUALIFIERS
 import io.github.andreygladkov.ink.A9_WIDTH
+import io.github.andreygladkov.ink.R
 import io.github.andreygladkov.ink.find
-import io.github.andreygladkov.ink.render
 import io.github.andreygladkov.ink.inkPrefs
+import io.github.andreygladkov.ink.render
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import kotlin.math.abs
+import kotlin.math.roundToInt
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
@@ -47,6 +52,22 @@ class InkPagedListTest {
         assertEquals(perPage until 2 * perPage, list.positionsOf(1))
         assertEquals(null, list.positionsOf(list.pageCount))
         assertTrue(built.distinct().size <= perPage, "built ${built.distinct().size} items")
+    }
+
+    @Test fun aShorterListKeepsTheTopRowOfItsPageInPlace() {
+        val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
+        val list = InkPagedList(activity, dividers = false)
+        val frame = FrameLayout(activity).apply { addView(list, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, 1200)) }
+        activity.setContentView(frame)
+        list.setAdapter(rows(activity))
+        shadowOf(Looper.getMainLooper()).idle()
+        list.showPage(2)
+        val top = list.firstPosition
+        list.layoutParams = list.layoutParams.apply { height = 1050 }
+        frame.requestLayout()
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(top, list.firstPosition)
+        assertEquals("item $top", shown(list).first())
     }
 
     @Test fun aChatAsksPastItsOldestPageGetsNothing() {
@@ -84,23 +105,22 @@ class InkPagedListTest {
         assertEquals(0, list.page)
     }
 
-    @Test fun aFooterViewSitsBesideThePageButtonsOrAloneWhenScrolling() {
+    @Test fun aFooterViewTakesAnEndSlotOrARowOfItsOwnWhenScrolling() {
         val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
         val paged = InkPagedList(activity)
         val home = InkButton(activity).apply { icon = R.drawable.ic_page_down }
         paged.addFooterView(home)
-        val row = home.parent as LinearLayout
-        assertEquals(home, row.getChildAt(row.childCount - 1))
-        assertTrue(row.getChildAt(row.childCount - 2).background is VerticalLineDrawable)
+        val slot = home.parent as LinearLayout
+        val row = slot.parent as LinearLayout
+        assertEquals(slot, row.getChildAt(row.childCount - 1))
         val next = row.find<InkButton>().single { it.contentDescription == activity.getString(R.string.page_next) }
         render(paged, A9_WIDTH, A9_HEIGHT)
         assertEquals(next.minHeight, row.height)
         assertEquals(row.height, home.height)
-        val line = row.getChildAt(row.childCount - 2)
-        assertTrue(line.width > 0)
+        val nextLeft = next.left
         home.visibility = View.GONE
         render(paged, A9_WIDTH, A9_HEIGHT)
-        assertEquals(0, line.width)
+        assertEquals(nextLeft, next.left)
 
         activity.inkPrefs().edit().putBoolean(InkPagedList.PREF_SCROLL, true).commit()
         val scrolling = InkPagedList(activity)
@@ -113,29 +133,115 @@ class InkPagedListTest {
         assertEquals(back.minHeight, own.height)
     }
 
-    @Test fun aCenterViewSitsUnderThePageNumbersWhichKeepTheirPlaceWhenThereAreNone() {
+    @Test fun aScrollingListStillGivesAPageRowToPlaceElsewhere() {
         val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
-        val paged = InkPagedList(activity)
-        val dots = TextView(activity).apply { text = "•" }
-        paged.addFooterCenterView(dots)
-        val middle = dots.parent as LinearLayout
-        val label = middle.getChildAt(0) as InkTextView
-        assertEquals(1, middle.indexOfChild(dots))
-        activity.setContentView(FrameLayout(activity).apply { addView(paged, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, 1200)) })
-        paged.setAdapter(object : InkPagedList.Adapter {
-            override val count = 0
+        activity.inkPrefs().edit().putBoolean(InkPagedList.PREF_SCROLL, true).commit()
+        val list = InkPagedList(activity)
+        val row = list.detachFooter()
+        assertEquals(null, row.parent)
+        assertTrue(list.find<View>().none { it === row })
+    }
+
+    @Test fun thePageButtonsKeepTheirPlaceBesideTheEndsWhateverTheEndsHold() {
+        val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
+        fun shownList(withStart: Boolean): InkPagedList {
+            val list = InkPagedList(activity)
+            if (withStart) list.addFooterView(iconButton(activity, R.drawable.ic_settings, "start"), atStart = true)
+            activity.setContentView(FrameLayout(activity).apply { addView(list, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, 1200)) })
+            list.setAdapter(object : InkPagedList.Adapter {
+                override val count = 40
+                override fun itemId(position: Int) = position.toLong()
+                override fun createView(position: Int): View = TextView(activity).apply { height = 100 }
+            })
+            shadowOf(Looper.getMainLooper()).idle()
+            list.showPage(1)
+            render(list, A9_WIDTH, 1200)
+            return list
+        }
+        fun button(list: InkPagedList, description: Int) = list.find<InkButton>().single { it.contentDescription == activity.getString(description) }
+        val bare = shownList(withStart = false)
+        val full = shownList(withStart = true)
+        assertEquals(button(bare, R.string.page_prev).left, button(full, R.string.page_prev).left)
+        assertEquals(button(bare, R.string.page_next).left, button(full, R.string.page_next).left)
+        val prev = button(full, R.string.page_prev)
+        val next = button(full, R.string.page_next)
+        val buttonWidth = (InkButton.MIN_HEIGHT_DP * activity.resources.displayMetrics.density).roundToInt()
+        assertTrue(prev.left >= buttonWidth && A9_WIDTH - next.right >= buttonWidth, "${prev.left}, ${next.right}")
+        assertEquals(listOf(prev.minHeight, next.minHeight), listOf(prev.height, next.height))
+        val iconOnly = iconButton(activity, R.drawable.ic_settings, "")
+        assertEquals(listOf(iconOnly.minWidth, iconOnly.minWidth), listOf(prev.minWidth, next.minWidth))
+        assertTrue(prev.iconSizeDp > iconOnly.iconSizeDp && next.iconSizeDp > iconOnly.iconSizeDp)
+        val label = full.find<InkTextView>().single { it.text.toString().contains("/") }
+        val middle = label.parent as View
+        val center = middle.left + label.left + label.width / 2
+        assertTrue(abs(center - A9_WIDTH / 2) <= 1, "number centred at $center")
+    }
+
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun aSlotIsSetApartByALineOnlyBesideAShownPageButton() {
+        val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
+        val list = InkPagedList(activity)
+        val start = iconButton(activity, R.drawable.ic_settings, "start")
+        val end = iconButton(activity, R.drawable.ic_settings, "end")
+        list.addFooterView(start, atStart = true)
+        list.addFooterView(end)
+        activity.setContentView(FrameLayout(activity).apply { addView(list, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, 1200)) })
+        list.setAdapter(object : InkPagedList.Adapter {
+            override val count = 40
             override fun itemId(position: Int) = position.toLong()
-            override fun createView(position: Int) = View(activity)
+            override fun createView(position: Int): View = TextView(activity).apply { height = 100 }
         })
         shadowOf(Looper.getMainLooper()).idle()
-        assertEquals("", label.text.toString())
-        assertTrue(dots.top > label.top)
+        val picture = render(list, A9_WIDTH, 1200)
+        val row = start.parent.parent as View
+        fun lineAt(x: Int) = (row.top until row.bottom).any { picture.getPixel(x, it) == Color.BLACK }
+        val startSlot = start.parent as View
+        val endSlot = end.parent as View
+        assertFalse(lineAt(startSlot.right - 1), "a line beside the hidden page up")
+        assertTrue(lineAt(endSlot.left), "no line beside page down")
+    }
 
+    @Test fun thePageNumberCanOpenItsActionWithoutAnIconUnderIt() {
+        val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
+        activity.inkPrefs().edit().putBoolean(InkPagedList.PREF_NUMBER_ICON, false).commit()
+        val list = InkPagedList(activity)
+        var opened = 0
+        list.setPageNumberAction(R.drawable.ic_settings, "Настройки") { opened++ }
+        val number = list.find<InkButton>().single { it.contentDescription == "Настройки" }
+        assertEquals(R.drawable.ic_settings, number.icon, "an empty list has no number, so the icon is all there is to tap")
+        activity.setContentView(FrameLayout(activity).apply { addView(list, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, 1200)) })
+        list.setAdapter(rows(activity))
+        shadowOf(Looper.getMainLooper()).idle()
+        assertTrue(number.text.isNotEmpty())
+        assertEquals(0, number.icon)
+        number.performClick()
+        assertEquals(1, opened)
+    }
+
+    @Test fun aScrollingListKeepsTheSettingsIconEvenWhenItIsTurnedOff() {
+        val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
+        activity.inkPrefs().edit().putBoolean(InkPagedList.PREF_NUMBER_ICON, false).putBoolean(InkPagedList.PREF_SCROLL, true).commit()
+        val list = InkPagedList(activity)
+        list.setPageNumberAction(R.drawable.ic_settings, "Настройки") {}
+        render(list, A9_WIDTH, 1200)
+        val settings = list.find<InkButton>().single { it.contentDescription == "Настройки" }
+        assertEquals(R.drawable.ic_settings, settings.icon)
+        assertTrue(settings.width > 0)
+    }
+
+    @Test fun thePageNumberActionStaysInAScrollingList() {
+        val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
         activity.inkPrefs().edit().putBoolean(InkPagedList.PREF_SCROLL, true).commit()
-        val scrolling = InkPagedList(activity)
-        val more = TextView(activity)
-        scrolling.addFooterCenterView(more)
-        assertEquals(scrolling, (more.parent.parent as View).parent)
+        val list = InkPagedList(activity)
+        var opened = 0
+        list.addFooterView(iconButton(activity, R.drawable.ic_page_down, "end"))
+        list.setPageNumberAction(R.drawable.ic_settings, "Настройки") { opened++ }
+        render(list, A9_WIDTH, 1200)
+        val settings = list.find<InkButton>().single { it.contentDescription == "Настройки" }
+        assertTrue(settings.visibility == View.VISIBLE && settings.width > 0)
+        assertTrue(settings.isFillRounded)
+        settings.performClick()
+        assertEquals(1, opened)
     }
 
     @Test fun aScrollingListKeepsItsOffsetWhenItsRowsAreReplaced() {

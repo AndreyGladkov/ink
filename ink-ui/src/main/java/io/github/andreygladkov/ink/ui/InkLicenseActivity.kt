@@ -2,12 +2,13 @@ package io.github.andreygladkov.ink.ui
 
 import android.content.Context
 import android.content.Intent
-import io.github.andreygladkov.ink.R
+import android.view.View
 
 class InkLicenseActivity : InkPagedActivity() {
-    override fun headerTitle(): String = getString(R.string.about)
 
     override fun InkPagedItems.build() = preformatted(licenseText())
+
+    override fun startAction(): View = InkHeader.back(this, ::finish)
 
     private fun licenseText() =
         runCatching { assets.open("licenses/${intent.getStringExtra(EXTRA_ASSET)}").bufferedReader().use { it.readText() } }.getOrDefault("")

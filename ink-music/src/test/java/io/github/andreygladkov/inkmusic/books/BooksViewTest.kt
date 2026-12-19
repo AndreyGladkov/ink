@@ -10,6 +10,8 @@ import io.github.andreygladkov.ink.contentRoot
 import io.github.andreygladkov.ink.find
 import io.github.andreygladkov.ink.idleUntil
 import io.github.andreygladkov.ink.render
+import io.github.andreygladkov.ink.selectedTab
+import io.github.andreygladkov.ink.tabBar
 import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkTextView
 import io.github.andreygladkov.inkmusic.MainActivity
@@ -51,7 +53,7 @@ class BooksViewTest {
         books.write("Дюна/01.mp3")
         val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
         tab(activity, "Книги").performClick()
-        idleUntil { header(activity) == "Книги" }
+        idleUntil { selectedTab(activity) == "Книги" }
         assertTrue("Выберите папку с аудиокнигами, чтобы их слушать. Каждая вложенная папка — книга." in visibleTexts(activity))
         assertTrue(contentRoot(activity).find<InkButton>().none { it.isShown && it.contentDescription == "Поиск" })
         assertPureBlackAndWhite(render(contentRoot(activity)))
@@ -65,7 +67,7 @@ class BooksViewTest {
         assertEquals(books.tree, MusicFolder(context, MusicFolder.Kind.BOOKS).tree?.uri)
         assertNull(MusicFolder(context).tree)
         tab(activity, "Папки").performClick()
-        idleUntil { header(activity) == "Ink Music" }
+        idleUntil { selectedTab(activity) == "Папки" }
         assertTrue("Выберите папку с музыкой, чтобы её слушать." in visibleTexts(activity))
     }
 
@@ -129,9 +131,8 @@ class BooksViewTest {
         BookPlaces(context).save(earlier)
     }
 
-    private fun tab(activity: Activity, label: String) = contentRoot(activity).find<InkButton>().first { it.text.toString() == label && it.icon != 0 }
+    private fun tab(activity: Activity, label: String) = tabBar(activity).find<InkButton>().single { (it.contentDescription ?: it.text).toString() == label }
 
-    private fun header(activity: Activity) = contentRoot(activity).find<InkTextView>().first { it.tag == "ink_header_title" }.text.toString()
 
     private fun visibleTexts(activity: Activity) = contentRoot(activity).find<InkTextView>().filter { it.isShown }.map { it.text.toString() }
 

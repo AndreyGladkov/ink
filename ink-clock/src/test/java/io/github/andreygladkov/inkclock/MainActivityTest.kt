@@ -25,6 +25,7 @@ import io.github.andreygladkov.inkclock.alarm.AlarmStore
 import io.github.andreygladkov.inkclock.desk.DeskClockActivity
 import io.github.andreygladkov.inkclock.ring.RingActivity
 import io.github.andreygladkov.inkclock.ring.RingService
+import io.github.andreygladkov.inkclock.settings.SettingsActivity
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
@@ -56,24 +57,30 @@ class MainActivityTest {
         assertPureBlackAndWhite(render(contentRoot(activity)))
     }
 
-    @Test fun aLineSeparatesTheTopBarOnlyWhileNewAlarmIsThere() {
+    @Test fun newAlarmDeskClockAndSettingsSitInThePageRowUnderTheTabs() {
         val activity = open()
         val root = contentRoot(activity)
-        val newAlarm = root.find<InkButton>().single { it.text.toString() == "Новый будильник" }
-        val column = newAlarm.parent.parent as android.view.ViewGroup
-        val line = column.getChildAt(column.indexOfChild(newAlarm.parent as android.view.View) + 1)
-        assertTrue(line.isShown && line.height in 1..10 && line.width == column.width, "${line.width}x${line.height}")
-        root.find<InkTabBar<Tab>>().single().select(Tab.TIMER)
-        assertFalse(line.isShown)
+        render(root)
+        val shown = listOf("Новый будильник", "Настройки", "Настольные часы").map { name ->
+            root.find<InkButton>().single { it.isShown && it.contentDescription == name }
+        }
+        val left = shown.map { IntArray(2).also(it::getLocationInWindow)[0] }
+        assertEquals(left.sorted(), left)
+        val tabs = root.find<InkTabBar<Tab>>().single()
+        assertTrue(shown.all { IntArray(2).also(it::getLocationInWindow)[1] > IntArray(2).also(tabs::getLocationInWindow)[1] })
+        shown[1].performClick()
+        assertEquals(SettingsActivity::class.java.name, shadowOf(activity).nextStartedActivity.component?.className)
     }
 
     @Test fun newAlarmShowsOnlyOnTheAlarmsTab() {
         val activity = open()
         val tabs = contentRoot(activity).find<InkTabBar<Tab>>().single()
         tabs.select(Tab.TIMER)
-        assertTrue(contentRoot(activity).find<InkButton>().none { it.isShown && it.text.toString() == "Новый будильник" })
+        assertTrue(contentRoot(activity).find<InkButton>().none { it.isShown && it.contentDescription == "Новый будильник" })
+        assertTrue(contentRoot(activity).find<InkButton>().single { it.isShown && it.contentDescription == "Настольные часы" }.isShown)
         tabs.select(Tab.ALARMS)
-        assertTrue(contentRoot(activity).find<InkButton>().single { it.text.toString() == "Новый будильник" }.isShown)
+        contentRoot(activity).find<InkButton>().single { it.isShown && it.contentDescription == "Новый будильник" }.performClick()
+        assertEquals(AlarmEditActivity::class.java.name, shadowOf(activity).nextStartedActivity.component?.className)
         assertPureBlackAndWhite(render(contentRoot(activity)))
     }
 
@@ -147,7 +154,7 @@ class MainActivityTest {
 
     @Test fun theClockButtonOpensTheDeskClock() {
         val activity = open()
-        contentRoot(activity).find<InkButton>().single { it.contentDescription == "Настольные часы" }.performClick()
+        contentRoot(activity).find<InkButton>().single { it.isShown && it.contentDescription == "Настольные часы" }.performClick()
         assertEquals(DeskClockActivity::class.java.name, shadowOf(activity).nextStartedActivity.component?.className)
     }
 

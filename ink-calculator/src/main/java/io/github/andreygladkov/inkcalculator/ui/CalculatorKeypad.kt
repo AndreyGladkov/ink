@@ -20,6 +20,18 @@ sealed interface Key {
 }
 
 class CalculatorKeypad(context: Context, private val decimalSeparator: Char, private val onKey: (Key) -> Unit) : LinearLayout(context) {
+    private val keys = mutableListOf<InkButton>()
+    val fullKeyHeight = (KEY_HEIGHT_DP * resources.displayMetrics.density).roundToInt()
+    val minKeyHeight = (MIN_KEY_HEIGHT_DP * resources.displayMetrics.density).roundToInt()
+    val rowCount get() = ROWS.size
+
+    var keyHeight = fullKeyHeight
+        set(value) {
+            if (field == value) return
+            field = value
+            keys.forEach { it.minHeight = value }
+        }
+
     init {
         orientation = VERTICAL
         val density = resources.displayMetrics.density
@@ -30,7 +42,7 @@ class CalculatorKeypad(context: Context, private val decimalSeparator: Char, pri
                 orientation = HORIZONTAL
                 isBaselineAligned = false
                 row.forEachIndexed { index, key ->
-                    addView(button(key).apply { minHeight = height }, LayoutParams(0, LayoutParams.MATCH_PARENT, 1f).apply { if (index > 0) marginStart = gap })
+                    addView(button(key).apply { minHeight = height }.also(keys::add), LayoutParams(0, LayoutParams.MATCH_PARENT, 1f).apply { if (index > 0) marginStart = gap })
                 }
             }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply { if (rowIndex > 0) topMargin = gap })
         }
@@ -38,6 +50,7 @@ class CalculatorKeypad(context: Context, private val decimalSeparator: Char, pri
 
     private fun button(key: Key) = InkButton(context).apply {
         hapticChannel = HapticChannel.KEYS
+        paddingDp = 0f
         textScale = InkStyle.TITLE_SCALE
         when (key) {
             is Key.Digits -> text = key.keys
@@ -67,6 +80,7 @@ class CalculatorKeypad(context: Context, private val decimalSeparator: Char, pri
     private companion object {
         const val GAP_DP = 6f
         const val KEY_HEIGHT_DP = 64f
+        const val MIN_KEY_HEIGHT_DP = 44f
         // Roboto draws operator signs and the decimal separator small next to digits; this brings them to the digits' size.
         const val SIGN_SCALE = 1.7f
         val ROWS = listOf(

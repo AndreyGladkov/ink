@@ -15,6 +15,7 @@ import io.github.andreygladkov.ink.idleUntil
 import io.github.andreygladkov.ink.inkPrefs
 import io.github.andreygladkov.ink.render
 import io.github.andreygladkov.ink.ui.InkButton
+import io.github.andreygladkov.ink.ui.InkFloatingBar
 import io.github.andreygladkov.ink.ui.InkTextView
 import io.github.andreygladkov.inkweather.forecast.ForecastCache
 import io.github.andreygladkov.inkweather.forecast.HttpTransport
@@ -22,7 +23,9 @@ import io.github.andreygladkov.inkweather.forecast.Place
 import io.github.andreygladkov.inkweather.forecast.Source
 import io.github.andreygladkov.inkweather.forecast.Weather
 import io.github.andreygladkov.inkweather.places.PlaceStore
+import io.github.andreygladkov.inkweather.places.PlacesActivity
 import io.github.andreygladkov.inkweather.places.SearchActivity
+import io.github.andreygladkov.inkweather.settings.SettingsActivity
 import io.github.andreygladkov.inkweather.ui.PlaceBar
 import org.junit.After
 import org.junit.Before
@@ -77,6 +80,20 @@ class MainActivityTest {
         assertEquals(listOf("15", "18", "21", "0", "3", "6", "9", "12"), texts.filter { it.toIntOrNull() in 0..23 })
         assertTrue("Обновлено в 14:20" !in texts)
         assertPureBlackAndWhite(render(contentRoot(activity)))
+    }
+
+    @Test fun theCityAndSettingsFloatAboveThePlaceBarInsteadOfAHeader() {
+        seed(Fixtures.MOSCOW)
+        val activity = open()
+        val floating = contentRoot(activity).find<InkFloatingBar>().single()
+        val (city, settings) = floating.find<InkButton>()
+        assertEquals(listOf("Москва", ""), listOf(city.text.toString(), settings.text.toString()))
+        assertTrue(city.isSelected)
+        assertEquals("Настройки", settings.contentDescription.toString())
+        city.performClick()
+        assertEquals(PlacesActivity::class.java.name, shadowOf(activity).nextStartedActivity.component?.className)
+        settings.performClick()
+        assertEquals(SettingsActivity::class.java.name, shadowOf(activity).nextStartedActivity.component?.className)
     }
 
     @Test fun everythingFitsAtTheLargestTextSize() {

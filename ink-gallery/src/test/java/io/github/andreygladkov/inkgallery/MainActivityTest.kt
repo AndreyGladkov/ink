@@ -20,9 +20,11 @@ import io.github.andreygladkov.ink.inkPrefs
 import io.github.andreygladkov.ink.openTab
 import io.github.andreygladkov.ink.render
 import io.github.andreygladkov.ink.selectedTab
+import io.github.andreygladkov.ink.tabBar
 import io.github.andreygladkov.ink.tabLabels
 import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkPagedList
+import io.github.andreygladkov.ink.ui.InkTabBar
 import io.github.andreygladkov.ink.ui.InkTextView
 import io.github.andreygladkov.inkgallery.FakeMedia.Row
 import io.github.andreygladkov.inkgallery.grid.AlbumActivity
@@ -68,7 +70,7 @@ class MainActivityTest {
 
     private fun Activity.grid() = contentRoot(this).find<InkPagedList>().first { it.isShown }
 
-    private fun Activity.tab(label: String) = contentRoot(this).find<InkButton>().single { it.text.toString() == label }
+    private fun Activity.tab(label: String) = tabBar(this).find<InkButton>().single { (it.contentDescription ?: it.text).toString() == label }
 
     @Test fun withoutAccessItAsksForIt() {
         val activity = launch()
@@ -213,7 +215,9 @@ class MainActivityTest {
 
     private fun Activity.longPress(view: View) = view.performLongClick()
 
-    private fun Activity.title() = contentRoot(this).find<InkTextView>().first { it.isShown && it.tag == "ink_header_title" }.text.toString()
+    /** The picking bar's count while picking, otherwise the header's title, or with no header the chosen tab. */
+    private fun Activity.title() = contentRoot(this).find<InkTextView>().firstOrNull { it.isShown && it.tag == "ink_header_title" }?.text?.toString()
+        ?: selectedTab(this)
 
     private fun Activity.barButton(name: String) =
         contentRoot(this).find<InkButton>().single { it.isShown && (it.contentDescription == name || it.text.toString() == name) }
@@ -241,6 +245,26 @@ class MainActivityTest {
         assertTrue(activity.cells()[1].isSelected)
         activity.cells()[1].performClick()
         assertEquals("Выбрано: 2", activity.title())
+    }
+
+    @Test fun pickingKeepsTheGridInPlaceWithItsBarOverTheTabsAndPageRow() {
+        shadowOf(context).grantPermissions(Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO)
+        val activity = launch()
+        idleUntil { activity.cells().isNotEmpty() }
+        val root = contentRoot(activity)
+        render(root)
+        val gridTop = IntArray(2).also(activity.grid()::getLocationInWindow)[1]
+        val gridHeight = activity.grid().height
+        val tabs = root.find<InkTabBar<*>>().single()
+        assertTrue(root.find<InkButton>().single { it.isShown && it.contentDescription == "Настройки" }.let { settings ->
+            IntArray(2).also(settings::getLocationInWindow)[1] > IntArray(2).also(tabs::getLocationInWindow)[1]
+        })
+        activity.longPress(activity.cells()[0])
+        render(root)
+        assertEquals(listOf(gridTop, gridHeight), listOf(IntArray(2).also(activity.grid()::getLocationInWindow)[1], activity.grid().height))
+        assertFalse(tabs.isShown)
+        val cancel = activity.barButton("Отмена")
+        assertTrue(IntArray(2).also(cancel::getLocationInWindow)[1] > gridTop + gridHeight / 2)
     }
 
     @Test fun cancelOrBackEndsPicking() {

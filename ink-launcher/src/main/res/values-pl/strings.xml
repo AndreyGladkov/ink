@@ -67,6 +67,7 @@
 
     <string name="notifications">Powiadomienia</string>
     <string name="clear_all">Wyczyść wszystko</string>
+    <string name="clear_all_question">Wyczyścić wszystko?</string>
     <string name="dismiss">Odrzuć</string>
     <string name="notifications_empty">Brak powiadomień</string>
     <string name="notification_access_needed">Aby pokazywać tu powiadomienia, Ink Launcher potrzebuje dostępu do nich.</string>

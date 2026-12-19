@@ -3,6 +3,7 @@ package io.github.andreygladkov.inknotes
 import android.app.Activity
 import android.app.Application
 import android.content.Intent
+import android.view.View
 import androidx.test.core.app.ApplicationProvider
 import io.github.andreygladkov.ink.A9_QUALIFIERS
 import io.github.andreygladkov.ink.assertPureBlackAndWhite
@@ -10,11 +11,14 @@ import io.github.andreygladkov.ink.contentRoot
 import io.github.andreygladkov.ink.find
 import io.github.andreygladkov.ink.idleUntil
 import io.github.andreygladkov.ink.render
+import io.github.andreygladkov.ink.selectedTab
 import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkTabBar
 import io.github.andreygladkov.ink.ui.InkTextView
 import io.github.andreygladkov.inknotes.browse.FolderActivity
 import io.github.andreygladkov.inknotes.note.NoteActivity
+import io.github.andreygladkov.inknotes.search.SearchActivity
+import io.github.andreygladkov.inknotes.settings.SettingsActivity
 import io.github.andreygladkov.inknotes.vault.TestVault
 import org.junit.Rule
 import org.junit.rules.TemporaryFolder
@@ -41,6 +45,7 @@ class MainActivityTest {
         vault.write("Inbox.md")
         val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
         assertTrue("Выберите папку хранилища Obsidian, чтобы читать заметки." in visibleTexts(activity))
+        assertTrue(contentRoot(activity).find<View>().none { it.isShown && it.contentDescription in listOf("Предыдущая вкладка", "Следующая вкладка") })
         assertPureBlackAndWhite(render(contentRoot(activity)))
 
         button(activity, "Выбрать хранилище…").performClick()
@@ -49,7 +54,7 @@ class MainActivityTest {
         shadowOf(activity).receiveResult(asked.intent, Activity.RESULT_OK, vault.pickResult())
 
         idleUntil { "Inbox" in rows(activity) }
-        assertEquals("Obsidian", header(activity))
+        assertEquals("Папки", selectedTab(activity))
     }
 
     @Test fun theRootShowsFoldersFirstThenNotes() {
@@ -92,7 +97,7 @@ class MainActivityTest {
         idleUntil { rows(activity).isNotEmpty() }
 
         tab(activity, Tab.RECENT)
-        assertEquals("Недавние", header(activity))
+        assertEquals("Недавние", selectedTab(activity))
         val recent = rows(activity)
         assertEquals("Plan\nProjects · вчера", recent.first())
         assertTrue(recent[1].startsWith("Old\n"))
@@ -107,7 +112,7 @@ class MainActivityTest {
         tab(first, Tab.RECENT)
         val second = Robolectric.buildActivity(MainActivity::class.java).setup().get()
         idleUntil { rows(second).isNotEmpty() }
-        assertEquals("Недавние", header(second))
+        assertEquals("Недавние", selectedTab(second))
     }
 
     @Test fun aVaultThatCannotBeReadAsksToChooseAgain() {
@@ -126,7 +131,25 @@ class MainActivityTest {
         idleUntil { bar.selected == tab }
     }
 
-    private fun header(activity: MainActivity) = contentRoot(activity).find<InkTextView>().first { it.tag == "ink_header_title" }.text.toString()
+    @Test fun searchAndSettingsSitInThePageRowUnderTheTabs() {
+        val vault = TestVault(temp.root)
+        vault.write("Inbox.md")
+        vault.choose(context)
+        val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        idleUntil { rows(activity).isNotEmpty() }
+        val root = contentRoot(activity)
+        render(root)
+        assertTrue(root.find<InkTextView>().none { it.tag == "ink_header_title" })
+        val top = { view: View -> IntArray(2).also(view::getLocationInWindow)[1] }
+        val tabs = root.find<InkTabBar<*>>().single()
+        val search = root.find<InkButton>().single { it.isShown && it.contentDescription == "Поиск" }
+        val settings = root.find<InkButton>().single { it.isShown && it.contentDescription == "Настройки" }
+        assertTrue(top(search) > top(tabs) && top(settings) > top(tabs))
+        search.performClick()
+        assertEquals(SearchActivity::class.java.name, shadowOf(activity).nextStartedActivity.component?.className)
+        settings.performClick()
+        assertEquals(SettingsActivity::class.java.name, shadowOf(activity).nextStartedActivity.component?.className)
+    }
 
     private fun visibleTexts(activity: MainActivity) = contentRoot(activity).find<InkTextView>().filter { it.isShown }.map { it.text.toString() }
 

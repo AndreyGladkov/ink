@@ -31,6 +31,7 @@ import kotlin.math.roundToInt
 class BooksView(private val activity: Activity, private val link: PlayerLink, private val onLoaded: () -> Unit = {}) {
     private val places = BookPlaces(activity)
     private val list = EntryList(activity, R.string.no_books)
+    val pages get() = list.list
     private val onTags: () -> Unit = { if (TagIndex.books.progress == null) shown?.let { (tree, library) -> show(tree, library) } }
     private var shown: Pair<DocumentTree, Library>? = null
     private val padding = (PADDING_DP * activity.resources.displayMetrics.density).roundToInt()

@@ -67,6 +67,7 @@
 
     <string name="notifications">Benachrichtigungen</string>
     <string name="clear_all">Alle löschen</string>
+    <string name="clear_all_question">Alle löschen?</string>
     <string name="dismiss">Schließen</string>
     <string name="notifications_empty">Keine Benachrichtigungen</string>
     <string name="notification_access_needed">Um Benachrichtigungen hier anzuzeigen, braucht Ink Launcher Zugriff auf Benachrichtigungen.</string>

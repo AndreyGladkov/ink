@@ -18,8 +18,8 @@ import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkHeader
 import io.github.andreygladkov.ink.ui.InkTextView
 import io.github.andreygladkov.ink.ui.InkWindow
-import io.github.andreygladkov.inkgallery.GalleryPrefs
 import io.github.andreygladkov.inkgallery.Background
+import io.github.andreygladkov.inkgallery.GalleryPrefs
 import io.github.andreygladkov.inkgallery.R
 import io.github.andreygladkov.inkgallery.media.Item
 import io.github.andreygladkov.inkgallery.media.Library
@@ -67,7 +67,7 @@ class ViewerActivity : Activity(), ModeScreen {
             visibility = View.GONE
             setOnClickListener { shownPhoto?.let { @Suppress("DEPRECATION") startActivityForResult(VideoActivity.intent(this@ViewerActivity, it), REQUEST_PLAY) } }
         }
-        val top = Overlay.bar(this, InkHeader.of(this, counter, InkHeader.back(this, ::finish)))
+        val top = Overlay.bar(this, InkHeader.of(this, counter, null))
         actions = ActionPanel(this)
         val bottom = Overlay.bar(this, LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL

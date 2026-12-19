@@ -6,7 +6,6 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import io.github.andreygladkov.ink.eink.InkStyle
 import io.github.andreygladkov.ink.ui.InkButton
-import io.github.andreygladkov.ink.ui.InkHeader
 import io.github.andreygladkov.ink.ui.InkPagedList
 import io.github.andreygladkov.ink.ui.InkTextView
 import io.github.andreygladkov.inklauncher.HomeActivity
@@ -31,8 +30,7 @@ class PackIconsScreen(private val activity: HomeActivity, private val pack: Icon
 
     private val tile: LabeledTile? = activity.layout.find(tileId)?.tile as? LabeledTile ?: activity.layout.app(tileId)
     private val padding = (PADDING_DP * resources.displayMetrics.density).roundToInt()
-    private val search = SearchHeader(activity, pack.label, R.string.search_icons,
-        InkHeader.back(activity) { back() }) { showQuery() }
+    private val search = SearchHeader(activity, pack.label, R.string.search_icons, null) { showQuery() }
     private val overview = InkPagedList(activity)
     private val grid = IconGrid(activity, pack.packageName, ::pick).apply { visibility = GONE }
     private val empty = nothingFound(activity)
@@ -79,10 +77,6 @@ class PackIconsScreen(private val activity: HomeActivity, private val pack: Icon
         if (group == null) return false
         showOverview()
         return true
-    }
-
-    private fun back() {
-        if (group != null) showOverview() else activity.showHome()
     }
 
     private fun showOverview() {

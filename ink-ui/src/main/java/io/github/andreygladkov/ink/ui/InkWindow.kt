@@ -11,8 +11,10 @@ object InkWindow {
     /**
      * With [padForKeyboard] off the root keeps its size when the keyboard opens, and the views that take text
      * move up on their own: a screen that cannot afford a full-panel redraw for that does it this way.
+     * [underKeyboard], a row at the root's bottom such as the page row, stays where it is and the keyboard covers it:
+     * only what is above it moves up.
      */
-    fun setContent(activity: Activity, root: View, padForKeyboard: Boolean = true) {
+    fun setContent(activity: Activity, root: View, padForKeyboard: Boolean = true, underKeyboard: View? = null) {
         val style = InkStyle.of(activity)
         val window = activity.window
         window.setBackgroundDrawable(style.background.toDrawable())
@@ -25,9 +27,9 @@ object InkWindow {
         val right = root.paddingRight
         val bottom = root.paddingBottom
         root.setOnApplyWindowInsetsListener { view, insets ->
-            val types = if (padForKeyboard) WindowInsets.Type.systemBars() or WindowInsets.Type.ime() else WindowInsets.Type.systemBars()
-            val bars = insets.getInsets(types)
-            view.setPadding(left + bars.left, top + bars.top, right + bars.right, bottom + bars.bottom)
+            val bars = insets.getInsets(WindowInsets.Type.systemBars())
+            val keyboard = if (padForKeyboard) insets.getInsets(WindowInsets.Type.ime()).bottom - (underKeyboard?.height ?: 0) else 0
+            view.setPadding(left + bars.left, top + bars.top, right + bars.right, bottom + maxOf(bars.bottom, keyboard))
             insets
         }
         activity.setContentView(root)

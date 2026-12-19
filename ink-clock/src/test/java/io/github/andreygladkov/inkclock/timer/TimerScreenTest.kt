@@ -52,7 +52,7 @@ class TimerScreenTest {
         button(activity, "Старт").performClick()
         assertIs<Timer.Running>(store.timer())
         assertTrue("5 мин" in texts(activity) && texts(activity).any { it.startsWith("до ") }, "${texts(activity)}")
-        assertFalse(button(activity, "Новый будильник").isShown)
+        assertTrue(contentRoot(activity).find<InkButton>().none { it.isShown && it.contentDescription == "Новый будильник" })
         assertPureBlackAndWhite(render(contentRoot(activity)))
 
         button(activity, "Пауза").performClick()
@@ -89,11 +89,11 @@ class TimerScreenTest {
         val root = contentRoot(activity)
         render(root)
         val tabs = root.find<InkTabBar<Tab>>().single()
-        val tabsTop = tabs.top
+        val tabsTop = Rect().also { tabs.getDrawingRect(it); root.offsetDescendantRectToMyCoords(tabs, it) }.top
         root.dispatchApplyWindowInsets(WindowInsets.Builder().setInsets(WindowInsets.Type.ime(), Insets.of(0, 0, 0, KEYBOARD_PX))
             .setVisible(WindowInsets.Type.ime(), true).build())
         render(root)
-        assertEquals(tabsTop, tabs.top)
+        assertEquals(tabsTop, Rect().also { tabs.getDrawingRect(it); root.offsetDescendantRectToMyCoords(tabs, it) }.top)
         val start = button(activity, "Старт")
         val bounds = Rect().also { start.getDrawingRect(it); root.offsetDescendantRectToMyCoords(start, it) }
         assertTrue(bounds.bottom <= root.height - KEYBOARD_PX, "${bounds.bottom}")
@@ -140,7 +140,7 @@ class TimerScreenTest {
     private fun open() = Robolectric.buildActivity(MainActivity::class.java, MainActivity.intent(context, Tab.TIMER)).setup().get()
 
     private fun button(activity: MainActivity, label: String) =
-        contentRoot(activity).find<InkButton>().filter { it.isShown || label == "Новый будильник" }.first { it.text.toString() == label }
+        contentRoot(activity).find<InkButton>().filter { it.isShown }.first { it.text.toString() == label }
 
     private fun texts(activity: MainActivity) = contentRoot(activity).find<InkTextView>().filter { it.isShown }.map { it.text.toString() }
 

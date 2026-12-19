@@ -8,6 +8,7 @@ import android.widget.LinearLayout
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import io.github.andreygladkov.ink.eink.InkStyle
+import io.github.andreygladkov.ink.inkPrefs
 import kotlin.math.roundToInt
 
 interface InkTab {
@@ -15,11 +16,18 @@ interface InkTab {
     @get:DrawableRes val icon: Int
 }
 
+/**
+ * A [floating] bar is a rounded block of words, or without [showLabels] of icons, the chosen one also named while
+ * [namesChosen], sized to them and meant to sit centred above the page row; otherwise the tabs share the screen's
+ * width under a line.
+ */
 class InkTabBar<T : InkTab>(
     context: Context,
     private val tabs: List<T>,
     private val showLabels: Boolean,
     private val onSelect: (T) -> Unit,
+    private val floating: Boolean = false,
+    private val namesChosen: Boolean = context.inkPrefs().getBoolean(PREF_CHOSEN_NAME, CHOSEN_NAME_BY_DEFAULT),
 ) : LinearLayout(context) {
     private val inkStyle = InkStyle.of(context)
     private val line = Paint().apply {
@@ -27,23 +35,8 @@ class InkTabBar<T : InkTab>(
         color = inkStyle.foreground
     }
     private val linePx = (InkStyle.LINE_DP * resources.displayMetrics.density).roundToInt().coerceAtLeast(1)
-    private val buttons = tabs.associateWith { tab ->
-        InkButton(context).apply {
-            paddingDp = TAB_PADDING_DP
-            icon = tab.icon
-            iconSizeDp = TAB_ICON_DP
-            if (showLabels) {
-                setText(tab.title)
-                maxLines = 1
-                val padding = (LABEL_PADDING_DP * resources.displayMetrics.density).roundToInt()
-                setPadding(padding, paddingTop, padding, paddingBottom)
-            } else {
-                contentDescription = context.getString(tab.title)
-            }
-            isBordered = false
-            setOnClickListener { select(tab, afterRedraw = true) }
-        }
-    }
+    private val outline = FloatingOutline(context)
+    private val buttons = tabs.associateWith { tab -> if (floating) word(tab) else cell(tab) }
 
     private var fittedForWidth = -1
 
@@ -53,8 +46,44 @@ class InkTabBar<T : InkTab>(
     init {
         orientation = HORIZONTAL
         setWillNotDraw(false)
-        setPadding(0, linePx, 0, 0)
-        buttons.values.forEach { addView(it, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f)) }
+        if (floating) {
+            val inset = (FloatingOutline.INSET_DP * resources.displayMetrics.density).roundToInt()
+            setPadding(inset, inset, inset, inset)
+            buttons.values.forEach { addView(it, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT)) }
+        } else {
+            setPadding(0, linePx, 0, 0)
+            buttons.values.forEach { addView(it, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f)) }
+        }
+    }
+
+    private fun cell(tab: T) = InkButton(context).apply {
+        paddingDp = TAB_PADDING_DP
+        icon = tab.icon
+        iconSizeDp = TAB_ICON_DP
+        if (showLabels) {
+            setText(tab.title)
+            maxLines = 1
+            val padding = (LABEL_PADDING_DP * resources.displayMetrics.density).roundToInt()
+            setPadding(padding, paddingTop, padding, paddingBottom)
+        } else {
+            contentDescription = context.getString(tab.title)
+        }
+        isBordered = false
+        setOnClickListener { select(tab, afterRedraw = true) }
+    }
+
+    private fun word(tab: T) = FloatingOutline.item(context).apply {
+        if (showLabels) {
+            setText(tab.title)
+        } else {
+            icon = tab.icon
+            contentDescription = context.getString(tab.title)
+        }
+        if (showLabels) {
+            val side = (FLOATING_WORD_PADDING_DP * resources.displayMetrics.density).roundToInt()
+            setPadding(side, 0, side, 0)
+        }
+        setOnClickListener { select(tab, afterRedraw = true) }
     }
 
     /** Keeps the selected tab for the screen built again after this one; [savedSelection] reads it back. */
@@ -65,20 +94,40 @@ class InkTabBar<T : InkTab>(
     fun savedSelection(savedInstanceState: Bundle?): T? = savedInstanceState?.getInt(STATE_SELECTED, -1)?.let(tabs::getOrNull)
 
     fun setBadge(tab: T, count: Int) {
-        buttons.getValue(tab).badge = count.takeIf { it > 0 }?.toString()
+        val button = buttons.getValue(tab)
+        if (!floating || !showLabels) return run { button.badge = count.takeIf { it > 0 }?.toString() }
+        val title = context.getString(tab.title)
+        val text = if (count > 0) "$title $count" else title
+        if (button.text.toString() == text) return
+        button.text = text
+        fittedForWidth = -1
+    }
+
+    internal var onSelectionChanged: (() -> Unit)? = null
+
+    /** Selects the tab [by] places from the chosen one; false when there is none there. */
+    fun step(by: Int): Boolean {
+        val tab = tabs.getOrNull(tabs.indexOf(selected) + by) ?: return false
+        select(tab, afterRedraw = true)
+        return true
     }
 
     fun select(tab: T, afterRedraw: Boolean = false) {
         if (tab == selected) return
         selected = tab
+        onSelectionChanged?.invoke()
         buttons.forEach { (t, button) -> button.isSelected = t == tab }
+        if (floating && !showLabels && namesChosen) buttons.forEach { (t, button) -> button.text = if (t == tab) context.getString(t.title) else null }
         // The animation callback runs before this frame's traversal and the post after it, so the new
         // selection reaches the panel before the tab's content is built.
         if (afterRedraw) postOnAnimation { post { if (selected == tab) onSelect(tab) } } else onSelect(tab)
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        if (showLabels) fitLabels(MeasureSpec.getSize(widthMeasureSpec) / buttons.size)
+        when {
+            showLabels && floating -> fitWords(MeasureSpec.getSize(widthMeasureSpec) - paddingLeft - paddingRight)
+            showLabels -> fitLabels(MeasureSpec.getSize(widthMeasureSpec) / buttons.size)
+        }
         super.onMeasure(widthMeasureSpec, heightMeasureSpec)
     }
 
@@ -89,15 +138,27 @@ class InkTabBar<T : InkTab>(
         buttons.values.forEach { it.textScale = scale }
     }
 
+    private fun fitWords(rowWidthPx: Int) {
+        if (rowWidthPx <= 0 || rowWidthPx == fittedForWidth) return
+        fittedForWidth = rowWidthPx
+        val scale = fittedRowScale(buttons.values, rowWidthPx, InkStyle.SECONDARY_SCALE)
+        buttons.values.forEach { it.textScale = scale }
+    }
+
     override fun onDraw(canvas: Canvas) {
-        canvas.drawRect(0f, 0f, width.toFloat(), linePx.toFloat(), line)
+        if (floating) outline.draw(canvas, this) else canvas.drawRect(0f, 0f, width.toFloat(), linePx.toFloat(), line)
     }
 
     companion object {
         const val PREF_LABELS = "tab_labels"
+        const val LABELS_BY_DEFAULT = false
+        const val PREF_CHOSEN_NAME = "tab_chosen_name"
+        const val CHOSEN_NAME_BY_DEFAULT = true
+
         private const val STATE_SELECTED = "tab_bar_selected"
         private const val LABEL_PADDING_DP = 4f
         private const val TAB_PADDING_DP = 8f
         private const val TAB_ICON_DP = 24f
+        private const val FLOATING_WORD_PADDING_DP = 14f
     }
 }

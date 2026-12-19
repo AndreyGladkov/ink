@@ -8,8 +8,8 @@ import io.github.andreygladkov.ink.contentRoot
 import io.github.andreygladkov.ink.findOnPages
 import io.github.andreygladkov.ink.firstOnPages
 import io.github.andreygladkov.ink.ui.InkButton
-import io.github.andreygladkov.ink.ui.InkChoiceRow
 import io.github.andreygladkov.ink.ui.InkTextView
+import io.github.andreygladkov.ink.ui.InkToggleRow
 import io.github.andreygladkov.inkcalendar.FakeCalendarProvider
 import io.github.andreygladkov.inkcalendar.Fixtures
 import io.github.andreygladkov.inkcalendar.events.EventStore
@@ -42,8 +42,9 @@ class SettingsActivityTest {
         }
         val activity = open()
         assertTrue(texts(activity).containsAll(listOf("Календари", "Личный", "Работа")))
-        val work = contentRoot(activity).firstOnPages<InkChoiceRow<*>> { row -> row.findOnPagesTitle() == "Работа" }
-        work.findButton("Выкл").performClick()
+        val work = contentRoot(activity).firstOnPages<InkToggleRow> { row -> row.contentDescription == "Работа" }
+        assertTrue(work.isChecked)
+        work.performClick()
         assertEquals(setOf(2L), EventStore.hidden(application))
     }
 
@@ -57,8 +58,9 @@ class SettingsActivityTest {
         assertTrue(texts(activity).containsAll(listOf("Календарь для новых событий", "Напоминать о событиях")))
         contentRoot(activity).firstOnPages<InkButton> { it.text.toString() == "Работа" }.performClick()
         assertEquals(2L, EventWriter.defaultCalendar(application, EventStore.of(application).writableCalendars())?.id)
-        val reminders = contentRoot(activity).firstOnPages<InkChoiceRow<*>> { row -> row.findOnPagesTitle() == "Напоминать о событиях" }
-        reminders.findButton("Выкл").performClick()
+        val reminders = contentRoot(activity).firstOnPages<InkToggleRow> { row -> row.contentDescription == "Напоминать о событиях" }
+        assertTrue(reminders.isChecked)
+        reminders.performClick()
         assertFalse(Reminders.isOn(application))
     }
 
@@ -68,8 +70,9 @@ class SettingsActivityTest {
         val activity = open()
         assertTrue(texts(activity).containsAll(listOf("Ink Tasks", "Показывать задачи Ink Tasks")))
         assertFalse(texts(activity).contains("Разрешить доступ"))
-        val shown = contentRoot(activity).firstOnPages<InkChoiceRow<*>> { row -> row.findOnPagesTitle() == "Показывать задачи Ink Tasks" }
-        shown.findButton("Выкл").performClick()
+        val shown = contentRoot(activity).firstOnPages<InkToggleRow> { row -> row.contentDescription == "Показывать задачи Ink Tasks" }
+        assertTrue(shown.isChecked)
+        shown.performClick()
         assertFalse(InkTasks(application).isOn)
     }
 
@@ -92,7 +95,5 @@ class SettingsActivityTest {
 
     private fun texts(activity: Activity) = contentRoot(activity).findOnPages<InkTextView>().map { it.text.toString() }
 
-    private fun InkChoiceRow<*>.findOnPagesTitle() = io.github.andreygladkov.ink.descendants(this).filterIsInstance<InkTextView>().firstOrNull { it !is InkButton }?.text?.toString()
 
-    private fun InkChoiceRow<*>.findButton(label: String) = io.github.andreygladkov.ink.descendants(this).filterIsInstance<InkButton>().single { it.text.toString() == label }
 }

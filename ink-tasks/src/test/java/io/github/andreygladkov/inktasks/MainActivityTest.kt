@@ -15,14 +15,15 @@ import io.github.andreygladkov.ink.firstOnPages
 import io.github.andreygladkov.ink.inkPrefs
 import io.github.andreygladkov.ink.render
 import io.github.andreygladkov.ink.ui.InkButton
+import io.github.andreygladkov.ink.ui.InkFloatingBar
 import io.github.andreygladkov.ink.ui.InkPagedList
 import io.github.andreygladkov.ink.ui.InkTextView
 import io.github.andreygladkov.inktasks.lists.ListsActivity
+import io.github.andreygladkov.inktasks.settings.SettingsActivity
 import io.github.andreygladkov.inktasks.store.Storage
 import io.github.andreygladkov.inktasks.store.TaskLists
 import io.github.andreygladkov.inktasks.store.TestDocumentsProvider
 import io.github.andreygladkov.inktasks.task.TaskActivity
-import io.github.andreygladkov.inktasks.ui.ListDots
 import io.github.andreygladkov.inktasks.ui.MarkPause
 import org.junit.After
 import org.junit.Before
@@ -159,40 +160,6 @@ class MainActivityTest {
         assertEquals(TaskActivity::class.java.name, shadowOf(activity).nextStartedActivity.component?.className)
     }
 
-    @Test fun theArrowsAtTheBottomGoThroughTheListsInTheirOrderAndRoundFromTheLastToTheFirstWithDotsForWhereYouAre() {
-        Fixtures.write(context, "Дом", home)
-        Fixtures.write(context, "Работа", "- [ ] Отправить отчёт\n")
-        Fixtures.write(context, "Книги", "")
-        val activity = open().get()
-        assertEquals("Дом", header(activity).text.toString())
-        assertEquals(listOf("Список 1 из 3"), dots(activity))
-        switch(activity, "Следующий список").performClick()
-        assertEquals("Книги", header(activity).text.toString())
-        assertEquals(listOf("Список 2 из 3"), dots(activity))
-        switch(activity, "Следующий список").performClick()
-        assertEquals("Работа", header(activity).text.toString())
-        assertEquals(listOf("Отправить отчёт"), titles(activity))
-        switch(activity, "Следующий список").performClick()
-        assertEquals("Дом", header(activity).text.toString())
-        switch(activity, "Предыдущий список").performClick()
-        assertEquals("Работа", header(activity).text.toString())
-        assertEquals("Работа", TaskLists.of(context).current)
-        assertPureBlackAndWhite(render(contentRoot(activity)))
-    }
-
-    @Test fun theArrowsAndDotsAreHiddenWithOneListAndWhileMoving() {
-        Fixtures.write(context, "Дом", home)
-        val alone = open().get()
-        assertEquals(View.GONE, switch(alone, "Следующий список").visibility)
-        assertEquals(emptyList(), dots(alone))
-        Fixtures.write(context, "Работа", "")
-        val milk = TaskLists.of(context).read("Дом").tasks[0].ref
-        val moving = open(MainActivity.move(context, milk)).get()
-        assertEquals(View.GONE, switch(moving, "Следующий список").visibility)
-        assertEquals(View.GONE, switch(moving, "Предыдущий список").visibility)
-        assertEquals(emptyList(), dots(moving))
-    }
-
     @Test fun aMovedTaskGoesWhereTheMarkIsTapped() {
         Fixtures.write(context, "Дом", home)
         val milk = TaskLists.of(context).read("Дом").tasks[0].ref
@@ -236,6 +203,23 @@ class MainActivityTest {
         assertEquals(listOf("Купить молоко\nЗавтра, 10:00", "Полить цветы"), titles(open().get()))
     }
 
+    @Test fun theListNameFloatsAboveAPageRowWithNewTaskAtItsStartAndSettingsOnItsNumber() {
+        Fixtures.write(context, "Дом", home)
+        val activity = open().get()
+        val root = contentRoot(activity)
+        val floating = root.find<InkFloatingBar>().single()
+        assertEquals(listOf("Списки"), floating.find<InkButton>().map { it.contentDescription.toString() })
+        assertTrue(header(activity).isSelected)
+        val settings = root.find<InkButton>().single { it.contentDescription == "Настройки" }
+        val add = root.find<InkButton>().single { it.contentDescription == "Новая задача" }
+        render(root)
+        assertEquals(0, IntArray(2).also(add::getLocationInWindow)[0])
+        assertTrue(root.find<InkButton>().none { it.contentDescription == "Следующий список" || it.contentDescription == "Предыдущий список" })
+        assertTrue(IntArray(2).also(settings::getLocationInWindow)[1] > IntArray(2).also(floating::getLocationInWindow)[1])
+        settings.performClick()
+        assertEquals(SettingsActivity::class.java.name, shadowOf(activity).nextStartedActivity.component?.className)
+    }
+
     @Test fun aListNamedInTheIntentIsOpened() {
         Fixtures.write(context, "Дом", home)
         Fixtures.write(context, "Работа", "- [ ] Отчёт\n")
@@ -246,7 +230,8 @@ class MainActivityTest {
     private fun open(intent: Intent = Intent(context, MainActivity::class.java)): ActivityController<MainActivity> =
         Robolectric.buildActivity(MainActivity::class.java, intent).setup()
 
-    private fun header(activity: MainActivity) = contentRoot(activity).find<InkButton>().first()
+    /** The chosen list's name, on the first button of the floating block that stands in for a header. */
+    private fun header(activity: MainActivity) = contentRoot(activity).find<InkFloatingBar>().single().find<InkButton>().first()
 
     private fun buttons(activity: MainActivity) = contentRoot(activity).findOnPages<InkButton>()
 
@@ -254,9 +239,7 @@ class MainActivityTest {
         .filter { it.visibility == View.VISIBLE && it.contentDescription == null && it.isClickable && it.icon == 0 && it.text.isNotEmpty() && it.text.toString() !in setOf("Сюда") && !it.text.startsWith("Выполнено") }
         .map { it.text.toString() }
 
-    private fun switch(activity: MainActivity, description: String) = contentRoot(activity).find<InkButton>().single { it.contentDescription == description }
 
-    private fun dots(activity: MainActivity) = contentRoot(activity).find<ListDots>().filter { it.visibility == View.VISIBLE && it.contentDescription != null }.map { it.contentDescription.toString() }
 
     private fun afterMark() = shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(MarkPause.SHOWN_MS))
 

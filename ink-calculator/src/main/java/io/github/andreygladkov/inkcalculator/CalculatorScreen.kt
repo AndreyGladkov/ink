@@ -40,6 +40,8 @@ class CalculatorScreen(private val activity: Activity) : LinearLayout(activity) 
         maxLines = 1
     }
 
+    private val keypad = CalculatorKeypad(activity, format.decimalSeparator, ::press)
+
     init {
         orientation = VERTICAL
         val padding = dp(PADDING_DP)
@@ -47,9 +49,27 @@ class CalculatorScreen(private val activity: Activity) : LinearLayout(activity) 
         addView(tape, LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f))
         addView(expression, wide())
         addView(preview, wide())
-        addView(CalculatorKeypad(activity, format.decimalSeparator, ::press), wide().apply { topMargin = dp(GAP_DP) })
+        addView(keypad, wide().apply { topMargin = dp(GAP_DP) })
         showTape()
         show()
+    }
+
+    /** On a short screen the keys give up the height the last row would otherwise lose below the bottom edge. */
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        keypad.keyHeight = keypad.fullKeyHeight
+        super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+        if (MeasureSpec.getMode(heightMeasureSpec) == MeasureSpec.UNSPECIFIED) return
+        repeat(MAX_FITS) {
+            val overflow = untaped() - MeasureSpec.getSize(heightMeasureSpec)
+            if (overflow <= 0 || keypad.keyHeight == keypad.minKeyHeight) return
+            keypad.keyHeight = (keypad.keyHeight - (overflow + keypad.rowCount - 1) / keypad.rowCount).coerceAtLeast(keypad.minKeyHeight)
+            super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+        }
+    }
+
+    private fun untaped() = paddingTop + paddingBottom + (0 until childCount).map(::getChildAt).filter { it !== tape }.sumOf { child ->
+        val params = child.layoutParams as LayoutParams
+        child.measuredHeight + params.topMargin + params.bottomMargin
     }
 
     private fun press(key: Key) {
@@ -127,6 +147,7 @@ class CalculatorScreen(private val activity: Activity) : LinearLayout(activity) 
     private fun dp(value: Float) = (value * resources.displayMetrics.density).roundToInt()
 
     private companion object {
+        const val MAX_FITS = 3
         val EXPRESSION_SCALES = listOf(2.5f, 2f, 1.6f, 1.3f)
         val PREVIEW_SCALES = listOf(InkStyle.DISPLAY_SCALE, InkStyle.TITLE_SCALE, 1f)
         const val PADDING_DP = 16f

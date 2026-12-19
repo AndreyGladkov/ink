@@ -21,7 +21,7 @@ class FolderActivity : Activity() {
         entries = EntryList(this, R.string.folder_empty)
         InkWindow.setContent(this, LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            addView(InkHeader.of(this@FolderActivity, Listing.nameOf(folder), ::finish))
+            addView(InkHeader.of(this@FolderActivity, Listing.nameOf(folder), null))
             addView(entries.view, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
         })
     }

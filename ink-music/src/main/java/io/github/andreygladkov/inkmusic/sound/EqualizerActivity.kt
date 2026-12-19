@@ -15,7 +15,6 @@ class EqualizerActivity : InkPagedActivity() {
     private var panel: EqualizerPanel? = null
     private var presetSwitch: PresetSwitch? = null
 
-    override fun headerTitle(): String = getString(R.string.equalizer)
 
     override fun outsideState(): Any = Sound.of(this).let { listOf(it.isOn, it.preset) }
 
