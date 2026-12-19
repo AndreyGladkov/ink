@@ -24,7 +24,7 @@ class AlarmListScreen(private val activity: Activity) : LinearLayout(activity), 
         textScale = InkStyle.SECONDARY_SCALE
         setPadding(padding, 0, padding, padding)
     }
-    private val list = InkPagedList(activity)
+    val list = InkPagedList(activity)
     private val empty = InkTextView(activity).apply {
         setText(R.string.no_alarms)
         gravity = Gravity.CENTER
