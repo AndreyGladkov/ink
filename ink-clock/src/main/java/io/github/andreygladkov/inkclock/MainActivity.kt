@@ -191,18 +191,18 @@ class MainActivity : Activity() {
         return banner
     }
 
-    private fun mainAction(tab: Tab): View? = when (tab) {
+    private fun mainAction(tab: Tab): View = when (tab) {
         Tab.ALARMS -> iconButton(this, R.drawable.ic_add, getString(R.string.new_alarm)).apply {
             setOnClickListener { startActivity(AlarmEditActivity.create(this@MainActivity)) }
         }
         Tab.TIMER -> (screens[tab] as TimerScreen).startAction
         Tab.STOPWATCH -> (screens[tab] as StopwatchScreen).primaryAction
-        else -> null
+        Tab.POMODORO -> (screens[tab] as PomodoroScreen).primaryAction
     }
 
     /** The tab's main action at the start, the desk clock at the end, and settings on the page number. */
-    private fun pageRow(list: InkPagedList, action: View?): View = list.run {
-        if (action != null) addFooterView(action, atStart = true)
+    private fun pageRow(list: InkPagedList, action: View): View = list.run {
+        addFooterView(action, atStart = true)
         addFooterView(iconButton(this@MainActivity, R.drawable.ic_desk_clock, getString(R.string.desk_clock)).apply {
             setOnClickListener { startActivity(DeskClockActivity.intent(this@MainActivity)) }
         })

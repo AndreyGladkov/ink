@@ -62,7 +62,22 @@ class PomodoroScreenTest {
         store.save(Pomodoro().start(now = Instant.now().toEpochMilli() - 26 * 60_000L))
         val activity = open()
         assertEquals(Phase.SHORT_BREAK, store.pomodoro().phase)
-        assertTrue("Начать перерыв" in contentRoot(activity).find<InkButton>().filter { it.isShown }.map { it.text.toString() })
+        assertTrue(button(activity, "Начать перерыв").isShown)
+    }
+
+    @Test fun startAndStopSitAtTheStartOfThePageRowBesideTheSettings() {
+        val activity = open()
+        render(contentRoot(activity))
+        val start = button(activity, "Начать работу")
+        val settings = button(activity, "Настройки")
+        assertEquals(0, IntArray(2).also(start::getLocationInWindow)[0])
+        val settingsTop = IntArray(2).also(settings::getLocationInWindow)[1]
+        val startTop = IntArray(2).also(start::getLocationInWindow)[1]
+        assertTrue(settingsTop < startTop + start.height && startTop < settingsTop + settings.height, "start at $startTop, settings at $settingsTop")
+        assertTrue(contentRoot(activity).find<InkButton>().none { it.isShown && it.text.toString() == "Начать работу" })
+        start.performClick()
+        assertEquals("Стоп", start.contentDescription)
+        assertTrue(start.isShown)
     }
 
     @Test fun theScreenStaysOnOnlyWhenTheSettingAllows() {
@@ -78,7 +93,8 @@ class PomodoroScreenTest {
 
     private fun keepsScreenOn(activity: MainActivity) = activity.window.attributes.flags and WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON != 0
 
-    private fun button(activity: MainActivity, label: String) = contentRoot(activity).find<InkButton>().first { it.isShown && it.text.toString() == label }
+    private fun button(activity: MainActivity, label: String) =
+        contentRoot(activity).find<InkButton>().first { it.isShown && (it.text.toString() == label || it.contentDescription == label) }
 
     private fun texts(activity: MainActivity) = contentRoot(activity).find<InkTextView>().filter { it.isShown }.map { it.text.toString() }
 }

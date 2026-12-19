@@ -39,7 +39,7 @@ class TimerScreen(private val activity: Activity) : LinearLayout(activity), TabS
         addView(recent, wide())
     }
 
-    /** Starts the typed time from the page row, where the new alarm is on the alarms tab. */
+    /** Starts the typed time from the page row, where the new alarm is on the alarms tab; shown only once a time is typed. */
     val startAction = iconButton(activity, R.drawable.ic_play, activity.getString(R.string.start)).apply {
         setOnClickListener { start(entryMs()) }
     }
@@ -86,7 +86,7 @@ class TimerScreen(private val activity: Activity) : LinearLayout(activity), TabS
         removeCallbacks(tick)
         val timer = store.timer()
         setup.visibility = if (timer == Timer.Idle) VISIBLE else GONE
-        startAction.visibility = if (timer == Timer.Idle) VISIBLE else INVISIBLE
+        showStart()
         running.visibility = if (timer == Timer.Idle) GONE else VISIBLE
         when (timer) {
             Timer.Idle -> showRecent()
@@ -113,6 +113,11 @@ class TimerScreen(private val activity: Activity) : LinearLayout(activity), TabS
     private fun showEntry() {
         val (hours, minutes, seconds) = entry.groups()
         entryView.text = activity.getString(R.string.timer_entry, hours, minutes, seconds)
+        showStart()
+    }
+
+    private fun showStart() {
+        startAction.visibility = if (store.timer() == Timer.Idle && entryMs() > 0) VISIBLE else INVISIBLE
     }
 
     private fun showRecent() {

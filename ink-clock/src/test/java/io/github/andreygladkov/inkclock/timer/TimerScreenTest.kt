@@ -4,6 +4,7 @@ import android.app.Application
 import android.graphics.Insets
 import android.graphics.Rect
 import android.os.Looper
+import android.view.KeyEvent
 import android.view.View
 import android.view.WindowInsets
 import android.view.inputmethod.EditorInfo
@@ -134,6 +135,8 @@ class TimerScreenTest {
     @Test fun startIsTheMainActionOfThePageRowAndTheTimeSitsWhereTheStopwatchShowsItsTime() {
         val activity = open()
         val root = contentRoot(activity)
+        val entryTop = IntArray(2).also(root.find<DigitField>().single()::getLocationInWindow)[1]
+        contentRoot(activity).typeDigits("500")
         render(root)
         val start = button(activity, "Старт")
         val settings = button(activity, "Настройки")
@@ -142,8 +145,6 @@ class TimerScreenTest {
         val startTop = IntArray(2).also(start::getLocationInWindow)[1]
         assertTrue(settingsTop < startTop + start.height && startTop < settingsTop + settings.height, "start at $startTop, settings at $settingsTop")
         assertTrue(root.find<InkButton>().none { it.isShown && it.text.toString() == "Старт" })
-        val entryTop = IntArray(2).also(root.find<DigitField>().single()::getLocationInWindow)[1]
-        contentRoot(activity).typeDigits("500")
         start.performClick()
         render(root)
         assertFalse(start.isShown)
@@ -152,9 +153,14 @@ class TimerScreenTest {
         assertTrue(button(activity, "Пауза").isShown)
     }
 
-    @Test fun anEmptyEntryDoesNotStart() {
+    @Test fun startShowsOnlyWhileATimeIsTypedAndKeepsItsSlot() {
         val activity = open()
-        button(activity, "Старт").performClick()
+        val start = startAction(activity)
+        assertEquals(View.INVISIBLE, start.visibility)
+        contentRoot(activity).typeDigits("5")
+        assertEquals(View.VISIBLE, start.visibility)
+        contentRoot(activity).find<DigitField>().single().onKeyDown(KeyEvent.KEYCODE_DEL, KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DEL))
+        assertEquals(View.INVISIBLE, start.visibility)
         assertEquals(Timer.Idle, store.timer())
     }
 
@@ -162,6 +168,9 @@ class TimerScreenTest {
 
     private fun button(activity: MainActivity, label: String) =
         contentRoot(activity).find<InkButton>().filter { it.isShown }.first { it.text.toString() == label || it.contentDescription == label }
+
+    private fun startAction(activity: MainActivity) =
+        contentRoot(activity).find<InkButton>().single { it.contentDescription == "Старт" }
 
     private fun texts(activity: MainActivity) = contentRoot(activity).find<InkTextView>().filter { it.isShown }.map { it.text.toString() }
 
