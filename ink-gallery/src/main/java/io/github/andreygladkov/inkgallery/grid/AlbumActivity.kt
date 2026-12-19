@@ -31,7 +31,7 @@ class AlbumActivity : Activity() {
         selection = GridSelection(this, grid, header, null, ::reload)
         InkWindow.setContent(this, LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            addView(selection.top)
+            addView(checkNotNull(selection.top))
             addView(FrameLayout(this@AlbumActivity).apply {
                 addView(grid.view)
                 addView(selection.bottom, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, Gravity.BOTTOM))

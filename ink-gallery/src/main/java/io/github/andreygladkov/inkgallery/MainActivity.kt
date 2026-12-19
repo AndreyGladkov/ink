@@ -15,7 +15,8 @@ import io.github.andreygladkov.ink.inkPrefs
 import io.github.andreygladkov.ink.shared.SharedSettings
 import io.github.andreygladkov.ink.ui.BackToStart
 import io.github.andreygladkov.ink.ui.InkButton
-import io.github.andreygladkov.ink.ui.InkHeader
+import io.github.andreygladkov.ink.ui.InkFloatingBar
+import io.github.andreygladkov.ink.ui.InkPagedList
 import io.github.andreygladkov.ink.ui.InkTabBar
 import io.github.andreygladkov.ink.ui.InkTextView
 import io.github.andreygladkov.ink.ui.InkWindow
@@ -24,19 +25,20 @@ import io.github.andreygladkov.inkgallery.grid.AlbumActivity
 import io.github.andreygladkov.inkgallery.grid.AlbumList
 import io.github.andreygladkov.inkgallery.grid.GridSelection
 import io.github.andreygladkov.inkgallery.grid.PhotoGrid
-import io.github.andreygladkov.inkgallery.media.MediaAccess
 import io.github.andreygladkov.inkgallery.media.Item
 import io.github.andreygladkov.inkgallery.media.Library
+import io.github.andreygladkov.inkgallery.media.MediaAccess
 import io.github.andreygladkov.inkgallery.settings.SettingsActivity
 import io.github.andreygladkov.inkgallery.viewer.ViewerActivity
 import kotlin.math.roundToInt
+import io.github.andreygladkov.ink.R as InkR
 
 class MainActivity : Activity() {
     private val gate by lazy { PermissionGate(this, MediaAccess.permissions, REQUEST_PHOTOS) }
     private lateinit var grid: PhotoGrid
     private lateinit var albums: AlbumList
     private lateinit var tabBar: InkTabBar<Tab>
-    private lateinit var header: View
+    private lateinit var pageRows: Map<Tab, View>
     private lateinit var empty: InkTextView
     private lateinit var noAccess: LinearLayout
     private lateinit var grantAccess: InkButton
@@ -51,16 +53,22 @@ class MainActivity : Activity() {
         look = SharedSettings.look(this)
         grid = PhotoGrid(this) { startActivity(ViewerActivity.open(this, it, null)) }
         albums = AlbumList(this) { startActivity(AlbumActivity.intent(this, it)) }
-        header = InkHeader.of(this, InkHeader.title(this, ""), null, InkHeader.settings(this) { startActivity(SettingsActivity.intent(this)) })
         empty = InkTextView(this).apply {
             setText(R.string.no_photos)
             gravity = Gravity.CENTER
         }
-        tabBar = InkTabBar(this, Tab.entries, inkPrefs().getBoolean(InkTabBar.PREF_LABELS, InkTabBar.LABELS_BY_DEFAULT), ::showTab)
-        selection = GridSelection(this, grid, header, tabBar, ::refresh)
+        tabBar = InkTabBar(this, Tab.entries, inkPrefs().getBoolean(InkTabBar.PREF_LABELS, InkTabBar.LABELS_BY_DEFAULT), ::showTab, floating = true)
+        pageRows = mapOf(Tab.PHOTOS to pageRow(grid.view), Tab.ALBUMS to pageRow(albums.view))
+        val bottom = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(tabBar, InkFloatingBar.layoutParams(this@MainActivity))
+            addView(FrameLayout(this@MainActivity).apply {
+                pageRows.values.forEach { addView(it, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT)) }
+            }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+        }
+        selection = GridSelection(this, grid, null, bottom, ::refresh)
         InkWindow.setContent(this, LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            addView(selection.top, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
             addView(partialAccess(), LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
             addView(FrameLayout(this@MainActivity).apply {
                 addView(grid.view)
@@ -106,10 +114,15 @@ class MainActivity : Activity() {
     }
 
     private fun showTab(tab: Tab) {
-        InkHeader.setTitle(header, getString(tab.title))
         backToStart.isAway = tab != Tab.PHOTOS
         grid.view.visibility = if (tab == Tab.PHOTOS) View.VISIBLE else View.INVISIBLE
         albums.view.visibility = if (tab == Tab.ALBUMS) View.VISIBLE else View.INVISIBLE
+        pageRows.forEach { (t, row) -> row.visibility = if (t == tab) View.VISIBLE else View.INVISIBLE }
+    }
+
+    private fun pageRow(list: InkPagedList): View = list.run {
+        setPageNumberAction(InkR.drawable.ic_settings, getString(InkR.string.settings)) { startActivity(SettingsActivity.intent(this@MainActivity)) }
+        checkNotNull(detachFooter())
     }
 
     private fun refresh() {
