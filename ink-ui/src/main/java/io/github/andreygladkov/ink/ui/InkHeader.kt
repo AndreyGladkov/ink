@@ -65,6 +65,8 @@ object InkHeader {
 
     fun save(context: Context, onSave: () -> Unit) = button(context, R.drawable.ic_check, context.getString(R.string.editor_save), onSave)
 
+    fun cancel(context: Context, onCancel: () -> Unit) = button(context, R.drawable.ic_close, context.getString(R.string.editor_cancel), onCancel)
+
     fun settings(context: Context, onOpen: () -> Unit) = button(context, R.drawable.ic_settings, context.getString(R.string.settings), onOpen)
 
     fun button(context: Context, @DrawableRes icon: Int, description: String, onClick: () -> Unit) =

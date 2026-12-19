@@ -42,13 +42,17 @@ import java.time.LocalTime
 import kotlin.math.roundToInt
 import io.github.andreygladkov.ink.R as InkR
 
-/** Each field is written to the file when it is left, so there is no Save button and nothing is lost on Back. */
+/**
+ * Each field is written to the file when it is left, so nothing is lost on Back, and Cancel writes back the fields the
+ * task had when the screen opened; what a button did, such as marking it done or adding a subtask, stays done.
+ */
 class TaskActivity : Activity() {
     private val lists get() = TaskLists.of(this)
     private lateinit var list: String
     private var ref: TaskRef? = null
     private var parent: TaskRef? = null
     private var task: Task? = null
+    private var opened: Opened? = null
     private var newDue: LocalDate? = null
     private var newTime: LocalTime? = null
     private var newRepeat: String? = null
@@ -82,12 +86,16 @@ class TaskActivity : Activity() {
         ref = refOf(intent, EXTRA_LINE, EXTRA_OCCURRENCE)
         parent = refOf(intent, EXTRA_PARENT_LINE, EXTRA_PARENT_OCCURRENCE)
         labels = DueLabels(this, TaskLists.today())
+        opened = savedInstanceState?.let(Opened::from) ?: ref?.let { lists.read(list).find(it) }?.let(::Opened)
         val scroll = ScrollView(this).apply {
             isVerticalScrollBarEnabled = false
             overScrollMode = View.OVER_SCROLL_NEVER
             addView(body())
         }
-        val pager = InkScrollPager(this, scroll).apply { addStart(InkHeader.save(this@TaskActivity, ::finish)) }
+        val pager = InkScrollPager(this, scroll).apply {
+            addStart(InkHeader.cancel(this@TaskActivity, ::cancel))
+            addEnd(InkHeader.save(this@TaskActivity, ::finish))
+        }
         InkWindow.setContent(this, LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             addView(InkHeader.of(this@TaskActivity, getString(headerTitle()), null))
@@ -104,6 +112,7 @@ class TaskActivity : Activity() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         pickers.save(outState)
+        opened?.save(outState)
     }
 
     override fun onResume() {
@@ -418,6 +427,15 @@ class TaskActivity : Activity() {
         if (!pickers.take()) pickers.close()
     }
 
+    private fun cancel() {
+        pickers.close()
+        isClosed = true
+        val current = ref
+        val opened = opened
+        if (current != null) lists.change(list) { file -> if (opened == null) file.delete(current) else opened.restore(file, current) }
+        finish()
+    }
+
     private fun close() {
         isClosed = true
         finish()
@@ -427,7 +445,48 @@ class TaskActivity : Activity() {
 
     private fun dp(value: Float) = (value * resources.displayMetrics.density).roundToInt()
 
+    private data class Opened(val title: String, val notes: String, val due: LocalDate?, val reminder: LocalDateTime?, val repeat: String?) {
+        constructor(task: Task) : this(task.title, task.notes, task.due, task.reminder, task.repeat)
+
+        /** A new due date carries a reminder on the old one along, so the reminder is set again after the date. */
+        fun restore(file: TaskFile, ref: TaskRef): TaskFile.Change? {
+            val now = file.find(ref)?.let(::Opened) ?: return null
+            val steps = buildList<TaskFile.(TaskRef) -> TaskFile.Change?> {
+                if (now.title != title) add { setTitle(it, title) }
+                if (now.notes != notes) add { setNotes(it, notes) }
+                if (now.due != due) add { setDue(it, due) }
+                if (now.reminder != reminder || now.due != due) add { setReminder(it, reminder) }
+                if (now.repeat != repeat) add { setRepeat(it, repeat) }
+            }
+            if (steps.isEmpty()) return null
+            return steps.fold(TaskFile.Change(file, ref)) { change, step -> change.ref?.let { change.file.step(it) } ?: change }
+        }
+
+        fun save(state: Bundle) {
+            state.putString(OPENED_TITLE, title)
+            state.putString(OPENED_NOTES, notes)
+            state.putString(OPENED_DUE, due?.toString())
+            state.putString(OPENED_REMINDER, reminder?.toString())
+            state.putString(OPENED_REPEAT, repeat)
+        }
+
+        companion object {
+            fun from(state: Bundle): Opened? = Opened(
+                state.getString(OPENED_TITLE) ?: return null,
+                state.getString(OPENED_NOTES).orEmpty(),
+                state.getString(OPENED_DUE)?.let(LocalDate::parse),
+                state.getString(OPENED_REMINDER)?.let(LocalDateTime::parse),
+                state.getString(OPENED_REPEAT),
+            )
+        }
+    }
+
     companion object {
+        private const val OPENED_TITLE = "opened_title"
+        private const val OPENED_NOTES = "opened_notes"
+        private const val OPENED_DUE = "opened_due"
+        private const val OPENED_REMINDER = "opened_reminder"
+        private const val OPENED_REPEAT = "opened_repeat"
         private const val EXTRA_LIST = "list"
         private const val EXTRA_LINE = "line"
         private const val EXTRA_OCCURRENCE = "occurrence"

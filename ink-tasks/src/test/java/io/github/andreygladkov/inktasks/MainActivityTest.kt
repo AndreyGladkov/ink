@@ -42,6 +42,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotSame
 import kotlin.test.assertTrue
+import io.github.andreygladkov.ink.R as InkR
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -214,10 +215,27 @@ class MainActivityTest {
         val add = root.find<InkButton>().single { it.contentDescription == "Новая задача" }
         render(root)
         assertEquals(0, IntArray(2).also(add::getLocationInWindow)[0])
-        assertTrue(root.find<InkButton>().none { it.contentDescription == "Следующий список" || it.contentDescription == "Предыдущий список" })
         assertTrue(IntArray(2).also(settings::getLocationInWindow)[1] > IntArray(2).also(floating::getLocationInWindow)[1])
         settings.performClick()
         assertEquals(SettingsActivity::class.java.name, shadowOf(activity).nextStartedActivity.component?.className)
+    }
+
+    @Test fun theRoomBesideTheListNameTurnsToTheNextListAndShowsAStopAfterTheLast() {
+        Fixtures.write(context, "Дом", home)
+        Fixtures.write(context, "Работа", "- [ ] Отчёт\n")
+        val activity = open(MainActivity.open(context, "Дом")).get()
+        val root = contentRoot(activity)
+        val next = root.find<InkButton>().single { it.contentDescription == "Следующий список" }
+        val previous = root.find<InkButton>().single { it.contentDescription == "Предыдущий список" }
+        next.performClick()
+        assertEquals("Работа", header(activity).text.toString())
+        assertEquals(listOf("Отчёт"), titles(activity))
+        next.performClick()
+        assertEquals("Работа", header(activity).text.toString())
+        assertEquals(InkR.drawable.ic_stop, next.icon)
+        previous.performClick()
+        assertEquals("Дом", header(activity).text.toString())
+        assertEquals(0, next.icon)
     }
 
     @Test fun aListNamedInTheIntentIsOpened() {

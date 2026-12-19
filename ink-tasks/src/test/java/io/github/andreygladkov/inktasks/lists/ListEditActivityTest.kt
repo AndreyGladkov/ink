@@ -97,6 +97,20 @@ class ListEditActivityTest {
         assertTrue(activity.isFinishing)
     }
 
+    @Test fun cancelLeavesTheListAsItWasAndSitsAtTheStartOfThePageRowWithSaveAtItsEnd() {
+        Fixtures.write(context, "Дом", "- [ ] a\n")
+        val activity = edit("Дом")
+        field(activity).setText("Дача")
+        val root = contentRoot(activity)
+        val cancel = root.find<InkButton>().single { it.contentDescription == "Отмена" }
+        val save = root.find<InkButton>().single { it.contentDescription == "Сохранить" }
+        render(root)
+        assertTrue(IntArray(2).also(cancel::getLocationInWindow)[0] < IntArray(2).also(save::getLocationInWindow)[0])
+        cancel.performClick()
+        assertTrue(activity.isFinishing)
+        assertEquals(listOf("Дом"), lists.names())
+    }
+
     @Test fun theDefaultListWithoutAFileIsCreatedUnderTheNewName() {
         val activity = edit("Мои задачи")
         assertTrue(contentRoot(activity).find<InkButton>().none { it.text.toString() == "Удалить список" })

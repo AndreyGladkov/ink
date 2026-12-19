@@ -78,6 +78,30 @@ class TaskActivityTest {
         assertEquals("# Дом\n- [ ] Вынести мусор 📅 2026-12-01\n\tдо восьми\n- [ ] Купить молоко", Fixtures.read(context, "Дом").substringBefore(" 📅 2026-11-25"))
     }
 
+    @Test fun cancelPutsBackTheFieldsAlreadyWrittenAndSitsLeftOfSave() {
+        val activity = edit(milk).get()
+        fields(activity)[0].setText("Купить кефир")
+        pickDue(activity, "Изменить срок", LocalDate.of(2026, 12, 1))
+        assertTrue(Fixtures.read(context, "Дом").contains("Купить кефир 📅 2026-12-01"))
+        val cancel = icon(activity, "Отмена")
+        val save = icon(activity, "Сохранить")
+        render(contentRoot(activity))
+        assertTrue(IntArray(2).also(cancel::getLocationInWindow)[0] < IntArray(2).also(save::getLocationInWindow)[0])
+        cancel.performClick()
+        assertTrue(activity.isFinishing)
+        assertEquals(home, Fixtures.read(context, "Дом"))
+    }
+
+    @Test fun cancelTakesBackANewTaskAlreadyWritten() {
+        val controller = create()
+        fields(controller.get())[0].setText("Вынести мусор")
+        pickDue(controller.get(), "Задать срок", LocalDate.of(2026, 12, 1))
+        assertTrue(Fixtures.read(context, "Дом").contains("Вынести мусор"))
+        icon(controller.get(), "Отмена").performClick()
+        controller.pause()
+        assertEquals(home, Fixtures.read(context, "Дом"))
+    }
+
     @Test fun aNewTaskWithoutATitleIsNotWritten() {
         val controller = create()
         pickDue(controller.get(), "Задать срок", LocalDate.of(2026, 11, 24))

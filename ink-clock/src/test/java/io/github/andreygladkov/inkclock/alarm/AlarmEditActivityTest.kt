@@ -143,6 +143,15 @@ class AlarmEditActivityTest {
         assertEquals(Alarm(5, 8, 10, label = "Подъём"), store.get(5))
     }
 
+    @Test fun cancelLeavesTheAlarmAsItWas() {
+        store.save(Alarm(5, 7, 30, label = "Подъём", isEnabled = false))
+        val activity = open(AlarmEditActivity.edit(context, 5))
+        contentRoot(activity).typeDigits("815")
+        contentRoot(activity).find<InkButton>().single { it.contentDescription == "Отмена" }.performClick()
+        assertTrue(activity.isFinishing)
+        assertEquals(Alarm(5, 7, 30, label = "Подъём", isEnabled = false), store.get(5))
+    }
+
     @Test fun theChosenRingtoneIsKept() {
         val activity = open(AlarmEditActivity.create(context))
         button(activity, "По умолчанию").performClick()

@@ -73,7 +73,10 @@ class ContactEditActivity : Activity() {
             visibility = View.INVISIBLE
             setOnClickListener { save() }
         }
-        val pager = InkScrollPager(this, scroll).apply { addStart(saveButton) }
+        val pager = InkScrollPager(this, scroll).apply {
+            addStart(InkHeader.cancel(this@ContactEditActivity, ::finish))
+            addEnd(saveButton)
+        }
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             header = InkHeader.of(this@ContactEditActivity, "", null)

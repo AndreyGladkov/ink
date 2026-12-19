@@ -377,6 +377,22 @@ class ContactsScreenTest {
         assertEquals(ContactEditActivity::class.java.name, shadowOf(activity).nextStartedActivityForResult.intent.component?.className)
     }
 
+    @Test fun cancelLeavesTheEditorWithoutSavingAndSaveSitsAtTheEndOfThePageRow() {
+        grantContactWrites()
+        val activity = Robolectric.buildActivity(ContactEditActivity::class.java, ContactEditActivity.intentForNew(context, "+77015550000")).setup().get()
+        val root = contentRoot(activity)
+        idleUntil { root.find<TextView>().any { it.text.toString() == "Новый контакт" } }
+        root.find<io.github.andreygladkov.ink.ui.InkEditText>().first().setText("Тест")
+        val cancel = root.find<InkButton>().single { it.contentDescription == "Отмена" }
+        val save = root.find<InkButton>().single { it.contentDescription == "Сохранить" }
+        render(root)
+        assertTrue(IntArray(2).also(cancel::getLocationInWindow)[0] < IntArray(2).also(save::getLocationInWindow)[0])
+        cancel.performClick()
+        shadowOf(Looper.getMainLooper()).idle()
+        assertTrue(activity.isFinishing)
+        assertTrue(FakeContactsProvider.inserted.isEmpty())
+    }
+
     @Test fun newContactEditorRendersBlackAndWhite() {
         grantContactWrites()
         val activity = Robolectric.buildActivity(ContactEditActivity::class.java, ContactEditActivity.intentForNew(context, "+77015550000")).setup().get()

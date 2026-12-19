@@ -104,6 +104,14 @@ class EditActivityTest {
         assertTrue(activity.isFinishing)
     }
 
+    @Test fun aNewEventCancelledWithATitleIsNotMade() {
+        val activity = create(TODAY)
+        contentRoot(activity).find<InkEditText>().single().setText("Врач")
+        icon(activity, "Отмена").performClick()
+        assertTrue(provider.events.isEmpty())
+        assertTrue(activity.isFinishing)
+    }
+
     @Test fun aNewEventWhoseEditsAreUndoneAfterRecreationIsNotMade() {
         val controller = Robolectric.buildActivity(EditActivity::class.java, EditActivity.create(application, TODAY)).setup()
         icon(controller.get(), "Задать напоминание").performClick()

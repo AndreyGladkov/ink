@@ -2,17 +2,29 @@ package io.github.andreygladkov.ink.ui
 
 import android.content.Context
 import android.view.Gravity
+import android.view.View
 import android.widget.LinearLayout
+import androidx.annotation.StringRes
 import io.github.andreygladkov.ink.R
 import kotlin.math.roundToInt
 
 /**
- * The floating [tabs] with the room on either side of them: a tap there turns to the tab before or after, and with
- * none left that way a stop sign shows there until the tab changes.
+ * The floating [center] with the room on either side of it: a tap there turns to what comes before or after, as
+ * [step] does, and with nothing left that way a stop sign shows there until [clearStops].
  */
-class InkTabRow(context: Context, private val tabs: InkTabBar<*>) : LinearLayout(context) {
-    private val before = Side(context, -1, R.string.tab_prev)
-    private val after = Side(context, 1, R.string.tab_next)
+class InkTabRow(
+    context: Context,
+    center: View,
+    @StringRes previous: Int,
+    @StringRes next: Int,
+    private val step: (Int) -> Boolean,
+) : LinearLayout(context) {
+    private val before = Side(context, -1, previous)
+    private val after = Side(context, 1, next)
+
+    constructor(context: Context, tabs: InkTabBar<*>) : this(context, tabs, R.string.tab_prev, R.string.tab_next, tabs::step) {
+        tabs.onSelectionChanged = ::clearStops
+    }
 
     init {
         orientation = HORIZONTAL
@@ -20,10 +32,11 @@ class InkTabRow(context: Context, private val tabs: InkTabBar<*>) : LinearLayout
         val margin = (MARGIN_DP * resources.displayMetrics.density).roundToInt()
         setPadding(0, margin / 2, 0, 0)
         addView(before, LayoutParams(0, LayoutParams.MATCH_PARENT, 1f))
-        addView(tabs, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT))
+        addView(center, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT))
         addView(after, LayoutParams(0, LayoutParams.MATCH_PARENT, 1f))
-        tabs.onSelectionChanged = { listOf(before, after).forEach { it.icon = 0 } }
     }
+
+    fun clearStops() = listOf(before, after).forEach { it.icon = 0 }
 
     private inner class Side(context: Context, private val by: Int, description: Int) : InkButton(context) {
         override val invertsWhilePressed get() = false
@@ -32,7 +45,7 @@ class InkTabRow(context: Context, private val tabs: InkTabBar<*>) : LinearLayout
             contentDescription = context.getString(description)
             isBordered = false
             minHeight = 0
-            setOnClickListener { if (!tabs.step(by)) icon = R.drawable.ic_stop }
+            setOnClickListener { if (!step(by)) icon = R.drawable.ic_stop }
         }
     }
 

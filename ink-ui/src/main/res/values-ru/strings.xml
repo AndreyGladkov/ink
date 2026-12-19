@@ -25,6 +25,7 @@
     <string name="tab_prev">Предыдущая вкладка</string>
     <string name="tab_next">Следующая вкладка</string>
     <string name="editor_save">Сохранить</string>
+    <string name="editor_cancel">Отмена</string>
     <string name="settings_tab_chosen_name">Название выбранной вкладки</string>
     <string name="settings_page_number_icon">Значок настроек под номером страницы</string>
     <string name="on">Вкл</string>

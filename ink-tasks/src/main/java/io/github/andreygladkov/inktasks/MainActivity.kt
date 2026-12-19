@@ -15,6 +15,7 @@ import io.github.andreygladkov.ink.ui.BackToStart
 import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkFloatingBar
 import io.github.andreygladkov.ink.ui.InkPagedList
+import io.github.andreygladkov.ink.ui.InkTabRow
 import io.github.andreygladkov.ink.ui.InkTextView
 import io.github.andreygladkov.ink.ui.InkWindow
 import io.github.andreygladkov.ink.ui.iconButton
@@ -42,6 +43,8 @@ class MainActivity : Activity() {
     private val lists get() = TaskLists.of(this)
     private lateinit var look: List<Any>
     private lateinit var floating: InkFloatingBar
+    private lateinit var listRow: InkTabRow
+    private var shownList: String? = null
     private lateinit var title: InkButton
     private lateinit var add: View
     private lateinit var list: InkPagedList
@@ -88,7 +91,8 @@ class MainActivity : Activity() {
                     })
                 })
             }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
-            addView(floating, InkFloatingBar.layoutParams(this@MainActivity))
+            listRow = InkTabRow(this@MainActivity, floating, R.string.prev_list, R.string.next_list, ::stepList)
+            addView(listRow, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
             addView(pageRow, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         })
     }
@@ -145,6 +149,8 @@ class MainActivity : Activity() {
         if (!available) moving = null
         val names = lists.names()
         val name = lists.current(names)
+        if (name != shownList) listRow.clearStops()
+        shownList = name
         val tasks = lists.read(name).tasks
         val open = tasks.filter { !it.isDone }
         if (open.none { it.ref == moving }) moving = null
@@ -167,6 +173,15 @@ class MainActivity : Activity() {
             override fun itemId(position: Int) = shown[position].hashCode().toLong()
             override fun createView(position: Int) = view(shown[position], taskRows)
         }, position.coerceAtMost(shown.size - 1).coerceAtLeast(0))
+    }
+
+    private fun stepList(by: Int): Boolean {
+        if (moving != null || !lists.isAvailable) return false
+        val names = lists.names()
+        val target = names.getOrNull(names.indexOf(lists.current(names)) + by) ?: return false
+        lists.open(target)
+        show(0)
+        return true
     }
 
     private fun taskRows(tasks: List<Task>): List<Row> = tasks.flatMap { task -> listOf(TaskRow(task, false)) + task.subtasks.map { TaskRow(it, true) } }

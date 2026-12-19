@@ -29,6 +29,7 @@
     <string name="tab_prev">Previous tab</string>
     <string name="tab_next">Next tab</string>
     <string name="editor_save">Save</string>
+    <string name="editor_cancel">Cancel</string>
     <string name="settings_tab_chosen_name">Name the chosen tab</string>
     <string name="settings_page_number_icon">Settings icon under the page number</string>
     <string name="on">On</string>

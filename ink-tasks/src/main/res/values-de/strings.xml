@@ -64,6 +64,8 @@
     <string name="delete_done_confirm">Alle löschen?</string>
 
     <string name="lists">Listen</string>
+    <string name="prev_list">Vorherige Liste</string>
+    <string name="next_list">Nächste Liste</string>
     <string name="new_list">Neue Liste</string>
     <string name="list">Liste</string>
     <string name="edit_list">„%1$s“ bearbeiten</string>

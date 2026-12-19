@@ -64,6 +64,8 @@
     <string name="delete_done_confirm">Удалить все?</string>
 
     <string name="lists">Списки</string>
+    <string name="prev_list">Предыдущий список</string>
+    <string name="next_list">Следующий список</string>
     <string name="new_list">Новый список</string>
     <string name="list">Список</string>
     <string name="edit_list">Изменить «%1$s»</string>
