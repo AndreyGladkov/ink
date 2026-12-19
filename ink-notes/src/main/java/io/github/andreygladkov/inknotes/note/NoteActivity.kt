@@ -22,8 +22,10 @@ import io.github.andreygladkov.ink.eink.A9Panel
 import io.github.andreygladkov.ink.eink.InkStyle
 import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkHeader
+import io.github.andreygladkov.ink.ui.InkPagedList
 import io.github.andreygladkov.ink.ui.InkTextView
 import io.github.andreygladkov.ink.ui.InkWindow
+import io.github.andreygladkov.ink.ui.iconButton
 import io.github.andreygladkov.inknotes.R
 import io.github.andreygladkov.inknotes.index.NoteIndex
 import io.github.andreygladkov.inknotes.note.markdown.NoteParser
@@ -93,10 +95,12 @@ class NoteActivity : Activity() {
         previous = pageButton(InkR.drawable.ic_page_up, InkR.string.page_prev) { flip(-1) }
         next = pageButton(InkR.drawable.ic_page_down, InkR.string.page_next) { flip(1) }
         val title = InkHeader.title(this, note.name).apply { ellipsize = TextUtils.TruncateAt.MIDDLE }
-        val search = InkHeader.button(this, R.drawable.ic_search, getString(R.string.search)) { startActivity(SearchActivity.intent(this)) }
+        val search = iconButton(this, R.drawable.ic_search, getString(R.string.search)).apply {
+            setOnClickListener { startActivity(SearchActivity.intent(this@NoteActivity)) }
+        }
         InkWindow.setContent(this, LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            addView(InkHeader.of(this@NoteActivity, title, InkHeader.back(this@NoteActivity, ::close), search))
+            addView(InkHeader.of(this@NoteActivity, title, null))
             addView(FrameLayout(this@NoteActivity).apply {
                 addView(pageView)
                 addView(message, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, Gravity.CENTER))
@@ -104,9 +108,11 @@ class NoteActivity : Activity() {
             addView(LinearLayout(this@NoteActivity).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
+                addView(InkHeader.back(this@NoteActivity, ::close))
                 addView(previous)
                 addView(pageLabel, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
                 addView(next)
+                addView(search)
             }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
         })
         NoteIndex.observe(onIndexChanged)
@@ -303,10 +309,9 @@ class NoteActivity : Activity() {
         next.visibility = View.INVISIBLE
     }
 
-    private fun pageButton(icon: Int, description: Int, onClick: () -> Unit) = InkButton(this).apply {
-        this.icon = icon
-        contentDescription = getString(description)
-        isBordered = false
+    private fun pageButton(icon: Int, description: Int, onClick: () -> Unit) = iconButton(this, icon, getString(description)).apply {
+        iconSizeDp = InkPagedList.PAGE_ICON_DP
+        minWidth = minHeight
         visibility = View.INVISIBLE
         setOnClickListener { onClick() }
     }

@@ -19,7 +19,6 @@ class DoneActivity : InkPagedActivity() {
     private val list get() = intent.getStringExtra(EXTRA_LIST).orEmpty()
     private val pause = MarkPause(::rebuild)
 
-    override fun headerTitle(): String = getString(R.string.done)
 
     override fun outsideState(): Any = lists.read(list).toText()
 

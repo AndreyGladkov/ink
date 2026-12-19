@@ -60,7 +60,6 @@
     <string name="delete">Delete</string>
     <string name="delete_confirm">Delete?</string>
 
-    <string name="done">Done</string>
     <string name="no_done">Nothing done yet</string>
     <string name="done_on">Done %1$s</string>
     <string name="delete_done">Delete done tasks</string>

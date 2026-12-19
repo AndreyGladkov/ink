@@ -58,7 +58,6 @@
     <string name="delete">Eliminar</string>
     <string name="delete_confirm">¿Eliminar?</string>
 
-    <string name="done">Completadas</string>
     <string name="no_done">Aún no hay tareas completadas</string>
     <string name="done_on">Completada %1$s</string>
     <string name="delete_done">Eliminar completadas</string>

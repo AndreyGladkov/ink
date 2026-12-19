@@ -60,6 +60,7 @@ class SearchActivity : Activity() {
             })
         }
         list = InkPagedList(this)
+        list.addFooterView(InkHeader.back(this, ::finish), atStart = true)
         nothing = InkTextView(this).apply {
             gravity = Gravity.CENTER
             setText(R.string.search_nothing)
@@ -140,7 +141,7 @@ class SearchActivity : Activity() {
     private fun header() = InkHeader.of(this, FrameLayout(this).apply {
         setPadding(0, 0, dp(PADDING_DP), 0)
         addView(field)
-    }, InkHeader.back(this, ::finish))
+    }, null)
 
     private fun line() = View(this).apply {
         setBackgroundColor(InkStyle.of(this@SearchActivity).foreground)

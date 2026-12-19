@@ -60,13 +60,13 @@ class ComposeActivity : Activity() {
             })
         }
         list = InkPagedList(this)
+        list.addFooterView(InkHeader.back(this, ::finish), atStart = true)
         val padding = dp(PADDING_DP)
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            addView(header())
             addView(InkTextView(this@ComposeActivity).apply {
                 setText(R.string.compose_to)
-                setPadding(padding, 0, padding, dp(LABEL_GAP_DP))
+                setPadding(padding, padding, padding, dp(LABEL_GAP_DP))
             })
             addView(recipient, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
                 setMargins(padding, 0, padding, padding)
@@ -121,8 +121,6 @@ class ComposeActivity : Activity() {
             }
         }
     }
-
-    private fun header() = InkHeader.of(this, getString(R.string.compose_title), ::finish)
 
     private fun dp(value: Float) = (value * resources.displayMetrics.density).roundToInt()
 

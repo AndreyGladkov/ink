@@ -58,7 +58,6 @@
     <string name="delete">Usuń</string>
     <string name="delete_confirm">Usunąć?</string>
 
-    <string name="done">Wykonane</string>
     <string name="no_done">Nic jeszcze nie wykonano</string>
     <string name="done_on">Wykonano %1$s</string>
     <string name="delete_done">Usuń wykonane</string>

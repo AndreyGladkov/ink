@@ -16,7 +16,6 @@ import java.text.Collator
 class ListsActivity : InkPagedActivity() {
     private val lists get() = TaskLists.of(this)
 
-    override fun headerTitle(): String = getString(R.string.lists)
 
     override fun outsideState(): Any = lists.names() to lists.current
 

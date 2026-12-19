@@ -58,7 +58,6 @@
     <string name="delete">Löschen</string>
     <string name="delete_confirm">Löschen?</string>
 
-    <string name="done">Erledigt</string>
     <string name="no_done">Noch nichts erledigt</string>
     <string name="done_on">Erledigt: %1$s</string>
     <string name="delete_done">Erledigte löschen</string>

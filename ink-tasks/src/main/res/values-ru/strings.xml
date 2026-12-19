@@ -58,7 +58,6 @@
     <string name="delete">Удалить</string>
     <string name="delete_confirm">Удалить?</string>
 
-    <string name="done">Выполнено</string>
     <string name="no_done">Выполненных нет</string>
     <string name="done_on">Выполнено %1$s</string>
     <string name="delete_done">Удалить выполненные</string>

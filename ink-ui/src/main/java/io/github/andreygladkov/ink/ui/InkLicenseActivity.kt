@@ -5,7 +5,6 @@ import android.content.Intent
 import io.github.andreygladkov.ink.R
 
 class InkLicenseActivity : InkPagedActivity() {
-    override fun headerTitle(): String = getString(R.string.about)
 
     override fun InkPagedItems.build() = preformatted(licenseText())
 

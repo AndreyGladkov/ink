@@ -58,7 +58,6 @@
     <string name="delete">Supprimer</string>
     <string name="delete_confirm">Supprimer ?</string>
 
-    <string name="done">Terminées</string>
     <string name="no_done">Aucune tâche terminée</string>
     <string name="done_on">Terminée : %1$s</string>
     <string name="delete_done">Supprimer les tâches terminées</string>

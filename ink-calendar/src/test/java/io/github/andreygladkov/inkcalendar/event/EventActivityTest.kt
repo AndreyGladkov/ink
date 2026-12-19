@@ -49,7 +49,7 @@ class EventActivityTest {
 
     @Test fun theCardShowsWhenWhereAndWhatRemindsOfTheEvent() {
         val activity = open(5, at(TODAY, 14))
-        assertEquals(listOf("Событие", "Врач", "Четверг, 26 ноября", "14:00–15:00", "Каждый месяц", "Календарь", "Личный", "Место", "Поликлиника №2",
+        assertEquals(listOf("Врач", "Четверг, 26 ноября", "14:00–15:00", "Каждый месяц", "Календарь", "Личный", "Место", "Поликлиника №2",
             "Заметки", "Взять полис", "Напоминания", "За 1 час", "За 1 день", "Изменить", "Удалить"), texts(activity))
         assertPureBlackAndWhite(render(contentRoot(activity)))
     }

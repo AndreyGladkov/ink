@@ -99,6 +99,7 @@ class ThreadActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         list = InkPagedList(this, anchorEnd = true, dividers = false)
+        list.addFooterView(InkHeader.back(this, ::finish), atStart = true)
         empty = InkTextView(this).apply {
             gravity = Gravity.CENTER
             setText(R.string.empty_thread)
@@ -479,7 +480,7 @@ class ThreadActivity : Activity() {
         callButton = InkHeader.button(this, R.drawable.ic_call, getString(R.string.call)) {
             recipient?.let { startActivity(Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", it, null))) }
         }.apply { visibility = View.GONE }
-        return InkHeader.of(this, title, InkHeader.back(this, ::finish), callButton,
+        return InkHeader.of(this, title, null, callButton,
             InkHeader.button(this, R.drawable.ic_more, getString(R.string.more)) { toggleMenu() })
     }
 

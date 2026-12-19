@@ -27,7 +27,6 @@ class EventActivity : InkPagedActivity() {
     /** A change to a repeating event waits for the choice between its occurrence and the whole series. */
     private var asked: Change? = null
 
-    override fun headerTitle(): String = getString(R.string.event)
 
     override fun outsideState(): Any = load()
 

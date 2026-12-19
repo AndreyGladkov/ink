@@ -19,9 +19,10 @@ class FolderActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         entries = EntryList(this, R.string.folder_empty)
+        entries.list.addFooterView(InkHeader.back(this, ::finish), atStart = true)
         InkWindow.setContent(this, LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            addView(InkHeader.of(this@FolderActivity, Listing.nameOf(folder), ::finish))
+            addView(InkHeader.of(this@FolderActivity, Listing.nameOf(folder), null))
             addView(entries.view, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
         })
     }

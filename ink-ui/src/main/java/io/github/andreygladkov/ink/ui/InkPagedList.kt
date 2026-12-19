@@ -322,7 +322,7 @@ class InkPagedList(
     }
 
     private fun pagerButton(icon: Int, description: Int, onClick: () -> Unit) = iconButton(context, icon, context.getString(description)).apply {
-        iconSizeDp = PAGER_ICON_DP
+        iconSizeDp = PAGE_ICON_DP
         minWidth = minHeight
         visibility = INVISIBLE
         setOnClickListener { onClick() }
@@ -414,12 +414,12 @@ class InkPagedList(
 
     companion object {
         const val PREF_SCROLL = "lists_scroll"
+        const val PAGE_ICON_DP = 28f
 
         /** Off to leave the icon out from under a page number that opens something; a tap on the number still does. */
         const val PREF_NUMBER_ICON = "page_number_icon"
         const val ROW_PADDING_DP = 8f
         private const val NUMBER_ICON_DP = 16f
-        private const val PAGER_ICON_DP = 28f
         private const val NUMBER_PADDING_DP = 6f
         private const val NUMBER_SIDE_PADDING_DP = 16f
         private const val BACKGROUND_CHUNK = 3

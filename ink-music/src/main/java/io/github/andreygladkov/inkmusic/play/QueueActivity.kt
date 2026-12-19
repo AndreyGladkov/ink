@@ -31,9 +31,9 @@ class QueueActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         list = InkPagedList(this)
+        list.addFooterView(InkHeader.back(this, ::finish), atStart = true)
         InkWindow.setContent(this, LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            addView(InkHeader.of(this@QueueActivity, getString(R.string.queue), ::finish))
             addView(list, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
         })
     }
