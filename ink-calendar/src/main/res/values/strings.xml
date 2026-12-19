@@ -16,6 +16,7 @@
     <string name="prev_year">Previous year</string>
     <string name="next_year">Next year</string>
     <string name="choose_year">Choose another month</string>
+    <string name="back_to_month">Back to the month</string>
 
     <string name="event">Event</string>
     <string name="event_gone">This event is no longer in the calendar</string>

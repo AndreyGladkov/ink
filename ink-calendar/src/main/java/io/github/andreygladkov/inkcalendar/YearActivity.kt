@@ -5,9 +5,13 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.widget.LinearLayout
-import io.github.andreygladkov.ink.ui.InkHeader
+import io.github.andreygladkov.ink.ui.InkButton
+import io.github.andreygladkov.ink.ui.InkFloatingBar
+import io.github.andreygladkov.ink.ui.InkPagedList
+import io.github.andreygladkov.ink.ui.InkTabRow
 import io.github.andreygladkov.ink.ui.InkWindow
 import io.github.andreygladkov.inkcalendar.events.CalendarClock
+import io.github.andreygladkov.inkcalendar.settings.SettingsActivity
 import io.github.andreygladkov.inkcalendar.ui.MiniMonthView
 import io.github.andreygladkov.inkcalendar.ui.SwipeFrame
 import java.time.YearMonth
@@ -15,21 +19,25 @@ import io.github.andreygladkov.ink.R as InkR
 
 class YearActivity : Activity() {
     private var year = 0
-    private lateinit var header: LinearLayout
+    private lateinit var floating: InkFloatingBar
+    private lateinit var yearName: InkButton
     private lateinit var months: LinearLayout
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         year = savedInstanceState?.getInt(EXTRA_YEAR) ?: intent.getIntExtra(EXTRA_YEAR, CalendarClock.today().year)
         months = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        header = InkHeader.of(this, InkHeader.title(this, ""), null,
-            InkHeader.button(this, InkR.drawable.ic_chevron_left, getString(R.string.prev_year)) { step(-1) },
-            InkHeader.button(this, InkR.drawable.ic_chevron_right, getString(R.string.next_year)) { step(1) })
+        floating = InkFloatingBar(this)
+        yearName = floating.add(R.drawable.ic_date, getString(R.string.back_to_month)) { finish() }
+        val pageRow = InkPagedList(this).apply {
+            setPageNumberAction(InkR.drawable.ic_settings, getString(InkR.string.settings)) { startActivity(SettingsActivity.intent(this@YearActivity)) }
+        }.detachFooter()
         InkWindow.setContent(this, LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            addView(header)
             addView(SwipeFrame(this@YearActivity, ::step).apply { addView(months) },
                 LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+            addView(InkTabRow(this@YearActivity, floating, R.string.prev_year, R.string.next_year) { step(it); true }, wide())
+            addView(pageRow, wide())
         })
         show()
     }
@@ -45,7 +53,7 @@ class YearActivity : Activity() {
     }
 
     private fun show() {
-        InkHeader.setTitle(header, year.toString())
+        floating.name(yearName, year.toString())
         val today = CalendarClock.today()
         months.removeAllViews()
         (1..MONTHS).chunked(COLUMNS).forEach { row ->
@@ -58,6 +66,8 @@ class YearActivity : Activity() {
             }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
         }
     }
+
+    private fun wide() = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
 
     private fun choose(month: YearMonth) {
         setResult(RESULT_OK, Intent().putExtra(EXTRA_MONTH, month.toString()))
