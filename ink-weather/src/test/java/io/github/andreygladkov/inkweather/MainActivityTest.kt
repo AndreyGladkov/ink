@@ -109,6 +109,13 @@ class MainActivityTest {
         assertNothingCut(root)
     }
 
+    /** A page is rebuilt after the list learns its new size, so the screen is drawn again once that has run. */
+    private fun settle(root: View) {
+        render(root, SMALL_WIDTH, SMALL_HEIGHT)
+        shadowOf(Looper.getMainLooper()).idle()
+        render(root, SMALL_WIDTH, SMALL_HEIGHT)
+    }
+
     private fun assertNothingCut(root: View) {
         val bottom = (root as ViewGroup).height - root.paddingBottom
         descendants(root).filterIsInstance<TextView>().filter { it.isShown && it.text.isNotEmpty() }.forEach { view ->
@@ -168,12 +175,12 @@ class MainActivityTest {
         seed(Fixtures.MOSCOW)
         val activity = open()
         val root = contentRoot(activity)
-        render(root, SMALL_WIDTH, SMALL_HEIGHT)
+        settle(root)
         val first = texts(activity)
         assertTrue("−3°" in first && "Данные: MET Norway, Open-Meteo" !in first, first.toString())
         assertNothingCut(root)
         root.find<InkButton>().single { it.contentDescription == "Следующая страница" }.performClick()
-        render(root, SMALL_WIDTH, SMALL_HEIGHT)
+        settle(root)
         assertTrue("−3°" !in texts(activity))
         assertNothingCut(root)
     }
