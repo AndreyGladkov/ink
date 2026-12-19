@@ -100,6 +100,7 @@ class ThreadActivity : Activity() {
         super.onCreate(savedInstanceState)
         list = InkPagedList(this, anchorEnd = true, dividers = false)
         list.addFooterView(InkHeader.back(this, ::finish), atStart = true)
+        val pageRow = checkNotNull(list.detachFooter())
         empty = InkTextView(this).apply {
             gravity = Gravity.CENTER
             setText(R.string.empty_thread)
@@ -122,8 +123,9 @@ class ThreadActivity : Activity() {
             }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
             addView(composeBar, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
             addView(actionSlot, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+            addView(pageRow, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         }
-        InkWindow.setContent(this, root)
+        InkWindow.setContent(this, root, underKeyboard = pageRow)
     }
 
     override fun onResume() {

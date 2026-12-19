@@ -13,6 +13,7 @@ import io.github.andreygladkov.ink.ui.AutosaveActivity
 import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkEditText
 import io.github.andreygladkov.ink.ui.InkHeader
+import io.github.andreygladkov.ink.ui.InkScrollPager
 import io.github.andreygladkov.ink.ui.InkSettings
 import io.github.andreygladkov.ink.ui.InkTextView
 import io.github.andreygladkov.ink.ui.InkWindow
@@ -66,14 +67,17 @@ class EditActivity : AutosaveActivity() {
         eventId = intent.getLongExtra(EXTRA_EVENT, -1).takeIf { it >= 0 }
         calendars = writableCalendars()
         draft = savedInstanceState?.let(::restore) ?: start()?.also { opened = it.copy(title = it.title.trim()) } ?: return finish()
+        val scroll = ScrollView(this).apply {
+            isVerticalScrollBarEnabled = false
+            addView(body())
+        }
+        val pager = InkScrollPager(this, scroll).apply { addStart(InkHeader.back(this@EditActivity, ::leave)) }
         InkWindow.setContent(this, LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            addView(InkHeader.of(this@EditActivity, getString(if (eventId == null) R.string.new_event else R.string.event), ::leave))
-            addView(ScrollView(this@EditActivity).apply {
-                isVerticalScrollBarEnabled = false
-                addView(body())
-            }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
-        })
+            addView(InkHeader.of(this@EditActivity, getString(if (eventId == null) R.string.new_event else R.string.event), null))
+            addView(scroll, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+            addView(pager, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+        }, underKeyboard = pager)
         show()
         pickers.restore(savedInstanceState)
     }

@@ -61,6 +61,7 @@ class SearchActivity : Activity() {
         }
         list = InkPagedList(this)
         list.addFooterView(InkHeader.back(this, ::finish), atStart = true)
+        val pageRow = checkNotNull(list.detachFooter())
         nothing = InkTextView(this).apply {
             gravity = Gravity.CENTER
             setText(R.string.search_nothing)
@@ -74,8 +75,9 @@ class SearchActivity : Activity() {
                 addView(list)
                 addView(nothing)
             }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+            addView(pageRow, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         }
-        InkWindow.setContent(this, root)
+        InkWindow.setContent(this, root, underKeyboard = pageRow)
         field.requestFocus()
         load()
     }

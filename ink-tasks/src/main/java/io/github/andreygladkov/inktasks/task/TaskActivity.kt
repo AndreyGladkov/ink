@@ -18,6 +18,7 @@ import io.github.andreygladkov.ink.eink.InkStyle
 import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkEditText
 import io.github.andreygladkov.ink.ui.InkHeader
+import io.github.andreygladkov.ink.ui.InkScrollPager
 import io.github.andreygladkov.ink.ui.InkTextView
 import io.github.andreygladkov.ink.ui.InkWindow
 import io.github.andreygladkov.ink.ui.InlinePickers
@@ -81,15 +82,18 @@ class TaskActivity : Activity() {
         ref = refOf(intent, EXTRA_LINE, EXTRA_OCCURRENCE)
         parent = refOf(intent, EXTRA_PARENT_LINE, EXTRA_PARENT_OCCURRENCE)
         labels = DueLabels(this, TaskLists.today())
+        val scroll = ScrollView(this).apply {
+            isVerticalScrollBarEnabled = false
+            overScrollMode = View.OVER_SCROLL_NEVER
+            addView(body())
+        }
+        val pager = InkScrollPager(this, scroll).apply { addStart(InkHeader.back(this@TaskActivity, ::finish)) }
         InkWindow.setContent(this, LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            addView(InkHeader.of(this@TaskActivity, getString(headerTitle()), ::finish))
-            addView(ScrollView(this@TaskActivity).apply {
-                isVerticalScrollBarEnabled = false
-                overScrollMode = View.OVER_SCROLL_NEVER
-                addView(body())
-            }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
-        })
+            addView(InkHeader.of(this@TaskActivity, getString(headerTitle()), null))
+            addView(scroll, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+            addView(pager, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+        }, underKeyboard = pager)
         if (ref == null) {
             window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE or WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
             titleField.requestFocus()

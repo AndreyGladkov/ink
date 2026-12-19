@@ -61,6 +61,7 @@ class ComposeActivity : Activity() {
         }
         list = InkPagedList(this)
         list.addFooterView(InkHeader.back(this, ::finish), atStart = true)
+        val pageRow = checkNotNull(list.detachFooter())
         val padding = dp(PADDING_DP)
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -74,8 +75,9 @@ class ComposeActivity : Activity() {
             addView(View(this@ComposeActivity).apply { setBackgroundColor(InkStyle.of(this@ComposeActivity).foreground) },
                 LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(InkStyle.LINE_DP).coerceAtLeast(1)))
             addView(list, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+            addView(pageRow, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         }
-        InkWindow.setContent(this, root)
+        InkWindow.setContent(this, root, underKeyboard = pageRow)
         recipient.requestFocus()
         val book = PhoneBook(contentResolver, resources)
         Loader.executor.execute {

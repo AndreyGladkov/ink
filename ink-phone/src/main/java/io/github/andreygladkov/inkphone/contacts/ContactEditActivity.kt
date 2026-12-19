@@ -65,16 +65,15 @@ class ContactEditActivity : Activity() {
             overScrollMode = View.OVER_SCROLL_NEVER
             addView(body)
         }
+        val pager = InkScrollPager(this, scroll).apply { addStart(InkHeader.back(this@ContactEditActivity, ::finish)) }
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             header = InkHeader.of(this@ContactEditActivity, "", null)
             addView(header)
             addView(scroll, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
-            addView(InkScrollPager(this@ContactEditActivity, scroll).apply {
-                addStart(InkHeader.back(this@ContactEditActivity, ::finish))
-            }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+            addView(pager, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         }
-        InkWindow.setContent(this, root)
+        InkWindow.setContent(this, root, underKeyboard = pager)
         if (PERMISSIONS.all(::hasPermission)) load() else requestPermissions(PERMISSIONS, REQUEST_PERMISSIONS)
     }
 

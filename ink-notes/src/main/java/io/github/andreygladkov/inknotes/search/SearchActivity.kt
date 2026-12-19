@@ -65,6 +65,7 @@ class SearchActivity : Activity() {
         }
         results = EntryList(this, R.string.search_nothing)
         results.list.addFooterView(InkHeader.back(this, ::finish), atStart = true)
+        val pageRow = checkNotNull(results.list.detachFooter())
         indexing = InkTextView(this).apply {
             textScale = InkStyle.SECONDARY_SCALE
             setPadding(dp(PADDING_DP), dp(GAP_DP), dp(PADDING_DP), dp(GAP_DP))
@@ -77,7 +78,8 @@ class SearchActivity : Activity() {
             }, null))
             addView(indexing)
             addView(results.view, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
-        })
+            addView(pageRow, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+        }, underKeyboard = pageRow)
         if (field.text.isEmpty()) field.requestFocus()
         NoteIndex.observe(onIndexChanged)
         showIndexing()
