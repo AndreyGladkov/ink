@@ -23,8 +23,9 @@ class WidgetPickerScreen(private val activity: HomeActivity, private val target:
 
     private val padding = (PADDING_DP * resources.displayMetrics.density).roundToInt()
     private val list = InkPagedList(activity)
-    private val search = SearchHeader(activity, activity.getString(R.string.pick_widget), R.string.search_widgets,
-        InkHeader.back(activity) { activity.showHome() }) { show() }
+    private val search = SearchHeader(activity, activity.getString(R.string.pick_widget), R.string.search_widgets, null, hiddenUntilOpened = true) {
+        show()
+    }
     private val empty = nothingFound(activity)
     private val all: List<Choice>
     private var choices: List<Choice> = emptyList()
@@ -32,6 +33,8 @@ class WidgetPickerScreen(private val activity: HomeActivity, private val target:
     init {
         orientation = VERTICAL
         addView(search)
+        list.addFooterView(InkHeader.back(activity) { activity.showHome() }, atStart = true)
+        list.addFooterView(search.magnifier)
         addView(FrameLayout(activity).apply {
             addView(list)
             addView(empty, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER))

@@ -42,6 +42,7 @@ class ContactPickActivity : Activity() {
         intent.getLongArrayExtra(EXTRA_SELECTED)?.let { selected += it.toList() }
         val gap = dp(GAP_DP)
         list = InkPagedList(this)
+        list.addFooterView(InkHeader.back(this, ::finish), atStart = true)
         search = InkEditText(this).apply {
             setHint(R.string.search_hint)
             addTextChangedListener(object : TextWatcher {
@@ -58,7 +59,7 @@ class ContactPickActivity : Activity() {
         }
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            addView(InkHeader.of(context, getString(R.string.export_selected), ::finish))
+            addView(InkHeader.of(context, getString(R.string.export_selected), null))
             addView(LinearLayout(context).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL

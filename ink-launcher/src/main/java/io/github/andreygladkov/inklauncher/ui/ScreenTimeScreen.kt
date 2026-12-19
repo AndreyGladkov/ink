@@ -72,7 +72,7 @@ class ScreenTimeScreen(private val activity: HomeActivity) : LinearLayout(activi
 
     init {
         orientation = VERTICAL
-        addView(InkHeader.of(activity, activity.getString(R.string.screen_time), { activity.showHome() }))
+        list.addFooterView(InkHeader.back(activity) { activity.showHome() }, atStart = true)
         addView(InkSegments(activity, listOf(R.string.by_day, R.string.by_app)) { index ->
             tab = Tab.entries[index]
             show(keepPage = false)

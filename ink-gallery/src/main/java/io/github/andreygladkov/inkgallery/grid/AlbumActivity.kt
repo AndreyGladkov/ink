@@ -27,7 +27,8 @@ class AlbumActivity : Activity() {
         super.onCreate(savedInstanceState)
         grid = PhotoGrid(this) { startActivity(ViewerActivity.open(this, it, albumId)) }
         val title = intent.getStringExtra(EXTRA_NAME) ?: getString(R.string.album_unnamed)
-        val header = InkHeader.of(this, title, ::finish)
+        grid.view.addFooterView(InkHeader.back(this, ::finish), atStart = true)
+        val header = InkHeader.of(this, title, null)
         selection = GridSelection(this, grid, header, null, ::reload)
         InkWindow.setContent(this, LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
