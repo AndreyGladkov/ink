@@ -353,6 +353,8 @@ class ContactsScreenTest {
         val back = root.find<InkButton>().single { it.contentDescription == "Назад" }
         assertEquals(0, IntArray(2).also(back::getLocationInWindow)[0])
         assertTrue(root.find<TextView>().any { it.isShown && it.text.toString() == "Длинный" })
+        val numbers = root.find<TextView>().filter { it.isShown && it.text.startsWith("+7 700") }
+        assertTrue(numbers.size > 2, "${numbers.size} numbers on the first page")
         back.performClick()
         assertTrue(activity.isFinishing)
     }

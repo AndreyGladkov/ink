@@ -152,7 +152,8 @@ class ContactCardActivity : Activity() {
 
     private fun lineAbove(shown: Boolean, row: View): View = if (!shown) row else LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
-        addView(dottedLine())
+        val line = dottedLine()
+        addView(line, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, line.minimumHeight))
         addView(row)
     }
 
