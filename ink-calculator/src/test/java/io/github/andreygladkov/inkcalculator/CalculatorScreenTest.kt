@@ -12,14 +12,17 @@ import io.github.andreygladkov.ink.find
 import io.github.andreygladkov.ink.inkPrefs
 import io.github.andreygladkov.ink.render
 import io.github.andreygladkov.ink.ui.InkButton
+import io.github.andreygladkov.ink.ui.InkFloatingBar
 import io.github.andreygladkov.ink.ui.InkTextView
 import io.github.andreygladkov.inkcalculator.calc.CalculatorStore
 import io.github.andreygladkov.inkcalculator.calc.TapeLine
+import io.github.andreygladkov.inkcalculator.settings.SettingsActivity
 import io.github.andreygladkov.inkcalculator.ui.BottomUpColumn
 import io.github.andreygladkov.inkcalculator.ui.FitTextView
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import kotlin.test.Test
@@ -143,6 +146,18 @@ class CalculatorScreenTest {
         press(activity, "1", "2", "3", "4", "−", "5", "0", "0", "0")
         expression(activity).performLongClick()
         assertEquals("-3766", context.getSystemService(ClipboardManager::class.java).primaryClip!!.getItemAt(0).text.toString())
+    }
+
+    @Test fun settingsFloatUnderTheKeypadWithNoRowAboveTheTape() {
+        val activity = open()
+        val root = contentRoot(activity)
+        render(root)
+        val settings = root.find<InkFloatingBar>().single().find<InkButton>().single()
+        assertEquals("Настройки", settings.contentDescription.toString())
+        val keypadBottom = root.find<InkButton>().filter { it.text.toString() == "=" }.maxOf { IntArray(2).also(it::getLocationInWindow)[1] + it.height }
+        assertTrue(IntArray(2).also(settings::getLocationInWindow)[1] >= keypadBottom)
+        settings.performClick()
+        assertEquals(SettingsActivity::class.java.name, shadowOf(activity).nextStartedActivity.component?.className)
     }
 
     private fun assertFits(view: InkTextView) {
