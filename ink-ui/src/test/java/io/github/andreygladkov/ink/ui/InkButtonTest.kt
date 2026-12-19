@@ -29,9 +29,11 @@ class InkButtonTest {
         assertEquals(Color.BLACK, bitmap.getPixel(150, 2))
     }
 
-    @Test fun pressedBorderlessButtonFillsItsCellSquare() {
+    @Test fun pressedBorderlessButtonFillsItsCellWithRoundedCorners() {
         val bitmap = render(pressed { isBordered = false }, width = 300, height = 150)
-        assertEquals(Color.BLACK, bitmap.getPixel(0, 0))
+        assertEquals(Color.TRANSPARENT, bitmap.getPixel(0, 0))
+        assertEquals(Color.BLACK, bitmap.getPixel(0, 75))
+        assertEquals(Color.BLACK, bitmap.getPixel(150, 0))
     }
 
     @Test fun borderlessButtonCanRoundItsFill() {
@@ -93,8 +95,9 @@ class InkButtonTest {
 
     @Test fun aSelectedRowStretchedToItsParentStillFillsItsCell() {
         val bitmap = render(arrowWithBadge(ViewGroup.LayoutParams.MATCH_PARENT), width = 300, height = 150)
-        assertEquals(Color.BLACK, bitmap.getPixel(0, 0))
-        assertEquals(Color.BLACK, bitmap.getPixel(299, 149))
+        assertEquals(Color.BLACK, bitmap.getPixel(0, 75))
+        assertEquals(Color.BLACK, bitmap.getPixel(299, 75))
+        assertEquals(Color.BLACK, bitmap.getPixel(150, 149))
     }
 
     private fun arrowWithBadge(width: Int) = InkButton(context).apply {

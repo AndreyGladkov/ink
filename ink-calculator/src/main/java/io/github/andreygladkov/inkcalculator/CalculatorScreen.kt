@@ -10,6 +10,7 @@ import android.widget.LinearLayout
 import android.widget.Toast
 import io.github.andreygladkov.ink.eink.InkStyle
 import io.github.andreygladkov.ink.ui.InkButton
+import io.github.andreygladkov.ink.ui.InkPagedList
 import io.github.andreygladkov.inkcalculator.calc.Arithmetic
 import io.github.andreygladkov.inkcalculator.calc.CalculatorStore
 import io.github.andreygladkov.inkcalculator.calc.DisplayFormat
@@ -17,7 +18,6 @@ import io.github.andreygladkov.inkcalculator.calc.Entry
 import io.github.andreygladkov.inkcalculator.calc.OPERATORS
 import io.github.andreygladkov.inkcalculator.calc.Outcome
 import io.github.andreygladkov.inkcalculator.calc.TapeLine
-import io.github.andreygladkov.inkcalculator.ui.BottomUpColumn
 import io.github.andreygladkov.inkcalculator.ui.CalculatorKeypad
 import io.github.andreygladkov.inkcalculator.ui.FitTextView
 import io.github.andreygladkov.inkcalculator.ui.Key
@@ -29,7 +29,8 @@ class CalculatorScreen(private val activity: Activity) : LinearLayout(activity) 
     private var entry = store.entry
     private var message: Int? = null
 
-    private val tape = BottomUpColumn(activity)
+    /** The newest lines at the bottom, over the keypad; the page row below the keypad turns to older ones. */
+    val tape = InkPagedList(activity, anchorEnd = true, dividers = false)
     private val expression = FitTextView(activity, EXPRESSION_SCALES).apply {
         isBold = true
         gravity = Gravity.END
@@ -112,24 +113,28 @@ class CalculatorScreen(private val activity: Activity) : LinearLayout(activity) 
     }
 
     private fun showTape() {
-        tape.removeAllViews()
-        store.tape().forEach { line ->
-            tape.addView(InkButton(activity).apply {
-                text = "${format.expression(line.expression)} = ${format.expression(line.result)}"
-                textScale = InkStyle.SECONDARY_SCALE
-                isBordered = false
-                gravity = Gravity.END or Gravity.CENTER_VERTICAL
-                isSingleLine = true
-                ellipsize = TextUtils.TruncateAt.START
-                minHeight = dp(TAPE_LINE_DP)
-                setPadding(0, 0, 0, 0)
-                setOnClickListener {
-                    message = null
-                    entry = entry.insert(line.result)
-                    store.entry = entry
-                    show()
-                }
-            })
+        val lines = store.tape()
+        tape.setAdapter(object : InkPagedList.Adapter {
+            override val count get() = lines.size
+            override fun itemId(position: Int) = position.toLong()
+            override fun createView(position: Int) = tapeLine(lines[position])
+        }, lines.lastIndex.coerceAtLeast(0))
+    }
+
+    private fun tapeLine(line: TapeLine) = InkButton(activity).apply {
+        text = "${format.expression(line.expression)} = ${format.expression(line.result)}"
+        textScale = InkStyle.SECONDARY_SCALE
+        isBordered = false
+        gravity = Gravity.END or Gravity.CENTER_VERTICAL
+        isSingleLine = true
+        ellipsize = TextUtils.TruncateAt.START
+        minHeight = dp(TAPE_LINE_DP)
+        setPadding(0, 0, 0, 0)
+        setOnClickListener {
+            message = null
+            entry = entry.insert(line.result)
+            store.entry = entry
+            show()
         }
     }
 

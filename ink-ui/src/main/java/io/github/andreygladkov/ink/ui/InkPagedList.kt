@@ -74,6 +74,7 @@ class InkPagedList(
     private var heightsWidth = -1
     private var adapter: Adapter? = null
     private var breaker: PageLayout? = null
+    private var rowsFillPages = false
     private var pendingPosition = 0
     private val measureRest = object : Runnable {
         override fun run() {
@@ -281,7 +282,7 @@ class InkPagedList(
         // After a resize the page is rebuilt around this item; for a chat it is the newest one shown, so the bottom stays put.
         pendingPosition = if (anchorEnd) (current.end(page) - 1).coerceAtLeast(start) else start
         pageView.removeAllViews()
-        val spread = !anchorEnd && current.end(page) < adapter.count
+        val spread = !anchorEnd && !rowsFillPages && current.end(page) < adapter.count
         for (position in start until current.end(page)) {
             val row = adapter.createView(position)
             if (spread) pageView.addView(spreadRow(row), LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT, 1f))
@@ -295,7 +296,8 @@ class InkPagedList(
 
     /**
      * A page followed by another shares out the room its next row did not fit in, so no blank band is left under the
-     * last row: each row is centred in an equal share, which keeps the dividers halfway between rows.
+     * last row: each row is centred in an equal share, which keeps the dividers halfway between rows. Rows of a uniform
+     * height are sized by their adapter to fill the page already.
      */
     private fun spreadRow(row: View) = FrameLayout(context).apply {
         addView(row, FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT, Gravity.CENTER_VERTICAL))
@@ -330,6 +332,7 @@ class InkPagedList(
             heightsWidth = width
         }
         val uniform = adapter.uniformHeight(width, height)
+        rowsFillPages = uniform != null
         val heightOf = { position: Int ->
             uniform ?: heights.getOrPut(adapter.itemId(position)) { measureHeight(adapter.createView(position), width) }
         }

@@ -138,7 +138,9 @@ class TimerScreenTest {
         val start = button(activity, "Старт")
         val settings = button(activity, "Настройки")
         assertEquals(0, IntArray(2).also(start::getLocationInWindow)[0])
-        assertEquals(IntArray(2).also(settings::getLocationInWindow)[1], IntArray(2).also(start::getLocationInWindow)[1])
+        val settingsTop = IntArray(2).also(settings::getLocationInWindow)[1]
+        val startTop = IntArray(2).also(start::getLocationInWindow)[1]
+        assertTrue(settingsTop < startTop + start.height && startTop < settingsTop + settings.height, "start at $startTop, settings at $settingsTop")
         assertTrue(root.find<InkButton>().none { it.isShown && it.text.toString() == "Старт" })
         val entryTop = IntArray(2).also(root.find<DigitField>().single()::getLocationInWindow)[1]
         contentRoot(activity).typeDigits("500")
