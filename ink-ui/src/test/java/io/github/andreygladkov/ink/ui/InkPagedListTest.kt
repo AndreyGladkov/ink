@@ -84,8 +84,54 @@ class InkPagedListTest {
         assertTrue(shares.all { it > 100 && abs(it - shares.first()) <= 1 }, "$shares")
         assertTrue(page.height - shares.sum() < rows.size, "${page.height} vs ${shares.sum()}")
         assertTrue(rows.all { abs((it.top + it.bottom) - (it.parent as View).height) <= 1 })
+    }
+
+    @Test fun theLastPageAndAOnePageListKeepTheRowHeightOfAFullPageAndLeaveTheRestUnderThem() {
+        val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
+        val list = InkPagedList(activity, dividers = false)
+        activity.setContentView(FrameLayout(activity).apply { addView(list, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, 1050)) })
+        fun shares() = list.find<TextView>().filter { it.text.startsWith("item") }.map { it.parent as View }
+        list.setAdapter(rows(activity, count = 35))
+        shadowOf(Looper.getMainLooper()).idle()
+        val full = shares().first().height
+        val perPage = list.positionsOf(0)!!.count()
         list.showPage(list.pageCount - 1)
-        assertTrue(list.find<TextView>().filter { it.text.startsWith("item") }.all { it.parent === page })
+        shadowOf(Looper.getMainLooper()).idle()
+        val last = shares()
+        assertTrue(last.size < perPage, "${last.size} of $perPage")
+        assertTrue(last.all { it.height == full }, "${last.map { it.height }} vs $full")
+        assertEquals(0, last.first().top)
+
+        list.setAdapter(rows(activity, count = 3))
+        shadowOf(Looper.getMainLooper()).idle()
+        val alone = shares()
+        assertTrue(alone.all { it.height == full }, "${alone.map { it.height }} vs $full")
+        assertTrue(alone.last().bottom < (alone.last().parent as View).height - 500)
+    }
+
+    @Test fun aRowTallerThanHalfThePageStaysAtTheTopAndARowThatGrewIsNotCut() {
+        val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
+        val list = InkPagedList(activity, dividers = false)
+        activity.setContentView(FrameLayout(activity).apply { addView(list, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, 1050)) })
+        var rowHeight = 500
+        fun rowsOf(count: Int) = object : InkPagedList.Adapter {
+            override val count = count
+            override fun itemId(position: Int) = position.toLong()
+            override fun createView(position: Int): View = TextView(activity).apply { text = "item $position"; height = rowHeight }
+        }
+        list.setAdapter(rowsOf(1))
+        shadowOf(Looper.getMainLooper()).idle()
+        val tall = list.find<TextView>().single { it.text == "item 0" }
+        assertEquals(0, IntArray(2).also(tall::getLocationInWindow)[1] - IntArray(2).also(list::getLocationInWindow)[1])
+
+        rowHeight = 100
+        list.setAdapter(rowsOf(3))
+        shadowOf(Looper.getMainLooper()).idle()
+        rowHeight = 150
+        list.showPage(0)
+        shadowOf(Looper.getMainLooper()).idle()
+        val grown = list.find<TextView>().filter { it.text.startsWith("item") }
+        assertTrue(grown.all { it.height == 150 }, "${grown.map { it.height }}")
     }
 
     @Test fun aPageMadeForMoreRoomIsNotDrawnUntilItIsRebuiltWithWholeRows() {
@@ -382,8 +428,8 @@ class InkPagedListTest {
         assertEquals(-40, scrolling.getChildAt(0).top)
     }
 
-    private fun rows(activity: Activity) = object : InkPagedList.Adapter {
-        override val count = 40
+    private fun rows(activity: Activity, count: Int = 40) = object : InkPagedList.Adapter {
+        override val count = count
         override fun itemId(position: Int) = position.toLong()
         override fun createView(position: Int): View = TextView(activity).apply {
             text = "item $position"
