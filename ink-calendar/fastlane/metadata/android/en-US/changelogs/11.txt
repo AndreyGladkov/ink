@@ -1,0 +1,1 @@
+The event editor turns its pages without cutting a field in half, and a section title moves along with its field. An opened date calendar stays whole.

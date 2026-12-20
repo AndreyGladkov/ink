@@ -1,0 +1,1 @@
+The incoming call buttons fit a small screen: Decline stays on one line and the buttons are no longer cut at the bottom. The contact editor turns its pages without cutting a field in half.
