@@ -1,0 +1,1 @@
+A selected message shows copy at the left, delete at the right and a large Forward button. A tap anywhere else leaves the selection.

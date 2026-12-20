@@ -1,0 +1,1 @@
+Apps whose themed icon is a filled square, such as Magnit and Chitai-gorod, no longer show a black square.
