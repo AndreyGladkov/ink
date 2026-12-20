@@ -240,6 +240,26 @@ class InkPagedListTest {
         assertEquals(back.minHeight, own.height)
     }
 
+    @Test fun aHiddenPagerLeavesItsRoomToTheEndsAndComesBackOnItsPage() {
+        val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
+        val list = InkPagedList(activity)
+        activity.setContentView(FrameLayout(activity).apply { addView(list, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, 1200)) })
+        list.setAdapter(rows(activity))
+        shadowOf(Looper.getMainLooper()).idle()
+        list.showPage(1)
+        fun button(description: Int) = list.find<InkButton>().single { it.contentDescription == activity.getString(description) }
+        val label = list.find<InkTextView>().single { it.text.toString().contains("/") }
+
+        list.isPagerHidden = true
+        assertEquals(listOf(View.GONE, View.GONE, View.INVISIBLE), listOf(button(R.string.page_prev).visibility, button(R.string.page_next).visibility, label.visibility))
+        list.showPage(2)
+        assertEquals(View.GONE, button(R.string.page_prev).visibility)
+
+        list.isPagerHidden = false
+        assertEquals(listOf(View.VISIBLE, View.VISIBLE, View.VISIBLE), listOf(button(R.string.page_prev).visibility, button(R.string.page_next).visibility, label.visibility))
+        assertEquals("3 / ${list.pageCount}", label.text.toString())
+    }
+
     @Test fun aScrollingListStillGivesAPageRowToPlaceElsewhere() {
         val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
         activity.inkPrefs().edit().putBoolean(InkPagedList.PREF_SCROLL, true).commit()

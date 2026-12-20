@@ -15,7 +15,11 @@ fun LinearLayout.addSection(title: String) {
         textScale = InkStyle.SECONDARY_SCALE
         isBold = true
         setPadding(0, (SECTION_GAP_DP * density).roundToInt(), 0, (TITLE_GAP_DP * density).roundToInt())
+        keepsWithNext = true
     })
-    addView(View(context).apply { setBackgroundColor(InkStyle.of(context).foreground) },
-        LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, (InkStyle.LINE_DP * density).roundToInt().coerceAtLeast(1)))
+    val line = View(context).apply {
+        setBackgroundColor(InkStyle.of(context).foreground)
+        keepsWithNext = true
+    }
+    addView(line, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, (InkStyle.LINE_DP * density).roundToInt().coerceAtLeast(1)))
 }

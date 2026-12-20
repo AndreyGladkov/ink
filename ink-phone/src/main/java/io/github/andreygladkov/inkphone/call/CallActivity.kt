@@ -26,6 +26,7 @@ import android.view.WindowManager
 import android.widget.LinearLayout
 import io.github.andreygladkov.ink.eink.InkStyle
 import io.github.andreygladkov.ink.ui.InkButton
+import io.github.andreygladkov.ink.ui.InkButtonRow
 import io.github.andreygladkov.ink.ui.InkEditText
 import io.github.andreygladkov.ink.ui.InkTextView
 import io.github.andreygladkov.ink.ui.InkWindow
@@ -394,13 +395,10 @@ class CallActivity : Activity() {
         setOnClickListener { onClick() }
     }
 
-    private fun row(vararg buttons: InkButton, tall: Boolean = false) = LinearLayout(this).apply {
-        orientation = LinearLayout.HORIZONTAL
-        buttons.forEachIndexed { index, button ->
+    private fun row(vararg buttons: InkButton, tall: Boolean = false) = InkButtonRow(this, dp(GAP_DP), buttons.minOf { it.textScale }).apply {
+        buttons.forEach { button ->
             if (tall) button.minHeight = dp(TALL_DP)
-            addView(button, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-                if (index > 0) marginStart = dp(GAP_DP)
-            })
+            addButton(button)
         }
         layoutParams = full()
     }

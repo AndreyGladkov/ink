@@ -4,6 +4,7 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.AdaptiveIconDrawable
 import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.InsetDrawable
 import android.graphics.drawable.ShapeDrawable
 import android.graphics.drawable.shapes.OvalShape
 import io.github.andreygladkov.ink.pixels
@@ -40,11 +41,21 @@ class InkIconsTest {
     }
 
     @Test fun theThemedLayerIsCroppedToTheVisibleMiddle() {
-        val adaptive = AdaptiveIconDrawable(ColorDrawable(Color.RED), null, ColorDrawable(Color.BLACK))
-        val layer = assertNotNull(InkIcons.monochromeLayer(adaptive, 48)).pixels()
+        val glyph = ShapeDrawable(OvalShape()).apply { paint.color = Color.BLACK }
+        val adaptive = AdaptiveIconDrawable(ColorDrawable(Color.RED), null, InsetDrawable(glyph, 0.25f))
+        val layer = assertNotNull(InkIcons.monochromeLayer(adaptive, 96)).pixels()
         assertMask(layer)
-        assertEquals(1f, ink(layer))
+        assertEquals(Color.BLACK, layer[48 * 96 + 48])
+        assertEquals(Color.TRANSPARENT, layer[48 * 96 + 2])
+        assertTrue(ink(layer) in 0.3f..0.6f, "${ink(layer)}")
         assertNull(InkIcons.monochromeLayer(ColorDrawable(Color.BLACK), 48))
+    }
+
+    @Test fun aThemedLayerThatFillsTheSquareOrDrawsNothingIsNotTaken() {
+        val filled = AdaptiveIconDrawable(ColorDrawable(Color.RED), null, ColorDrawable(Color.WHITE))
+        val empty = AdaptiveIconDrawable(ColorDrawable(Color.RED), null, ColorDrawable(Color.TRANSPARENT))
+        assertNull(InkIcons.monochromeLayer(filled, 48))
+        assertNull(InkIcons.monochromeLayer(empty, 48))
     }
 
     @Test fun aTextIconIsAFramedGlyph() {

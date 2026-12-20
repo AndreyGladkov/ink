@@ -21,6 +21,7 @@ object InkIcons {
     private const val TEXT_START_TO_SIZE = 0.55f
     private const val TEXT_MAX_WIDTH_TO_SIZE = 0.72f
     private const val TEXT_STEP = 0.95f
+    private val GLYPH_INK = 0.01f..0.85f
 
     fun dithered(drawable: Drawable, sizePx: Int, invert: Boolean = false): Bitmap = dithered(draw(drawable, sizePx), invert)
 
@@ -32,7 +33,9 @@ object InkIcons {
 
     /**
      * The themed-icon layer apps ship since Android 13. Like the other adaptive layers it is drawn on a 108-unit
-     * canvas of which only the middle 72 units are meant to be seen.
+     * canvas of which only the middle 72 units are meant to be seen. Some apps ship a layer that is a filled square,
+     * such as their coloured foreground with its backdrop, or one that draws nothing, and the ordinary icon serves
+     * better then.
      */
     fun monochromeLayer(drawable: Drawable?, sizePx: Int): Bitmap? {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return null
@@ -42,7 +45,7 @@ object InkIcons {
         layer.setBounds(-bleed, -bleed, sizePx + bleed, sizePx + bleed)
         layer.setTint(Color.BLACK)
         layer.draw(Canvas(bitmap))
-        return MonochromeIcons.silhouette(bitmap)
+        return MonochromeIcons.silhouette(bitmap).takeIf { it.inkShare() in GLYPH_INK }
     }
 
     /** A picture keeps its proportions and is centred in the square. */
@@ -137,6 +140,8 @@ object InkIcons {
         // Already sized in pixels: a canvas of another density would rescale it with filtering and add grey edges.
         density = Bitmap.DENSITY_NONE
     }
+
+    private fun Bitmap.inkShare() = pixels().count { Color.alpha(it) != 0 }.toFloat() / (width * height)
 
     private fun Bitmap.pixels() = IntArray(width * height).also { getPixels(it, 0, width, 0, 0, width, height) }
 }
