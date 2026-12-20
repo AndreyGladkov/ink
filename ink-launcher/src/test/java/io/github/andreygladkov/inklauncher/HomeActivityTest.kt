@@ -406,6 +406,23 @@ class HomeActivityTest {
         assertEquals(null, shadowOf(picking).nextStartedActivity)
     }
 
+    @Test fun aKeyboardLeftOpenByAnotherAppIsHiddenWhenTheHomeScreenIsBackButNotOverASearch() {
+        val activity = open()
+        val manager = context.getSystemService(InputMethodManager::class.java)
+        val keyboard = shadowOf(manager)
+        manager.showSoftInput(contentRoot(activity), 0)
+        assertTrue(keyboard.isSoftInputVisible)
+        activity.onWindowFocusChanged(true)
+        assertTrue(!keyboard.isSoftInputVisible)
+
+        context.inkPrefs().edit().putBoolean(LauncherPrefs.SEARCH_AT_ONCE, true).commit()
+        activity.showAllApps()
+        laidOut(activity)
+        assertTrue(keyboard.isSoftInputVisible)
+        activity.onWindowFocusChanged(true)
+        assertTrue(keyboard.isSoftInputVisible)
+    }
+
     @Test fun allAppsCanOpenWithTheSearchAndKeyboardReady() {
         context.inkPrefs().edit().putBoolean(LauncherPrefs.SEARCH_AT_ONCE, true).putBoolean(LauncherPrefs.OPEN_ONLY_MATCH, false).commit()
         val activity = open()
