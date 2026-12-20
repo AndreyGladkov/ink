@@ -1,0 +1,1 @@
+Rows on the last page of a list are now as tall as on the other pages, so their height no longer jumps between pages and tabs. A keyboard left open by a widget's setup now closes when you return to the home screen.
