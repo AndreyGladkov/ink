@@ -48,7 +48,7 @@ class InkPagedList(
 
         /**
          * Whether the item at [position] takes a share of the room its page leaves, instead of the rows sharing it alike.
-         * The last of several pages keeps its rows at their own height, as any list's last page does.
+         * The last of several pages keeps its rows at their own height.
          */
         fun stretches(position: Int): Boolean = false
     }
@@ -346,15 +346,36 @@ class InkPagedList(
         val positions = start until current.end(page)
         val stretching = positions.filter(adapter::stretches).toSet()
         val spread = !anchorEnd && !rowsFillPages && (current.end(page) < adapter.count && !current.endsEarly(page) || stretching.isNotEmpty() && page == 0)
-        for (position in positions) {
+        val leavesRoom = !spread && !anchorEnd && !rowsFillPages && stretching.isEmpty()
+        val heightsShown = if (leavesRoom) positions.map { rowHeight(adapter, it, pageView.width) } else emptyList()
+        val extra = extraOnAFullPage(heightsShown)
+        for ((index, position) in positions.withIndex()) {
             val row = adapter.createView(position)
-            if (spread && (stretching.isEmpty() || position in stretching)) pageView.addView(spreadRow(row), LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT, 1f))
-            else pageView.addView(row, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+            when {
+                spread && (stretching.isEmpty() || position in stretching) -> pageView.addView(spreadRow(row), LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT, 1f))
+                extra > 0 -> pageView.addView(spreadRow(row).apply { minimumHeight = heightsShown[index] + extra }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+                else -> pageView.addView(row, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+            }
         }
         updateFooter()
         onPageShown?.invoke(start)
         removeCallbacks(measureRest)
         if (!current.isComplete) postDelayed(measureRest, BACKGROUND_PAUSE_MS)
+    }
+
+    /**
+     * The room each row of a page with room to spare would get on a full page of rows like them, so rows stand as far
+     * apart on the last or only page as on the others and keep their height from one screen to the next. A row taller
+     * than half the page gets none: a full page of such rows would be that one row stretched to the bottom, its content
+     * pushed down to the middle of the screen.
+     */
+    private fun extraOnAFullPage(rowHeights: List<Int>): Int {
+        if (rowHeights.isEmpty()) return 0
+        val pageHeight = pageView.height
+        val average = rowHeights.average()
+        val fit = ((pageHeight + dividerPx) / (average + dividerPx)).toInt().coerceAtLeast(rowHeights.size)
+        if (fit < 2) return 0
+        return ((pageHeight - (fit - 1) * dividerPx) / fit.toDouble() - average).toInt().coerceAtLeast(0)
     }
 
     /**
@@ -396,13 +417,14 @@ class InkPagedList(
         }
         val uniform = adapter.uniformHeight(width, height)
         rowsFillPages = uniform != null
-        val heightOf = { position: Int ->
-            uniform ?: heights.getOrPut(adapter.itemId(position)) { measureHeight(adapter.createView(position), width) }
-        }
+        val heightOf = { position: Int -> uniform ?: rowHeight(adapter, position, width) }
         breaker = (if (anchorEnd) EndAnchoredPageBreaker(adapter.count, height, dividerPx, heightOf)
         else PageBreaker(adapter.count, height, dividerPx, forcedStart, heightOf)).apply { if (uniform != null) measure(adapter.count) }
         return true
     }
+
+    private fun rowHeight(adapter: Adapter, position: Int, width: Int): Int =
+        heights.getOrPut(adapter.itemId(position)) { measureHeight(adapter.createView(position), width) }
 
     private fun measureHeight(view: View, width: Int): Int {
         view.measure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED))
