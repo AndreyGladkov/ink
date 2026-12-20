@@ -193,6 +193,17 @@ class HomeActivity : Activity() {
         if (pendingWidget == null) forgetUnplacedWidgets()
     }
 
+    /**
+     * A keyboard left open by an app the launcher started, such as a widget's city search, stays over the home screen:
+     * `stateHidden` only applies when the launcher is opened anew, not when it is returned to.
+     */
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus && screen == null && sheet == null) {
+            getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(window.decorView.windowToken, 0)
+        }
+    }
+
     override fun onStop() {
         super.onStop()
         widgets.stopListening()
