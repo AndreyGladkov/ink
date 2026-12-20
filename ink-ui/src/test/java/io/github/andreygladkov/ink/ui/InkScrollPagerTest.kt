@@ -21,6 +21,7 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -117,6 +118,7 @@ class InkScrollPagerTest {
         assertEquals("1 / 4", number())
     }
 
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
     @Test fun aNextPageOpensWithTheRoomAboveTheFormAndCoversTheFieldBeforeInIt() {
         val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
         val form = LinearLayout(activity).apply {
