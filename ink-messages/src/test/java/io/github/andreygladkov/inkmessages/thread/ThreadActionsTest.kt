@@ -3,7 +3,9 @@ package io.github.andreygladkov.inkmessages.thread
 import android.content.ClipboardManager
 import android.content.Intent
 import android.os.Looper
+import android.os.SystemClock
 import android.provider.ContactsContract
+import android.view.MotionEvent
 import android.view.View
 import io.github.andreygladkov.ink.A9_QUALIFIERS
 import io.github.andreygladkov.ink.contentRoot
@@ -117,25 +119,45 @@ class ThreadActionsTest {
         assertTrue(activity.isFinishing)
     }
 
-    @Test fun longPressSelectsAMessageAndCancelBringsTheComposeBarBack() {
+    @Test fun longPressPutsCopyAtTheStartOfThePageRowDeleteAtItsEndAndForwardInPlaceOfTheComposeBar() {
         TestData.makeDefaultSmsApp()
         val activity = open()
-        val row = bubbleRow(activity, "Придёшь сегодня?")
-        row.performLongClick()
+        val row = select(activity, "Придёшь сегодня?")
         assertTrue(row.isHighlighted)
         assertFalse(contentRoot(activity).find<ComposeBar>().single().isShown)
-        assertEquals(listOf("Копировать", "Переслать", "Удалить", "Отмена"), actionButtons(activity).map { it.text.toString() })
+        assertEquals(listOf("Копировать", "Переслать", "Удалить"), actionButtons(activity).map { it.contentDescription?.toString() ?: it.text.toString() })
+        val copy = button(activity, description = "Копировать")
+        val delete = button(activity, description = "Удалить")
+        val forward = button(activity, "Переслать")
+        assertTrue(copy.screenLeft() < forward.screenLeft() && forward.screenLeft() < delete.screenLeft())
+        assertTrue(copy.screenTop() > forward.screenTop())
+        assertTrue(contentRoot(activity).find<InkButton>().none { it.text.toString() == "Отмена" })
+    }
 
-        button(activity, "Отмена").performClick()
+    @Test fun aTapAnywhereButOnTheActionsLeavesTheSelection() {
+        TestData.makeDefaultSmsApp()
+        val activity = open()
+        val row = select(activity, "Придёшь сегодня?")
+        tapAt(activity, bubbleRow(activity, "Привет").let { it.screenLeft() + 1f to it.screenTop() + 1f })
         assertFalse(row.isHighlighted)
         assertTrue(contentRoot(activity).find<ComposeBar>().single().isShown)
         assertTrue(actionButtons(activity).isEmpty())
     }
 
+    @Test fun aTapOnAnActionDoesNotLeaveTheSelectionFirst() {
+        TestData.makeDefaultSmsApp()
+        val activity = open()
+        select(activity, "Придёшь сегодня?")
+        val delete = button(activity, description = "Удалить")
+        tapAt(activity, delete.screenLeft() + delete.width / 2f to delete.screenTop() + delete.height / 2f)
+        assertEquals("Удалить?", delete.text.toString())
+        assertTrue(bubbleRow(activity, "Придёшь сегодня?").isHighlighted)
+    }
+
     @Test fun copyPutsTheTextOnTheClipboard() {
         val activity = open()
-        bubbleRow(activity, "Придёшь сегодня?").performLongClick()
-        button(activity, "Копировать").performClick()
+        select(activity, "Придёшь сегодня?")
+        button(activity, description = "Копировать").performClick()
         val clip = context.getSystemService(ClipboardManager::class.java).primaryClip!!
         assertEquals("Придёшь сегодня?", clip.getItemAt(0).text.toString())
     }
@@ -143,7 +165,7 @@ class ThreadActionsTest {
     @Test fun forwardOpensComposeWithTheText() {
         TestData.makeDefaultSmsApp()
         val activity = open()
-        bubbleRow(activity, "Придёшь сегодня?").performLongClick()
+        select(activity, "Придёшь сегодня?")
         button(activity, "Переслать").performClick()
         val compose = shadowOf(activity).nextStartedActivity
         assertEquals(ComposeActivity::class.java.name, compose.component!!.className)
@@ -153,8 +175,8 @@ class ThreadActionsTest {
     @Test fun deletingAMessageTakesASecondTap() {
         TestData.makeDefaultSmsApp()
         val activity = open()
-        bubbleRow(activity, "Придёшь сегодня?").performLongClick()
-        val delete = button(activity, "Удалить")
+        select(activity, "Придёшь сегодня?")
+        val delete = button(activity, description = "Удалить")
         delete.performClick()
         assertEquals("Удалить?", delete.text.toString())
         delete.performClick()
@@ -170,8 +192,8 @@ class ThreadActionsTest {
         val activity = open()
         button(activity, description = "Ещё").performClick()
         assertTrue(listOf("Непрочитано", "Заблокировать", "Удалить переписку").none { button(activity, it).isEnabled })
-        bubbleRow(activity, "Придёшь сегодня?").performLongClick()
-        assertEquals(listOf(true, false, false, true), actionButtons(activity).map(View::isEnabled))
+        select(activity, "Придёшь сегодня?")
+        assertEquals(listOf(true, false, false), actionButtons(activity).map(View::isEnabled))
     }
 
     private fun open(): ThreadActivity {
@@ -190,12 +212,30 @@ class ThreadActionsTest {
     private fun button(activity: ThreadActivity, text: String? = null, description: String? = null): InkButton =
         contentRoot(activity).find<InkButton>().single { (text == null || it.text.toString() == text) && (description == null || it.contentDescription == description) }
 
-    private fun actionButtons(activity: ThreadActivity) = contentRoot(activity).find<InkButton>().filter { it.isShown && it.text.toString() in ACTIONS }
+    private fun actionButtons(activity: ThreadActivity) =
+        contentRoot(activity).find<InkButton>().filter { it.isShown && (it.text.toString() in ACTIONS || it.contentDescription in ACTIONS) }
+            .sortedBy { it.screenLeft() }
+
+    private fun select(activity: ThreadActivity, text: String) = bubbleRow(activity, text).also {
+        it.performLongClick()
+        shadowOf(Looper.getMainLooper()).idle()
+    }
+
+    private fun View.screenLeft() = IntArray(2).also(::getLocationOnScreen)[0]
+
+    private fun View.screenTop() = IntArray(2).also(::getLocationOnScreen)[1]
+
+    private fun tapAt(activity: ThreadActivity, at: Pair<Float, Float>) {
+        val time = SystemClock.uptimeMillis()
+        activity.dispatchTouchEvent(MotionEvent.obtain(time, time, MotionEvent.ACTION_DOWN, at.first, at.second, 0))
+        activity.dispatchTouchEvent(MotionEvent.obtain(time, time + 50, MotionEvent.ACTION_UP, at.first, at.second, 0))
+        shadowOf(Looper.getMainLooper()).idle()
+    }
 
     private fun row(id: Long) = FakeTelephonyProvider.sms.single { it["_id"] == id }
 
     private companion object {
         const val NUMBER = "+79001112233"
-        val ACTIONS = setOf("Копировать", "Переслать", "Удалить", "Удалить?", "Отмена")
+        val ACTIONS = setOf("Копировать", "Переслать", "Удалить", "Удалить?")
     }
 }

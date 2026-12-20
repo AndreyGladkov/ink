@@ -1,6 +1,8 @@
 package io.github.andreygladkov.ink.ui
 
 import android.app.Activity
+import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.Insets
 import android.os.Looper
 import android.view.View
@@ -10,6 +12,8 @@ import android.widget.ScrollView
 import io.github.andreygladkov.ink.A9_QUALIFIERS
 import io.github.andreygladkov.ink.A9_WIDTH
 import io.github.andreygladkov.ink.R
+import androidx.core.graphics.createBitmap
+import io.github.andreygladkov.ink.eink.InkStyle
 import io.github.andreygladkov.ink.find
 import io.github.andreygladkov.ink.render
 import org.junit.runner.RunWith
@@ -17,8 +21,10 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = A9_QUALIFIERS)
@@ -63,6 +69,119 @@ class InkScrollPagerTest {
         scroll.scrollTo(0, 450)
         pager.find<InkButton>().single { it.contentDescription == activity.getString(R.string.page_next) }.performClick()
         assertEquals(1450, scroll.scrollY)
+    }
+
+    @Test fun aPageEndsBeforeTheFieldItWouldCutTakingItsSectionTitleAlong() {
+        val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
+        fun field(height: Int) = View(activity).apply { minimumHeight = height }
+        val form = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(field(700))
+            addSection("Повтор")
+            addView(field(300))
+            addView(field(700))
+            addView(field(400))
+        }
+        assertEquals(6, form.childCount)
+        val scroll = ScrollView(activity).apply { addView(form) }
+        val pager = InkScrollPager(activity, scroll)
+        activity.setContentView(LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(scroll, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 1000))
+            addView(pager)
+        })
+        val content = activity.findViewById<View>(android.R.id.content)
+        shadowOf(Looper.getMainLooper()).idle()
+        render(content, A9_WIDTH, 1200)
+        shadowOf(Looper.getMainLooper()).idle()
+        render(content, A9_WIDTH, 1200)
+        fun button(description: Int) = pager.find<InkButton>().single { it.contentDescription == activity.getString(description) }
+        fun number() = pager.find<InkTextView>().single { it !is InkButton }.text.toString()
+        val title = form.getChildAt(1)
+        val afterSection = form.getChildAt(3)
+        assertTrue(afterSection.bottom > 1000)
+
+        button(R.string.page_next).performClick()
+        assertEquals(title.top, scroll.scrollY)
+        assertEquals("2 / 4", number())
+        button(R.string.page_next).performClick()
+        assertEquals(form.getChildAt(4).top, scroll.scrollY)
+        button(R.string.page_next).performClick()
+        assertEquals(form.getChildAt(5).top, scroll.scrollY)
+        assertEquals("4 / 4", number())
+        button(R.string.page_prev).performClick()
+        assertEquals(form.getChildAt(4).top, scroll.scrollY)
+        button(R.string.page_prev).performClick()
+        assertEquals(title.top, scroll.scrollY)
+        button(R.string.page_prev).performClick()
+        assertEquals(0, scroll.scrollY)
+        assertEquals("1 / 4", number())
+    }
+
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Test fun aNextPageOpensWithTheRoomAboveTheFormAndCoversTheFieldBeforeInIt() {
+        val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
+        val form = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, 40, 0, 0)
+            addView(View(activity).apply { minimumHeight = 700 })
+            addView(View(activity).apply { minimumHeight = 500 }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = 60 })
+            addView(View(activity).apply { minimumHeight = 500 }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = 10 })
+        }
+        val scroll = ScrollView(activity).apply { addView(form) }
+        val pager = InkScrollPager(activity, scroll)
+        activity.setContentView(LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(scroll, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 1000))
+            addView(pager)
+        })
+        val content = activity.findViewById<View>(android.R.id.content)
+        shadowOf(Looper.getMainLooper()).idle()
+        render(content, A9_WIDTH, 1200)
+        shadowOf(Looper.getMainLooper()).idle()
+        render(content, A9_WIDTH, 1200)
+        val next = pager.find<InkButton>().single { it.contentDescription == activity.getString(R.string.page_next) }
+
+        next.performClick()
+        assertEquals(form.getChildAt(1).top - 40, scroll.scrollY)
+        next.performClick()
+        assertEquals(form.getChildAt(2).top - 40, scroll.scrollY)
+        val cover = createBitmap(A9_WIDTH, 1000)
+        Canvas(cover).apply { translate(0f, -scroll.scrollY.toFloat()) }.let { scroll.foreground.draw(it) }
+        assertEquals(InkStyle.of(activity).background, cover.getPixel(A9_WIDTH / 2, 39))
+        assertEquals(Color.TRANSPARENT, cover.getPixel(A9_WIDTH / 2, 40))
+    }
+
+    @Test fun aFieldWithItsOpenedPickerTallerThanAPageTurnsAWholeScreenFromIt() {
+        val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
+        val form = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(View(activity).apply { minimumHeight = 200 })
+            addView(View(activity).apply { minimumHeight = 100 })
+            addView(View(activity).apply {
+                minimumHeight = 950
+                keepsWithPrevious = true
+            })
+            addView(View(activity).apply { minimumHeight = 300 })
+        }
+        val scroll = ScrollView(activity).apply { addView(form) }
+        val pager = InkScrollPager(activity, scroll)
+        activity.setContentView(LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(scroll, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 1000))
+            addView(pager)
+        })
+        val content = activity.findViewById<View>(android.R.id.content)
+        shadowOf(Looper.getMainLooper()).idle()
+        render(content, A9_WIDTH, 1200)
+        shadowOf(Looper.getMainLooper()).idle()
+        render(content, A9_WIDTH, 1200)
+        val next = pager.find<InkButton>().single { it.contentDescription == activity.getString(R.string.page_next) }
+
+        next.performClick()
+        assertEquals(200, scroll.scrollY)
+        next.performClick()
+        assertEquals(1200, scroll.scrollY)
     }
 
     @Test fun aRowUnderTheKeyboardStaysWhereItIsAndOnlyWhatIsAboveItMovesUp() {

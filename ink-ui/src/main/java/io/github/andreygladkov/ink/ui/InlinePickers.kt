@@ -123,7 +123,7 @@ class InlinePickers(private val context: Context, private val gapPx: Int) {
     }
 
     private fun add(key: String, button: InkButton, open: (Bundle?) -> Editor): FrameLayout {
-        val slot = FrameLayout(context)
+        val slot = FrameLayout(context).apply { keepsWithPrevious = true }
         pickers[key] = Picker(button, slot, open)
         button.setOnClickListener { toggle(key) }
         return slot

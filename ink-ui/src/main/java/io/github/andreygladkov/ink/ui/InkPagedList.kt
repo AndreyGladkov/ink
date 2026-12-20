@@ -95,6 +95,14 @@ class InkPagedList(
     var page = 0
         private set
 
+    /** Takes the page buttons and number out of the row while its ends hold the actions of a passing mode, such as a selection. */
+    var isPagerHidden = false
+        set(value) {
+            field = value
+            label.visibility = if (value) INVISIBLE else VISIBLE
+            updateFooter()
+        }
+
     val pageCount: Int
         get() {
             val current = breaker ?: return 1
@@ -392,8 +400,8 @@ class InkPagedList(
         val count = adapter?.count ?: 0
         val hasFirst = page > 0
         val hasLast = page < current.knownPages - 1
-        prev.visibility = if (if (anchorEnd) hasLast else hasFirst) VISIBLE else INVISIBLE
-        next.visibility = if (if (anchorEnd) hasFirst else hasLast) VISIBLE else INVISIBLE
+        prev.visibility = pagerVisibility(if (anchorEnd) hasLast else hasFirst)
+        next.visibility = pagerVisibility(if (anchorEnd) hasFirst else hasLast)
         startSlot.invalidate()
         endSlot.invalidate()
         label.text = when {
@@ -404,6 +412,12 @@ class InkPagedList(
             else -> context.getString(R.string.page_of_unknown, page + 1)
         }
         fitNumberIcon()
+    }
+
+    private fun pagerVisibility(shown: Boolean) = when {
+        isPagerHidden -> GONE
+        shown -> VISIBLE
+        else -> INVISIBLE
     }
 
     private fun repaginate(forcedStart: Int? = null): Boolean {

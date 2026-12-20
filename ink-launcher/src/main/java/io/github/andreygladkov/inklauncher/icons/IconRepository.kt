@@ -145,7 +145,7 @@ class IconRepository(private val context: Context, private val catalog: AppCatal
         }
     }
 
-    private fun system(key: AppKey, sizePx: Int): Bitmap? = cached("app:${key.flatten()}@${catalog.version(key.packageName)}:$sizePx") {
+    private fun system(key: AppKey, sizePx: Int): Bitmap? = cached("app$SYSTEM_ICON_RENDERING:${key.flatten()}@${catalog.version(key.packageName)}:$sizePx") {
         val drawable = catalog.icon(key)
         InkIcons.monochromeLayer(drawable, sizePx) ?: drawable?.let { InkIcons.dithered(it, sizePx) }
     }
@@ -168,5 +168,6 @@ class IconRepository(private val context: Context, private val catalog: AppCatal
         const val MAX_DISK_FILES = 4000
         const val MEMORY_BYTES = 8 * 1024 * 1024
         const val FOLDER_PREVIEW = 4
+        const val SYSTEM_ICON_RENDERING = 2
     }
 }

@@ -20,7 +20,9 @@ import android.text.TextUtils
 import android.text.format.Formatter
 import android.util.Size
 import android.view.Gravity
+import android.view.MotionEvent
 import android.view.View
+import android.view.ViewGroup
 import android.view.inputmethod.InputMethodManager
 import android.widget.FrameLayout
 import android.widget.LinearLayout
@@ -35,9 +37,11 @@ import io.github.andreygladkov.ink.ui.InkPagedList
 import io.github.andreygladkov.ink.ui.InkTextView
 import io.github.andreygladkov.ink.ui.InkWindow
 import io.github.andreygladkov.ink.ui.confirmBeforeAction
+import io.github.andreygladkov.ink.ui.iconButton
 import io.github.andreygladkov.inkmessages.Labels
 import io.github.andreygladkov.inkmessages.MessageDates
 import io.github.andreygladkov.inkmessages.R
+import io.github.andreygladkov.ink.R as InkR
 import io.github.andreygladkov.inkmessages.compose.ComposeActivity
 import io.github.andreygladkov.inkmessages.contacts.Blocking
 import io.github.andreygladkov.inkmessages.contacts.ContactDirectory
@@ -82,6 +86,8 @@ class ThreadActivity : Activity() {
     private var highlighted: Long? = null
     private val rows = HashMap<Long, BubbleRow>()
     private var backCallback: Any? = null
+    private var selectionControls: List<View> = emptyList()
+    private var leavingSelection = false
     private var activeSims: List<Sim> = emptyList()
     private var shown: List<Message>? = null
     private var imageSizes: Map<Long, Size?> = emptyMap()
@@ -319,11 +325,20 @@ class ThreadActivity : Activity() {
         composeBar.visibility = View.GONE
         val isDefault = SmsRole.isDefault(this)
         val text = message.text.takeIf(String::isNotEmpty)
-        val copy = InkButton(this).apply {
-            setText(R.string.copy)
+        val copy = iconButton(this, R.drawable.ic_copy, getString(R.string.copy)).apply {
             isEnabled = text != null
             setOnClickListener {
                 getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText(null, text))
+                clearSelection()
+            }
+        }
+        val delete = iconButton(this, InkR.drawable.ic_delete, getString(R.string.delete)).apply {
+            iconPosition = InkButton.IconPosition.START
+            maxLines = 1
+            isEnabled = isDefault
+            confirmBeforeAction(R.string.delete_message_confirm, onArmed = { isBordered = true }) {
+                val app = applicationContext
+                Loader.executor.execute { MessageEdits(app.contentResolver).delete(message) }
                 clearSelection()
             }
         }
@@ -335,22 +350,13 @@ class ThreadActivity : Activity() {
                 clearSelection()
             }
         }
-        val delete = InkButton(this).apply {
-            setText(R.string.delete)
-            isEnabled = isDefault
-            confirmBeforeAction(R.string.delete_message_confirm) {
-                val app = applicationContext
-                Loader.executor.execute { MessageEdits(app.contentResolver).delete(message) }
-                clearSelection()
-            }
-        }
-        val cancel = InkButton(this).apply {
-            setText(R.string.cancel)
-            setOnClickListener { clearSelection() }
-        }
-        actionSlot.removeAllViews()
-        actionSlot.addView(buttonRow(copy, forward, delete, cancel))
+        removeSelectionControls()
+        list.addFooterView(copy, atStart = true)
+        list.addFooterView(delete)
+        actionSlot.addView(buttonRow(forward, maxLabelScale = 1f))
+        selectionControls = listOf(copy, delete, actionSlot)
         actionSlot.visibility = View.VISIBLE
+        list.isPagerHidden = true
         watchBack(true)
     }
 
@@ -359,10 +365,34 @@ class ThreadActivity : Activity() {
         highlighted = null
         rows.values.forEach { it.isHighlighted = false }
         actionSlot.visibility = View.GONE
-        actionSlot.removeAllViews()
+        list.isPagerHidden = false
+        removeSelectionControls()
         updateComposeBar()
         composeBar.field.setText(drafts.get(threadId))
         watchBack(false)
+    }
+
+    private fun removeSelectionControls() {
+        selectionControls.filter { it !== actionSlot }.forEach { (it.parent as? ViewGroup)?.removeView(it) }
+        selectionControls = emptyList()
+        actionSlot.removeAllViews()
+    }
+
+    /** While a message is selected, a tap anywhere but on its actions only leaves the selection. */
+    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+        if (event.actionMasked == MotionEvent.ACTION_DOWN) {
+            leavingSelection = selected != null && selectionControls.none { it.isUnder(event) }
+        }
+        if (!leavingSelection) return super.dispatchTouchEvent(event)
+        if (event.actionMasked == MotionEvent.ACTION_UP) clearSelection()
+        if (event.actionMasked == MotionEvent.ACTION_UP || event.actionMasked == MotionEvent.ACTION_CANCEL) leavingSelection = false
+        return true
+    }
+
+    private fun View.isUnder(event: MotionEvent): Boolean {
+        if (!isShown) return false
+        val at = IntArray(2).also(::getLocationOnScreen)
+        return event.rawX >= at[0] && event.rawX < at[0] + width && event.rawY >= at[1] && event.rawY < at[1] + height
     }
 
     /** Back first leaves the selection; on API 33+ only a registered callback sees it. */
@@ -373,7 +403,7 @@ class ThreadActivity : Activity() {
         backCallback = if (enabled) OnBackInvokedCallback { clearSelection() }.also { dispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, it) } else null
     }
 
-    private fun buttonRow(vararg buttons: InkButton) = InkButtonRow(this, dp(ROW_GAP_DP), InkStyle.SECONDARY_SCALE).apply {
+    private fun buttonRow(vararg buttons: InkButton, maxLabelScale: Float = InkStyle.SECONDARY_SCALE) = InkButtonRow(this, dp(ROW_GAP_DP), maxLabelScale).apply {
         setPadding(dp(ROW_GAP_DP), dp(ROW_GAP_DP), dp(ROW_GAP_DP), dp(ROW_GAP_DP))
         buttons.forEach(::addButton)
     }
