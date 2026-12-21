@@ -18,10 +18,9 @@ class TimerTest {
     }
 
     @Test fun theScreenRedrawsWhenTheShownValueChanges() {
-        assertEquals(5_000, TimerLabels.untilChange(125_000))
-        assertEquals(60_000, TimerLabels.untilChange(120_000))
-        assertEquals(1_000, TimerLabels.untilChange(61_000))
-        assertEquals(1_000, TimerLabels.untilChange(60_000))
+        assertEquals(1_000, TimerLabels.untilChange(120_000))
+        assertEquals(250, TimerLabels.untilChange(125_250))
         assertEquals(300, TimerLabels.untilChange(42_300))
+        assertEquals(1_000, TimerLabels.untilChange(0))
     }
 }

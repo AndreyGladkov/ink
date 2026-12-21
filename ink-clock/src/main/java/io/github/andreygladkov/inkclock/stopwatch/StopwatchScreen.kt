@@ -2,18 +2,20 @@ package io.github.andreygladkov.inkclock.stopwatch
 
 import android.app.Activity
 import android.view.Gravity
+import android.view.View
 import android.widget.LinearLayout
 import io.github.andreygladkov.ink.eink.InkStyle
-import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkPagedList
 import io.github.andreygladkov.ink.ui.InkTextView
+import io.github.andreygladkov.ink.ui.TabularDigits
 import io.github.andreygladkov.ink.ui.iconButton
 import io.github.andreygladkov.inkclock.R
 import io.github.andreygladkov.inkclock.TabScreen
 import java.time.Instant
 import kotlin.math.roundToInt
+import io.github.andreygladkov.ink.R as InkR
 
-/** Seconds tick only while this tab is on screen; the notification shows a fixed start time instead. */
+/** The time ticks only while this tab is on screen; the notification shows a fixed start time instead. */
 class StopwatchScreen(private val activity: Activity) : LinearLayout(activity), TabScreen {
     private val store = StopwatchStore.of(activity)
     private val padding = dp(PADDING_DP)
@@ -23,21 +25,32 @@ class StopwatchScreen(private val activity: Activity) : LinearLayout(activity), 
         gravity = Gravity.CENTER_HORIZONTAL
         maxLines = 1
     }
-    private val secondaryAction = InkButton(activity)
-
     /** Start, pause or resume, from the page row where the other tabs keep their main action. */
     val primaryAction = iconButton(activity, R.drawable.ic_play, "")
-    private val laps = InkPagedList(activity)
+
+    private val lapAction = iconButton(activity, R.drawable.ic_lap, activity.getString(R.string.lap)).apply {
+        setOnClickListener { StopwatchActions.lap(activity); show() }
+    }
+    private val resetAction = iconButton(activity, InkR.drawable.ic_close, activity.getString(R.string.reset)).apply {
+        setOnClickListener { StopwatchActions.reset(activity); show() }
+    }
+    private var deskClockAction: View? = null
+
+    /** Its page row is the tab's page row, so the page buttons share the row with the actions. */
+    val laps = InkPagedList(activity)
     private var shownLaps: List<Long>? = null
-    private val tick = Runnable { show() }
+    private var shown = Stopwatch()
+    private val tick = Runnable { showElapsed() }
 
     init {
         orientation = VERTICAL
         addView(elapsed, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply { topMargin = padding })
         addView(laps, LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f).apply { topMargin = padding })
-        addView(secondaryAction, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply {
-            setMargins(padding, padding / 2, padding, padding)
-        })
+    }
+
+    override fun endActions(deskClock: View): List<View> {
+        deskClockAction = deskClock
+        return listOf(deskClock, lapAction, resetAction)
     }
 
     override fun onResume() = show()
@@ -47,37 +60,25 @@ class StopwatchScreen(private val activity: Activity) : LinearLayout(activity), 
     }
 
     private fun show() {
-        removeCallbacks(tick)
         val stopwatch = store.stopwatch()
-        val now = now()
-        val ms = stopwatch.elapsed(now)
-        elapsed.text = StopwatchLabels.elapsed(ms, tenths = !stopwatch.isRunning)
+        shown = stopwatch
+        val isPaused = !stopwatch.isIdle && !stopwatch.isRunning
+        lapAction.visibility = if (stopwatch.isRunning) VISIBLE else GONE
+        resetAction.visibility = if (isPaused) VISIBLE else GONE
+        deskClockAction?.visibility = if (stopwatch.isIdle) VISIBLE else GONE
         when {
-            stopwatch.isIdle -> {
-                secondaryAction.visibility = GONE
-                bindIcon(R.drawable.ic_play, R.string.start) { StopwatchActions.start(activity) }
-            }
-            stopwatch.isRunning -> {
-                secondaryAction.visibility = VISIBLE
-                bind(secondaryAction, R.string.lap) { StopwatchActions.lap(activity) }
-                bindIcon(R.drawable.ic_pause, R.string.pause) { StopwatchActions.pause(activity) }
-                postDelayed(tick, SECOND_MS - ms % SECOND_MS)
-            }
-            else -> {
-                secondaryAction.visibility = VISIBLE
-                bind(secondaryAction, R.string.reset) { StopwatchActions.reset(activity) }
-                bindIcon(R.drawable.ic_play, R.string.resume) { StopwatchActions.start(activity) }
-            }
+            stopwatch.isIdle -> bindIcon(R.drawable.ic_play, R.string.start) { StopwatchActions.start(activity) }
+            stopwatch.isRunning -> bindIcon(R.drawable.ic_pause, R.string.pause) { StopwatchActions.pause(activity) }
+            else -> bindIcon(R.drawable.ic_play, R.string.resume) { StopwatchActions.start(activity) }
         }
         showLaps(stopwatch)
+        showElapsed()
     }
 
-    private fun bind(button: InkButton, label: Int, action: () -> Unit) {
-        button.setText(label)
-        button.setOnClickListener {
-            action()
-            show()
-        }
+    private fun showElapsed() {
+        removeCallbacks(tick)
+        elapsed.text = TabularDigits.apply(StopwatchLabels.elapsed(shown.elapsed(now()), hundredths = true))
+        if (shown.isRunning) postDelayed(tick, TICK_MS)
     }
 
     private fun bindIcon(icon: Int, description: Int, action: () -> Unit) {
@@ -103,15 +104,20 @@ class StopwatchScreen(private val activity: Activity) : LinearLayout(activity), 
     private fun lapRow(number: Int, length: Long, total: Long) = LinearLayout(activity).apply {
         orientation = HORIZONTAL
         setPadding(padding, dp(InkPagedList.ROW_PADDING_DP), padding, dp(InkPagedList.ROW_PADDING_DP))
-        addView(InkTextView(activity).apply { text = activity.getString(R.string.lap_number, number) }, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
         addView(InkTextView(activity).apply {
-            text = StopwatchLabels.elapsed(length, tenths = true)
-            isBold = true
+            text = activity.getString(R.string.lap_number, number)
+            maxLines = 1
         }, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
         addView(InkTextView(activity).apply {
-            text = StopwatchLabels.elapsed(total, tenths = true)
+            text = TabularDigits.apply(StopwatchLabels.elapsed(length, hundredths = true))
+            isBold = true
+            maxLines = 1
+        }, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
+        addView(InkTextView(activity).apply {
+            text = TabularDigits.apply(StopwatchLabels.elapsed(total, hundredths = true))
             textScale = InkStyle.SECONDARY_SCALE
             gravity = Gravity.END
+            maxLines = 1
         }, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
     }
 
@@ -122,6 +128,7 @@ class StopwatchScreen(private val activity: Activity) : LinearLayout(activity), 
     private companion object {
         const val BIG_SCALE = 3f
         const val PADDING_DP = 16f
-        const val SECOND_MS = 1000L
+        /** An e-ink panel shows far fewer frames than a hundredth a second, so the hundredths are sampled at about its pace. */
+        const val TICK_MS = 50L
     }
 }

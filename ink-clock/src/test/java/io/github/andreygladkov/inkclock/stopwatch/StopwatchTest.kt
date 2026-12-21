@@ -18,8 +18,11 @@ class StopwatchTest {
     }
 
     @Test fun elapsedTimeIsFormattedWithHoursOnlyWhenNeeded() {
-        assertEquals("01:01", StopwatchLabels.elapsed(61_250, tenths = false))
-        assertEquals("01:01.2", StopwatchLabels.elapsed(61_250, tenths = true))
-        assertEquals("1:00:05", StopwatchLabels.elapsed(3_605_000, tenths = false))
+        assertEquals("01:01", StopwatchLabels.elapsed(61_257, hundredths = false))
+        assertEquals("01:01.25", StopwatchLabels.elapsed(61_257, hundredths = true))
+        assertEquals("00:00.05", StopwatchLabels.elapsed(50, hundredths = true))
+        assertEquals("1:00:05", StopwatchLabels.elapsed(3_605_000, hundredths = false))
+        assertEquals("59:59.99", StopwatchLabels.elapsed(3_599_999, hundredths = true))
+        assertEquals("1:00:05", StopwatchLabels.elapsed(3_605_120, hundredths = true))
     }
 }

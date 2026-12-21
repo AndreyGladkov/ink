@@ -10,6 +10,7 @@ import io.github.andreygladkov.ink.ui.DigitField
 import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkButtonRow
 import io.github.andreygladkov.ink.ui.InkTextView
+import io.github.andreygladkov.ink.ui.TabularDigits
 import io.github.andreygladkov.ink.ui.iconButton
 import io.github.andreygladkov.inkclock.R
 import io.github.andreygladkov.inkclock.TabScreen
@@ -17,6 +18,7 @@ import io.github.andreygladkov.inkclock.alarm.AlarmLabels
 import java.time.Instant
 import java.time.ZoneId
 import kotlin.math.roundToInt
+import io.github.andreygladkov.ink.R as InkR
 
 class TimerScreen(private val activity: Activity) : LinearLayout(activity), TabScreen {
     private val labels = TimerLabels(activity)
@@ -39,30 +41,25 @@ class TimerScreen(private val activity: Activity) : LinearLayout(activity), TabS
         addView(quickStarts, wide())
     }
 
-    /** Starts the typed time from the page row, where the new alarm is on the alarms tab; shown only once a time is typed. */
-    val startAction = iconButton(activity, R.drawable.ic_play, activity.getString(R.string.start)).apply {
-        setOnClickListener { start(entryMs()) }
+    /** Start, pause or resume, from the page row where the other tabs keep their main action; before a start shown only once a time is typed. */
+    val primaryAction = iconButton(activity, R.drawable.ic_play, activity.getString(R.string.start))
+
+    private val resetAction = iconButton(activity, InkR.drawable.ic_close, activity.getString(R.string.reset)).apply {
+        setOnClickListener { TimerActions.reset(activity); show() }
     }
+    private var deskClockAction: View? = null
 
     private val remaining = big()
     private val until = InkTextView(activity).apply { gravity = Gravity.CENTER_HORIZONTAL }
-    private val pauseResume = InkButton(activity)
     private val running = LinearLayout(activity).apply {
         orientation = VERTICAL
         addView(remaining, wide().apply { topMargin = dp(PADDING_DP) })
         addView(until, wide().apply { topMargin = gap })
         addView(View(activity), LayoutParams(0, 0, 1f))
-        addView(InkButtonRow(activity, gap, 1f).apply {
-            addButton(pauseResume)
-            addButton(InkButton(activity).apply {
-                setText(R.string.add_minute)
-                setOnClickListener { TimerActions.addMinute(activity); show() }
-            })
-            addButton(InkButton(activity).apply {
-                setText(R.string.reset)
-                setOnClickListener { TimerActions.reset(activity); show() }
-            })
-        }, wide())
+        addView(InkButton(activity).apply {
+            setText(R.string.add_minute)
+            setOnClickListener { TimerActions.addMinute(activity); show() }
+        }, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply { gravity = Gravity.CENTER_HORIZONTAL })
     }
     private val tick = Runnable { show() }
 
@@ -73,6 +70,11 @@ class TimerScreen(private val activity: Activity) : LinearLayout(activity), TabS
         addView(setup, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         addView(running, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         showEntry()
+    }
+
+    override fun endActions(deskClock: View): List<View> {
+        deskClockAction = deskClock
+        return listOf(deskClock, resetAction)
     }
 
     override fun onResume() = show()
@@ -88,36 +90,45 @@ class TimerScreen(private val activity: Activity) : LinearLayout(activity), TabS
         setup.visibility = if (timer == Timer.Idle) VISIBLE else GONE
         showStart()
         running.visibility = if (timer == Timer.Idle) GONE else VISIBLE
+        resetAction.visibility = if (timer == Timer.Idle) GONE else VISIBLE
+        deskClockAction?.visibility = if (timer == Timer.Idle) VISIBLE else GONE
         when (timer) {
-            Timer.Idle -> showQuickStarts()
+            Timer.Idle -> {
+                bindPrimary(R.drawable.ic_play, R.string.start) { start(entryMs()) }
+                showQuickStarts()
+            }
             is Timer.Running -> {
                 val left = timer.remaining(now())
-                remaining.text = labels.remaining(left)
+                remaining.text = TabularDigits.apply(labels.countdown(left))
                 until.text = withLabel(timer.label, activity.getString(R.string.timer_until,
                     AlarmLabels(activity).time(Instant.ofEpochMilli(timer.endsAt).atZone(ZoneId.systemDefault()))))
-                pauseResume.setText(R.string.pause)
-                pauseResume.setOnClickListener { TimerActions.pause(activity); show() }
+                bindPrimary(R.drawable.ic_pause, R.string.pause) { TimerActions.pause(activity); show() }
                 postDelayed(tick, TimerLabels.untilChange(left))
             }
             is Timer.Paused -> {
-                remaining.text = labels.remaining(timer.remainingMs)
+                remaining.text = TabularDigits.apply(labels.countdown(timer.remainingMs))
                 until.text = withLabel(timer.label, activity.getString(R.string.timer_on_pause))
-                pauseResume.setText(R.string.resume)
-                pauseResume.setOnClickListener { TimerActions.resume(activity); show() }
+                bindPrimary(R.drawable.ic_play, R.string.resume) { TimerActions.resume(activity); show() }
             }
         }
+    }
+
+    private fun bindPrimary(icon: Int, description: Int, action: () -> Unit) {
+        primaryAction.icon = icon
+        primaryAction.contentDescription = activity.getString(description)
+        primaryAction.setOnClickListener { action() }
     }
 
     private fun withLabel(label: String, status: String) = listOf(label, status).filter { it.isNotBlank() }.joinToString(" · ")
 
     private fun showEntry() {
         val (hours, minutes, seconds) = entry.groups()
-        entryView.text = activity.getString(R.string.timer_entry, hours, minutes, seconds)
+        entryView.text = TabularDigits.apply(activity.getString(R.string.timer_entry, hours, minutes, seconds))
         showStart()
     }
 
     private fun showStart() {
-        startAction.visibility = if (store.timer() == Timer.Idle && entryMs() > 0) VISIBLE else INVISIBLE
+        primaryAction.visibility = if (store.timer() != Timer.Idle || entryMs() > 0) VISIBLE else INVISIBLE
     }
 
     private fun showQuickStarts() {

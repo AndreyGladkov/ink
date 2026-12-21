@@ -127,7 +127,7 @@ object ClockNotifications {
             stopwatch.isIdle -> return manager(context).cancel(ID_STOPWATCH)
             stopwatch.isRunning -> context.getString(R.string.stopwatch_since,
                 AlarmLabels(context).time(zoned(stopwatch.startedAt!! - stopwatch.elapsedMs)))
-            else -> context.getString(R.string.stopwatch_paused, StopwatchLabels.elapsed(stopwatch.elapsedMs, tenths = false))
+            else -> context.getString(R.string.stopwatch_paused, StopwatchLabels.elapsed(stopwatch.elapsedMs, hundredths = false))
         }
         manager(context).notify(ID_STOPWATCH, status(context, Tab.STOPWATCH).setContentTitle(title).build())
     }

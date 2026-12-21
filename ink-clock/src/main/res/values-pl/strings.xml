@@ -79,6 +79,7 @@
     <string name="pomodoro_begin_break">Zacznij przerwę</string>
     <string name="pomodoro_skip_break">Pomiń</string>
     <string name="pomodoro_today">Dziś %1$d z %2$d</string>
+    <string name="pomodoro_until_long_break">długa przerwa za %1$d</string>
     <string name="pomodoro_work_done">Praca skończona</string>
     <string name="pomodoro_break_done">Koniec przerwy</string>
     <string name="pomodoro_start_work">Zacząć %1$d min pracy?</string>

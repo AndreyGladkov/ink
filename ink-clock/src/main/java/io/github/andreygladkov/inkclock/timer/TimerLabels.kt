@@ -3,8 +3,14 @@ package io.github.andreygladkov.inkclock.timer
 import android.content.Context
 import io.github.andreygladkov.inkclock.R
 
-/** Above a minute only whole minutes are shown, so the e-ink panel redraws once a minute rather than every second. */
 class TimerLabels(private val context: Context) {
+    fun countdown(ms: Long): String {
+        val seconds = ceilDiv(ms, SECOND_MS)
+        val hours = seconds / 3600
+        return if (hours > 0) "%d:%02d:%02d".format(hours, seconds / 60 % 60, seconds % 60)
+        else "%02d:%02d".format(seconds / 60, seconds % 60)
+    }
+
     fun remaining(ms: Long): String {
         val seconds = ceilDiv(ms, SECOND_MS)
         if (seconds < 60) return context.getString(R.string.duration_seconds, seconds)
@@ -35,12 +41,8 @@ class TimerLabels(private val context: Context) {
         const val SECOND_MS = 1000L
         const val MINUTE_MS = 60_000L
 
-        /** How long the shown remaining time stays the same, so the screen redraws exactly when it changes. */
-        fun untilChange(remainingMs: Long): Long = when {
-            remainingMs <= 0 -> SECOND_MS
-            remainingMs <= MINUTE_MS -> (remainingMs - 1) % SECOND_MS + 1
-            else -> (remainingMs - 1) % MINUTE_MS + 1
-        }
+        /** How long the shown countdown stays the same, so the screen redraws exactly when it changes. */
+        fun untilChange(remainingMs: Long): Long = if (remainingMs <= 0) SECOND_MS else (remainingMs - 1) % SECOND_MS + 1
 
         private fun ceilDiv(a: Long, b: Long) = (a + b - 1) / b
     }

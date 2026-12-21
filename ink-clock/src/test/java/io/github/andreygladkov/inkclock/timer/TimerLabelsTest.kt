@@ -13,6 +13,14 @@ import kotlin.test.assertEquals
 class TimerLabelsTest {
     private val labels = TimerLabels(ApplicationProvider.getApplicationContext<Application>())
 
+    @Test fun theCountdownShowsWholeSecondsRoundedUp() {
+        assertEquals("05:00", labels.countdown(300_000))
+        assertEquals("05:00", labels.countdown(299_001))
+        assertEquals("00:45", labels.countdown(44_100))
+        assertEquals("1:05:09", labels.countdown(3_909_000))
+        assertEquals("00:00", labels.countdown(0))
+    }
+
     @Test fun aboveAMinuteOnlyWholeMinutesAreShownRoundedUp() {
         assertEquals("13 мин", labels.remaining(12 * 60_000 + 1))
         assertEquals("1 ч 5 мин", labels.remaining(65 * 60_000))
