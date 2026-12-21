@@ -113,6 +113,26 @@ class TimerScreenTest {
         assertEquals(90_000, (store.timer() as Timer.Running).durationMs)
     }
 
+    @Test fun presetsAreAlwaysShownBelowTheRecentDurations() {
+        val fresh = open()
+        val presets = listOf("10 мин", "30 мин", "1 ч").map { button(fresh, it) }
+        val presetRow = presets.first().parent as InkButtonRow
+        assertEquals(presets, (0 until presetRow.childCount).map(presetRow::getChildAt))
+        presets.last().performClick()
+        assertEquals(3_600_000, (store.timer() as Timer.Running).durationMs)
+        TimerActions.reset(context)
+
+        store.remember(90_000L)
+        val activity = open()
+        assertPureBlackAndWhite(render(contentRoot(activity)))
+        val recent = button(activity, "1 мин 30 с")
+        val ten = button(activity, "10 мин")
+        assertTrue(recent.parent !== ten.parent)
+        val recentTop = IntArray(2).also(recent::getLocationInWindow)[1]
+        val tenTop = IntArray(2).also(ten::getLocationInWindow)[1]
+        assertTrue(recentTop < tenTop, "recent at $recentTop, presets at $tenTop")
+    }
+
     @Test fun aLabelledTimerShowsItsLabel() {
         TimerActions.start(context, 300_000, label = "Чай")
         val activity = open()

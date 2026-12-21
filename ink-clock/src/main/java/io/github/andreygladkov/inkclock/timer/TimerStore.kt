@@ -37,14 +37,16 @@ class TimerStore(private val prefs: SharedPreferences) {
         }
     }
 
-    fun recent(): List<Long> = prefs.getString(KEY_RECENT, "").orEmpty().split(',').mapNotNull(String::toLongOrNull)
+    fun recent(): List<Long> = prefs.getString(KEY_RECENT, "").orEmpty().split(',').mapNotNull(String::toLongOrNull).filter { it !in PRESETS }
 
     fun remember(durationMs: Long) = prefs.edit(commit = true) {
-        putString(KEY_RECENT, (listOf(durationMs) + recent().filter { it != durationMs }).take(RECENT_COUNT).joinToString(","))
+        val durations = (listOf(durationMs) + recent()).distinct().filter { it !in PRESETS }
+        putString(KEY_RECENT, durations.take(RECENT_COUNT).joinToString(","))
     }
 
     companion object {
         const val RECENT_COUNT = 4
+        val PRESETS = listOf(10 * 60_000L, 30 * 60_000L, 60 * 60_000L)
         private const val PREFS = "timer"
         private const val KEY_DURATION = "duration"
         private const val KEY_ENDS_AT = "ends_at"

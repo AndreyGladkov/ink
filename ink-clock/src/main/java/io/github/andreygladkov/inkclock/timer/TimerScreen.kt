@@ -28,7 +28,7 @@ class TimerScreen(private val activity: Activity) : LinearLayout(activity), TabS
         bigText()
         onDone = { start(entryMs()) }
     }
-    private val recent = LinearLayout(activity).apply { orientation = VERTICAL }
+    private val quickStarts = LinearLayout(activity).apply { orientation = VERTICAL }
     private val setup = LinearLayout(activity).apply {
         orientation = VERTICAL
         addView(entryView, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply {
@@ -36,7 +36,7 @@ class TimerScreen(private val activity: Activity) : LinearLayout(activity), TabS
             topMargin = dp(PADDING_DP)
         })
         addView(View(activity), LayoutParams(0, 0, 1f))
-        addView(recent, wide())
+        addView(quickStarts, wide())
     }
 
     /** Starts the typed time from the page row, where the new alarm is on the alarms tab; shown only once a time is typed. */
@@ -89,7 +89,7 @@ class TimerScreen(private val activity: Activity) : LinearLayout(activity), TabS
         showStart()
         running.visibility = if (timer == Timer.Idle) GONE else VISIBLE
         when (timer) {
-            Timer.Idle -> showRecent()
+            Timer.Idle -> showQuickStarts()
             is Timer.Running -> {
                 val left = timer.remaining(now())
                 remaining.text = labels.remaining(left)
@@ -120,20 +120,22 @@ class TimerScreen(private val activity: Activity) : LinearLayout(activity), TabS
         startAction.visibility = if (store.timer() == Timer.Idle && entryMs() > 0) VISIBLE else INVISIBLE
     }
 
-    private fun showRecent() {
-        recent.removeAllViews()
-        val durations = store.recent()
-        if (durations.isEmpty()) return
-        recent.addView(InkButtonRow(activity, gap, InkStyle.SECONDARY_SCALE, isDivided = true).apply {
-            durations.forEach { duration ->
-                addButton(InkButton(activity).apply {
-                    text = labels.duration(duration)
-                    isBordered = false
-                    setPadding(0, paddingTop, 0, paddingBottom)
-                    setOnClickListener { start(duration) }
-                })
-            }
-        }, wide().apply { topMargin = gap })
+    private fun showQuickStarts() {
+        quickStarts.removeAllViews()
+        listOf(store.recent(), TimerStore.PRESETS).filter { it.isNotEmpty() }.forEach { durations ->
+            quickStarts.addView(durationRow(durations), wide().apply { topMargin = gap })
+        }
+    }
+
+    private fun durationRow(durations: List<Long>) = InkButtonRow(activity, gap, InkStyle.SECONDARY_SCALE, isDivided = true).apply {
+        durations.forEach { duration ->
+            addButton(InkButton(activity).apply {
+                text = labels.duration(duration)
+                isBordered = false
+                setPadding(0, paddingTop, 0, paddingBottom)
+                setOnClickListener { start(duration) }
+            })
+        }
     }
 
     private fun start(durationMs: Long) {
