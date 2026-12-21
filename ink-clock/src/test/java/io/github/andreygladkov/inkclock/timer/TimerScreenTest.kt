@@ -23,6 +23,7 @@ import io.github.andreygladkov.ink.ui.InkTextView
 import io.github.andreygladkov.ink.ui.InkButtonRow
 import io.github.andreygladkov.ink.ui.InkTabBar
 import io.github.andreygladkov.inkclock.MainActivity
+import io.github.andreygladkov.inkclock.R
 import io.github.andreygladkov.inkclock.Tab
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -52,7 +53,7 @@ class TimerScreenTest {
 
         button(activity, "Старт").performClick()
         assertIs<Timer.Running>(store.timer())
-        assertTrue("5 мин" in texts(activity) && texts(activity).any { it.startsWith("до ") }, "${texts(activity)}")
+        assertTrue("05:00" in texts(activity) && texts(activity).any { it.startsWith("до ") }, "${texts(activity)}")
         assertTrue(contentRoot(activity).find<InkButton>().none { it.isShown && it.contentDescription == "Новый будильник" })
         assertPureBlackAndWhite(render(contentRoot(activity)))
 
@@ -133,6 +134,24 @@ class TimerScreenTest {
         assertTrue(recentTop < tenTop, "recent at $recentTop, presets at $tenTop")
     }
 
+    @Test fun resetTakesTheDeskClockPlaceAtTheEndOfThePageRowWhileATimerIsSet() {
+        TimerActions.start(context, 300_000)
+        val activity = open()
+        val root = contentRoot(activity)
+        render(root)
+        val reset = button(activity, "Сброс")
+        assertEquals(root.width, IntArray(2).also(reset::getLocationInWindow)[0] + reset.width)
+        assertTrue(root.find<InkButton>().none { it.isShown && it.text.toString() == "Сброс" })
+        val deskClock = root.find<InkButton>().single { it.contentDescription == context.getString(R.string.desk_clock) && it.parent === reset.parent }
+        assertFalse(deskClock.isShown)
+        val addMinute = button(activity, "+1 мин")
+        assertTrue(addMinute.width < root.width / 2, "${addMinute.width} of ${root.width}")
+        reset.performClick()
+        assertEquals(Timer.Idle, store.timer())
+        assertFalse(reset.isShown)
+        assertTrue(deskClock.isShown)
+    }
+
     @Test fun aLabelledTimerShowsItsLabel() {
         TimerActions.start(context, 300_000, label = "Чай")
         val activity = open()
@@ -141,15 +160,21 @@ class TimerScreenTest {
         assertTrue("Чай · на паузе" in texts(activity))
     }
 
-    @Test fun aLabelThatChangesOnPauseStillFitsItsButton() {
+    @Test fun pauseAndResumeTakeTheMainActionSlotOfThePageRow() {
         TimerActions.start(context, 300_000)
         val activity = open()
         render(contentRoot(activity))
-        button(activity, "Пауза").performClick()
-        render(contentRoot(activity))
-        val resume = button(activity, "Продолжить")
-        val available = resume.width - resume.paddingLeft - resume.paddingRight
-        assertTrue(resume.paint.measureText(resume.text.toString()) <= available, "'${resume.text}' overflows $available px")
+        val action = primaryAction(activity)
+        assertEquals("Пауза", action.contentDescription)
+        assertEquals(0, IntArray(2).also(action::getLocationInWindow)[0])
+        assertTrue(contentRoot(activity).find<InkButton>().none { it.isShown && it.text.toString() in setOf("Пауза", "Продолжить") })
+        action.performClick()
+        assertIs<Timer.Paused>(store.timer())
+        assertEquals("Продолжить", action.contentDescription)
+        action.performClick()
+        assertIs<Timer.Running>(store.timer())
+        assertEquals("Пауза", action.contentDescription)
+        assertPureBlackAndWhite(render(contentRoot(activity)))
     }
 
     @Test fun startIsTheMainActionOfThePageRowAndTheTimeSitsWhereTheStopwatchShowsItsTime() {
@@ -167,15 +192,14 @@ class TimerScreenTest {
         assertTrue(root.find<InkButton>().none { it.isShown && it.text.toString() == "Старт" })
         start.performClick()
         render(root)
-        assertFalse(start.isShown)
-        val remaining = root.find<InkTextView>().single { it.isShown && it.text.toString() == "5 мин" }
+        assertEquals("Пауза", start.contentDescription)
+        val remaining = root.find<InkTextView>().single { it.isShown && it.text.toString() == "05:00" }
         assertEquals(entryTop, IntArray(2).also(remaining::getLocationInWindow)[1])
-        assertTrue(button(activity, "Пауза").isShown)
     }
 
     @Test fun startShowsOnlyWhileATimeIsTypedAndKeepsItsSlot() {
         val activity = open()
-        val start = startAction(activity)
+        val start = primaryAction(activity)
         assertEquals(View.INVISIBLE, start.visibility)
         contentRoot(activity).typeDigits("5")
         assertEquals(View.VISIBLE, start.visibility)
@@ -189,8 +213,8 @@ class TimerScreenTest {
     private fun button(activity: MainActivity, label: String) =
         contentRoot(activity).find<InkButton>().filter { it.isShown }.first { it.text.toString() == label || it.contentDescription == label }
 
-    private fun startAction(activity: MainActivity) =
-        contentRoot(activity).find<InkButton>().single { it.contentDescription == "Старт" }
+    private fun primaryAction(activity: MainActivity) =
+        contentRoot(activity).find<InkButton>().single { it.contentDescription in setOf("Старт", "Пауза", "Продолжить") }
 
     private fun texts(activity: MainActivity) = contentRoot(activity).find<InkTextView>().filter { it.isShown }.map { it.text.toString() }
 

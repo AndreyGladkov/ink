@@ -67,7 +67,7 @@ class MainActivity : Activity() {
             Tab.POMODORO to PomodoroScreen(this))
         val content = FrameLayout(this).apply { screens.values.forEach { addView(it.apply { visibility = View.INVISIBLE }) } }
         tabBar = InkTabBar(this, Tab.entries, inkPrefs().getBoolean(InkTabBar.PREF_LABELS, InkTabBar.LABELS_BY_DEFAULT), ::showTab, floating = true)
-        pageRows = Tab.entries.associateWith { tab -> pageRow((screens[tab] as? AlarmListScreen)?.list ?: InkPagedList(this), mainAction(tab)) }
+        pageRows = Tab.entries.associateWith { tab -> pageRow(pagedList(tab), mainAction(tab), endActions(tab)) }
         val bottom = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             addView(InkTabRow(this@MainActivity, tabBar), LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
@@ -195,17 +195,28 @@ class MainActivity : Activity() {
         Tab.ALARMS -> iconButton(this, R.drawable.ic_add, getString(R.string.new_alarm)).apply {
             setOnClickListener { startActivity(AlarmEditActivity.create(this@MainActivity)) }
         }
-        Tab.TIMER -> (screens[tab] as TimerScreen).startAction
+        Tab.TIMER -> (screens[tab] as TimerScreen).primaryAction
         Tab.STOPWATCH -> (screens[tab] as StopwatchScreen).primaryAction
         Tab.POMODORO -> (screens[tab] as PomodoroScreen).primaryAction
     }
 
-    /** The tab's main action at the start, the desk clock at the end, and settings on the page number. */
-    private fun pageRow(list: InkPagedList, action: View): View = list.run {
-        addFooterView(action, atStart = true)
-        addFooterView(iconButton(this@MainActivity, R.drawable.ic_desk_clock, getString(R.string.desk_clock)).apply {
+    private fun pagedList(tab: Tab) = when (val screen = screens[tab]) {
+        is AlarmListScreen -> screen.list
+        is StopwatchScreen -> screen.laps
+        else -> InkPagedList(this)
+    }
+
+    private fun endActions(tab: Tab): List<View> {
+        val deskClock = iconButton(this, R.drawable.ic_desk_clock, getString(R.string.desk_clock)).apply {
             setOnClickListener { startActivity(DeskClockActivity.intent(this@MainActivity)) }
-        })
+        }
+        return (screens[tab] as TabScreen).endActions(deskClock)
+    }
+
+    /** The tab's main action at the start, the desk clock or the tab's own way out at the end, and settings on the page number. */
+    private fun pageRow(list: InkPagedList, action: View, endActions: List<View>): View = list.run {
+        addFooterView(action, atStart = true)
+        endActions.forEach(::addFooterView)
         setPageNumberAction(InkR.drawable.ic_settings, getString(InkR.string.settings)) { startActivity(SettingsActivity.intent(this@MainActivity)) }
         detachFooter()
     }

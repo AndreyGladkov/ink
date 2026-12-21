@@ -79,6 +79,7 @@
     <string name="pomodoro_begin_break">Démarrer la pause</string>
     <string name="pomodoro_skip_break">Passer</string>
     <string name="pomodoro_today">Aujourd\'hui : %1$d sur %2$d</string>
+    <string name="pomodoro_until_long_break">longue pause dans %1$d</string>
     <string name="pomodoro_work_done">Travail terminé</string>
     <string name="pomodoro_break_done">Pause terminée</string>
     <string name="pomodoro_start_work">Démarrer %1$d min de travail ?</string>
