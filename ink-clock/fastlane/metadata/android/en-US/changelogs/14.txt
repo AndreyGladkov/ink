@@ -1,0 +1,1 @@
+The timer starts 10 min, 30 min or 1 h in one tap and shows seconds, the stopwatch shows hundredths, and the digits keep still. Pause, reset, lap and skip break moved to the bottom row, and the pomodoro day line is centred and labelled.
