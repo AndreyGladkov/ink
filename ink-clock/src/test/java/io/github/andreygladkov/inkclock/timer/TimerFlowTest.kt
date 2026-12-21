@@ -91,8 +91,14 @@ class TimerFlowTest {
     }
 
     @Test fun recentDurationsAreDistinctAndNewestFirst() {
-        listOf(60_000L, 300_000L, 60_000L, 600_000L, 900_000L, 1_200_000L).forEach { TimerActions.start(context, it) }
-        assertEquals(listOf(1_200_000L, 900_000L, 600_000L, 60_000L), store.recent())
+        listOf(60_000L, 300_000L, 60_000L, 900_000L, 1_200_000L, 1_500_000L).forEach { TimerActions.start(context, it) }
+        assertEquals(listOf(1_500_000L, 1_200_000L, 900_000L, 60_000L), store.recent())
+    }
+
+    @Test fun presetDurationsAreNotRememberedAndDoNotPushOutCustomOnes() {
+        listOf(60_000L, 90_000L, 120_000L, 150_000L).forEach { TimerActions.start(context, it) }
+        TimerStore.PRESETS.forEach { TimerActions.start(context, it) }
+        assertEquals(listOf(150_000L, 120_000L, 90_000L, 60_000L), store.recent())
     }
 
     @Test fun aRebootReschedulesARunningTimer() {
