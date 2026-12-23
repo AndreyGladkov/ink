@@ -180,18 +180,52 @@ class MainActivityTest {
         assertEquals(TaskActivity::class.java.name, shadowOf(activity).nextStartedActivity.component?.className)
     }
 
-    @Test fun aMovedTaskGoesWhereTheMarkIsTapped() {
+    @Test fun aMovedTaskGoesBeforeTheTaskTapped() {
+        Fixtures.write(context, "Дом", home)
+        val flowers = TaskLists.of(context).read("Дом").tasks.last().ref
+        val activity = open(MainActivity.move(context, flowers)).get()
+        assertEquals("Перед какой задачей?", header(activity).text.toString())
+        assertEquals(listOf("Купить молоко\n2,5%\nЗавтра", "Починить кран\n 20 нояб. ", "Полить цветы"), titles(activity))
+        assertPureBlackAndWhite(render(contentRoot(activity)))
+        contentRoot(activity).firstOnPages<InkButton> { it.text.startsWith("Починить кран") }.performClick()
+        assertEquals(home.replace("- [ ] Полить цветы\n", "").replace("- [ ] Починить", "- [ ] Полить цветы\n- [ ] Починить"), Fixtures.read(context, "Дом"))
+        assertEquals("Дом", header(activity).text.toString())
+        assertEquals(null, shadowOf(activity).nextStartedActivity)
+    }
+
+    @Test fun aMovedTaskGoesToTheEndWithItsSubtasks() {
         Fixtures.write(context, "Дом", home)
         val milk = TaskLists.of(context).read("Дом").tasks[0].ref
         val activity = open(MainActivity.move(context, milk)).get()
-        assertEquals("Куда переместить?", header(activity).text.toString())
-        val marks = buttons(activity).filter { it.text.toString() == "Сюда" }
-        assertEquals(2, marks.size)
-        assertPureBlackAndWhite(render(contentRoot(activity)))
-        marks.last().performClick()
-        assertEquals(home.replace("- [ ] Купить молоко 📅 2026-11-25\n\t2,5%\n\t- [ ] Заодно хлеб\n", "")
-            .replace("- [ ] Полить цветы\n", "- [ ] Полить цветы\n- [ ] Купить молоко 📅 2026-11-25\n\t2,5%\n\t- [ ] Заодно хлеб\n"), Fixtures.read(context, "Дом"))
+        contentRoot(activity).firstOnPages<InkButton> { it.text.toString() == "В конец" }.performClick()
+        val block = "- [ ] Купить молоко 📅 2026-11-25\n\t2,5%\n\t- [ ] Заодно хлеб\n"
+        assertEquals(home.replace(block, "") + block, Fixtures.read(context, "Дом"))
+    }
+
+    @Test fun whileMovingABoxChoosesThePlaceAndTheTaskItselfStays() {
+        Fixtures.write(context, "Дом", home)
+        val flowers = TaskLists.of(context).read("Дом").tasks.last().ref
+        val activity = open(MainActivity.move(context, flowers)).get()
+        box(activity, "Отметить «Полить цветы»").performClick()
+        assertEquals(home, Fixtures.read(context, "Дом"))
         assertEquals("Дом", header(activity).text.toString())
+        val again = open(MainActivity.move(context, flowers)).get()
+        box(again, "Отметить «Купить молоко»").performClick()
+        assertTrue(Fixtures.read(context, "Дом").startsWith("# Дом\n- [ ] Полить цветы\n- [ ] Купить молоко"))
+    }
+
+    @Test fun aLongTitleLeavesTheNoteAndTheOverdueDateInView() {
+        val long = "Согласовать итоговый бюджет проекта на первый квартал с финансовым директором, юристами и представителями подрядчика до конца недели"
+        Fixtures.write(context, "Дом", "- [ ] $long 📅 2026-11-20\n\t$long\n")
+        val activity = open().get()
+        render(contentRoot(activity))
+        shadowOf(Looper.getMainLooper()).idle()
+        render(contentRoot(activity))
+        val row = contentRoot(activity).find<InkButton>().single { it.isShown && it.text.startsWith("Согласовать") }
+        val (title, note, due) = row.text.toString().split('\n')
+        assertTrue(title.endsWith("…") && note.endsWith("…"))
+        assertEquals(" 20 нояб. ", due)
+        assertEquals(4, row.lineCount)
     }
 
     @Test fun backLeavesMovingWithoutAMove() {
@@ -285,7 +319,7 @@ class MainActivityTest {
     private fun buttons(activity: MainActivity) = contentRoot(activity).findOnPages<InkButton>()
 
     private fun titles(activity: MainActivity) = buttons(activity)
-        .filter { it.visibility == View.VISIBLE && it.contentDescription == null && it.isClickable && it.icon == 0 && it.text.isNotEmpty() && it.text.toString() !in setOf("Сюда") }
+        .filter { it.visibility == View.VISIBLE && it.contentDescription == null && it.isClickable && it.icon == 0 && it.text.isNotEmpty() && it.text.toString() !in setOf("В конец") }
         .map { it.text.toString() }
 
 

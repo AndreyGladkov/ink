@@ -8,8 +8,8 @@
     <string name="done_tasks">Terminées</string>
     <string name="check">Marquer « %1$s » comme terminée</string>
     <string name="uncheck">Marquer « %1$s » comme non terminée</string>
-    <string name="move_where">Déplacer où ?</string>
-    <string name="move_here">Ici</string>
+    <string name="move_where">Avant quelle tâche ?</string>
+    <string name="move_to_end">À la fin</string>
 
     <string name="today">Aujourd\'hui</string>
     <string name="tomorrow">Demain</string>
@@ -42,7 +42,8 @@
     <string name="remove_repeat">Ne pas répéter</string>
     <string name="reminder">Rappel</string>
     <string name="no_reminder">Aucun rappel</string>
-    <string name="reminder_at">À %1$s</string>
+    <string name="reminder_at">Rappel à %1$s</string>
+    <string name="reminder_on">Rappel : %1$s</string>
     <string name="set_time">Définir une heure</string>
     <string name="change_time">Modifier l\'heure</string>
     <string name="remove_reminder">Retirer l\'heure</string>
@@ -52,8 +53,6 @@
     <string name="reminder_later">Dans une heure</string>
     <string name="subtasks">Sous-tâches</string>
     <string name="add_subtask">Ajouter une sous-tâche</string>
-    <string name="mark_done">Marquer comme terminée</string>
-    <string name="mark_open">Marquer comme non terminée</string>
     <string name="move">Déplacer</string>
     <string name="delete">Supprimer</string>
     <string name="delete_confirm">Supprimer ?</string>
@@ -61,7 +60,7 @@
     <string name="no_done">Aucune tâche terminée</string>
     <string name="done_on">Terminée : %1$s</string>
     <string name="delete_done">Supprimer les tâches terminées</string>
-    <string name="delete_done_confirm">Tout supprimer ?</string>
+    <string name="delete_done_confirm">Supprimer toutes les tâches terminées ?</string>
 
     <string name="lists">Listes</string>
     <string name="prev_list">Liste précédente</string>

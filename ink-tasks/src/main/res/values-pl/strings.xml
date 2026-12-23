@@ -8,8 +8,8 @@
     <string name="done_tasks">Wykonane</string>
     <string name="check">Oznacz „%1$s” jako wykonane</string>
     <string name="uncheck">Oznacz „%1$s” jako niewykonane</string>
-    <string name="move_where">Dokąd przenieść?</string>
-    <string name="move_here">Tutaj</string>
+    <string name="move_where">Przed którym zadaniem?</string>
+    <string name="move_to_end">Na koniec</string>
 
     <string name="today">Dziś</string>
     <string name="tomorrow">Jutro</string>
@@ -42,7 +42,8 @@
     <string name="remove_repeat">Nie powtarzaj</string>
     <string name="reminder">Przypomnienie</string>
     <string name="no_reminder">Bez przypomnienia</string>
-    <string name="reminder_at">O %1$s</string>
+    <string name="reminder_at">Przypomnij o %1$s</string>
+    <string name="reminder_on">Przypomnienie: %1$s</string>
     <string name="set_time">Ustaw godzinę</string>
     <string name="change_time">Zmień godzinę</string>
     <string name="remove_reminder">Usuń godzinę</string>
@@ -52,8 +53,6 @@
     <string name="reminder_later">Za godzinę</string>
     <string name="subtasks">Podzadania</string>
     <string name="add_subtask">Dodaj podzadanie</string>
-    <string name="mark_done">Oznacz jako wykonane</string>
-    <string name="mark_open">Oznacz jako niewykonane</string>
     <string name="move">Przenieś</string>
     <string name="delete">Usuń</string>
     <string name="delete_confirm">Usunąć?</string>
@@ -61,7 +60,7 @@
     <string name="no_done">Nic jeszcze nie wykonano</string>
     <string name="done_on">Wykonano %1$s</string>
     <string name="delete_done">Usuń wykonane</string>
-    <string name="delete_done_confirm">Usunąć wszystkie?</string>
+    <string name="delete_done_confirm">Usunąć wszystkie wykonane?</string>
 
     <string name="lists">Listy</string>
     <string name="prev_list">Poprzednia lista</string>

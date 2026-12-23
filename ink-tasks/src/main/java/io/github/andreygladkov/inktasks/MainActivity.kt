@@ -38,7 +38,7 @@ import io.github.andreygladkov.ink.R as InkR
 class MainActivity : Activity() {
     private sealed interface Row
     private data class TaskRow(val task: Task, val isSubtask: Boolean, val isMoving: Boolean = false) : Row
-    private data class Slot(val before: TaskRef?) : Row
+    private data object MoveToEnd : Row
 
     private val lists get() = TaskLists.of(this)
     private lateinit var look: List<Any>
@@ -194,22 +194,13 @@ class MainActivity : Activity() {
 
     private fun taskRows(tasks: List<Task>): List<Row> = tasks.flatMap { task -> listOf(TaskRow(task, false)) + task.subtasks.map { TaskRow(it, true) } }
 
-    /** No mark next to the task itself: dropping it there would leave it where it is. */
-    private fun moveRows(open: List<Task>, moving: TaskRef): List<Row> {
-        val from = open.indexOfFirst { it.ref == moving }
-        return buildList {
-            open.forEachIndexed { index, task ->
-                if (index != from && index != from + 1) add(Slot(task.ref))
-                add(TaskRow(task, false, isMoving = index == from))
-                task.subtasks.forEach { add(TaskRow(it, true)) }
-            }
-            if (from != open.lastIndex) add(Slot(null))
-        }
-    }
+    /** Only what a task can be put before: its own list, without subtasks. */
+    private fun moveRows(open: List<Task>, moving: TaskRef): List<Row> =
+        open.map { TaskRow(it, false, isMoving = it.ref == moving) } + listOfNotNull(MoveToEnd.takeIf { open.last().ref != moving })
 
     private fun view(row: Row, taskRows: TaskRows): View = when (row) {
         is TaskRow -> taskRows.row(row.task, row.isSubtask, row.isMoving)
-        is Slot -> wideButton(getString(R.string.move_here), InkStyle.SECONDARY_SCALE) { moveBefore(row.before) }
+        MoveToEnd -> wideButton(getString(R.string.move_to_end), InkStyle.SECONDARY_SCALE) { moveBefore(null) }
     }
 
     private fun wideButton(label: String, scale: Float = 1f, onClick: () -> Unit) = LinearLayout(this).apply {
@@ -224,20 +215,25 @@ class MainActivity : Activity() {
 
     /** Rows still hold the refs read before the change until the list is shown again, so taps wait for that. */
     private fun toggle(task: Task): Boolean {
-        if (moving != null || pause.isHolding) return false
+        if (moving != null) {
+            moveBefore(task.ref)
+            return false
+        }
+        if (pause.isHolding) return false
         lists.change(lists.current) { it.setDone(task.ref, !task.isDone, TaskLists.today()) }
         pause.hold()
         return true
     }
 
     private fun open(task: Task) {
-        if (moving != null || pause.isHolding) return
+        if (moving != null) return moveBefore(task.ref)
+        if (pause.isHolding) return
         startActivity(TaskActivity.edit(this, lists.current, task.ref))
     }
 
     private fun moveBefore(before: TaskRef?) {
         val ref = moving ?: return
-        lists.change(lists.current) { it.move(ref, before) }
+        if (before != ref) lists.change(lists.current) { it.move(ref, before) }
         moving = null
         show()
     }

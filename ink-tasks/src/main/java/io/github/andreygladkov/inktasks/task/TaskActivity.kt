@@ -14,9 +14,13 @@ import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import androidx.core.widget.doAfterTextChanged
 import io.github.andreygladkov.ink.eink.InkStyle
+import io.github.andreygladkov.ink.ui.InkAction
+import io.github.andreygladkov.ink.ui.InkActionMenu
 import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkEditText
+import io.github.andreygladkov.ink.ui.InkFormGroup
 import io.github.andreygladkov.ink.ui.InkHeader
 import io.github.andreygladkov.ink.ui.InkScrollPager
 import io.github.andreygladkov.ink.ui.InkTextView
@@ -24,8 +28,8 @@ import io.github.andreygladkov.ink.ui.InkWindow
 import io.github.andreygladkov.ink.ui.InlinePickers
 import io.github.andreygladkov.ink.ui.PermissionGate
 import io.github.andreygladkov.ink.ui.addSection
-import io.github.andreygladkov.ink.ui.confirmBeforeAction
 import io.github.andreygladkov.ink.ui.iconButton
+import io.github.andreygladkov.ink.ui.keepsWithPrevious
 import io.github.andreygladkov.ink.ui.valueRow
 import io.github.andreygladkov.inktasks.MainActivity
 import io.github.andreygladkov.inktasks.R
@@ -35,6 +39,7 @@ import io.github.andreygladkov.inktasks.tasks.Task
 import io.github.andreygladkov.inktasks.tasks.TaskFile
 import io.github.andreygladkov.inktasks.tasks.TaskRef
 import io.github.andreygladkov.inktasks.ui.DueLabels
+import io.github.andreygladkov.inktasks.ui.TaskBox
 import io.github.andreygladkov.inktasks.ui.TaskRows
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -66,39 +71,46 @@ class TaskActivity : Activity() {
     private lateinit var repeatLabel: InkTextView
     private lateinit var repeatButton: InkButton
     private lateinit var removeRepeatButton: InkButton
-    private lateinit var reminderSection: View
+    private lateinit var reminderRows: View
     private lateinit var reminderLabel: InkTextView
     private lateinit var timeButton: InkButton
     private lateinit var removeReminderButton: InkButton
     private lateinit var notificationsOff: View
     private lateinit var allowNotifications: InkButton
     private val notificationGate by lazy { PermissionGate(this, Manifest.permission.POST_NOTIFICATIONS, REQUEST_NOTIFICATIONS) }
-    private lateinit var subtasks: LinearLayout
+    private lateinit var subtasks: InkFormGroup
     private lateinit var subtaskSection: View
-    private lateinit var doneButton: InkButton
-    private lateinit var moveButton: InkButton
-    private lateinit var deleteButton: InkButton
+    private lateinit var doneBox: TaskBox
+    private lateinit var saveButton: InkButton
+    private lateinit var cancelButton: InkButton
+    private lateinit var actionMenu: InkActionMenu
     private lateinit var pickers: InlinePickers
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         list = intent.getStringExtra(EXTRA_LIST) ?: return finish()
-        ref = refOf(intent, EXTRA_LINE, EXTRA_OCCURRENCE)
+        ref = savedInstanceState?.getString(STATE_LINE)?.let { TaskRef(it, savedInstanceState.getInt(STATE_OCCURRENCE)) } ?: refOf(intent, EXTRA_LINE, EXTRA_OCCURRENCE)
         parent = refOf(intent, EXTRA_PARENT_LINE, EXTRA_PARENT_OCCURRENCE)
         labels = DueLabels(this, TaskLists.today())
-        opened = savedInstanceState?.let(Opened::from) ?: ref?.let { lists.read(list).find(it) }?.let(::Opened)
+        opened = if (savedInstanceState != null) Opened.from(savedInstanceState) else ref?.let { lists.read(list).find(it) }?.let(::Opened)
+        createPageActions()
         val scroll = ScrollView(this).apply {
             isVerticalScrollBarEnabled = false
             overScrollMode = View.OVER_SCROLL_NEVER
             addView(body())
         }
         val pager = InkScrollPager(this, scroll).apply {
-            addStart(InkHeader.save(this@TaskActivity, ::finish))
-            addEnd(InkHeader.cancel(this@TaskActivity, ::cancel))
+            listOf(doneBox, saveButton).forEach(::addStart)
+            listOf(actionMenu, cancelButton).forEach(::addEnd)
+        }
+        val header = InkHeader.of(this, getString(headerTitle(null)), null)
+        pickers.onOpenChanged = { opened ->
+            InkHeader.setTitle(header, getString(headerTitle(opened)))
+            showPageActions()
         }
         InkWindow.setContent(this, LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            addView(InkHeader.of(this@TaskActivity, getString(headerTitle()), null))
+            addView(header)
             addView(scroll, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
             addView(pager, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         }, underKeyboard = pager)
@@ -113,6 +125,10 @@ class TaskActivity : Activity() {
         super.onSaveInstanceState(outState)
         pickers.save(outState)
         opened?.save(outState)
+        ref?.let {
+            outState.putString(STATE_LINE, it.line)
+            outState.putInt(STATE_OCCURRENCE, it.occurrence)
+        }
     }
 
     override fun onResume() {
@@ -131,7 +147,11 @@ class TaskActivity : Activity() {
         if (requestCode == REQUEST_NOTIFICATIONS) show()
     }
 
-    private fun headerTitle() = when {
+    /** An open picker can take the whole of a small screen, so the header says what it sets. */
+    private fun headerTitle(picker: String?) = when {
+        picker == DUE -> R.string.due
+        picker == REPEAT -> R.string.repeat
+        picker == REMINDER -> R.string.reminder
         ref != null -> R.string.task
         parent != null -> R.string.new_subtask
         else -> R.string.new_task
@@ -140,14 +160,16 @@ class TaskActivity : Activity() {
     private fun body() = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         val padding = dp(PADDING_DP)
-        setPadding(padding, padding, padding, padding)
+        setPadding(padding, dp(GAP_DP), padding, padding)
         pickers = InlinePickers(this@TaskActivity, dp(GAP_DP))
         titleField = InkEditText(this@TaskActivity).apply {
             isBordered = true
             hint = getString(R.string.title_hint)
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
             imeOptions = EditorInfo.IME_ACTION_DONE or EditorInfo.IME_FLAG_NO_EXTRACT_UI
+            wrapLine()
             setOnFocusChangeListener { _, focused -> if (!focused) saveFields() }
+            doAfterTextChanged { showPageActions() }
             setOnEditorActionListener { _, _, _ ->
                 saveFields()
                 false
@@ -164,6 +186,7 @@ class TaskActivity : Activity() {
             minLines = NOTES_MIN_LINES
             gravity = Gravity.TOP or Gravity.START
             setOnFocusChangeListener { _, focused -> if (!focused) saveFields() }
+            doAfterTextChanged { showPageActions() }
         }
         addView(notesField, wide().apply { topMargin = dp(GAP_DP) })
         addSection(getString(R.string.due))
@@ -172,6 +195,8 @@ class TaskActivity : Activity() {
         removeDueButton = iconButton(this@TaskActivity, R.drawable.ic_delete, getString(R.string.remove_due)).apply { setOnClickListener { setDue(null) } }
         addView(valueRow(this@TaskActivity, dueLabel, dueButton, removeDueButton), wide())
         addView(pickers.date(DUE, dueButton, { task?.due ?: newDue.takeIf { task == null } }, TaskLists::today, ::setDue), wide())
+        reminderRows = reminderRows()
+        addView(reminderRows, wide())
         addSection(getString(R.string.repeat))
         repeatLabel = InkTextView(this@TaskActivity)
         repeatButton = iconButton(this@TaskActivity, R.drawable.ic_edit, getString(R.string.set_repeat))
@@ -179,27 +204,17 @@ class TaskActivity : Activity() {
         addView(valueRow(this@TaskActivity, repeatLabel, repeatButton, removeRepeatButton), wide())
         val repeats = RepeatChoice.entries.map { it to getString(it.button) }
         addView(pickers.options(REPEAT, repeatButton, repeats, REPEAT_BUTTONS_PER_ROW, { RepeatChoice.of(shownRepeat()) }) { setRepeat(it.rule) }, wide())
-        reminderSection = reminderSection()
-        addView(reminderSection, wide())
-        subtaskSection = LinearLayout(this@TaskActivity).apply {
-            orientation = LinearLayout.VERTICAL
+        subtaskSection = InkFormGroup(this@TaskActivity).apply {
             addSection(getString(R.string.subtasks))
-            subtasks = LinearLayout(this@TaskActivity).apply { orientation = LinearLayout.VERTICAL }
+            subtasks = InkFormGroup(this@TaskActivity)
             addView(subtasks, wide())
-            addView(action(R.string.add_subtask, R.drawable.ic_add) { addSubtask() }, wide().apply { topMargin = dp(GAP_DP) })
+            addView(addSubtaskRow(), wide())
         }
         addView(subtaskSection, wide())
-        doneButton = action(R.string.mark_done, R.drawable.ic_check_box) { toggleDone() }
-        addView(doneButton, wide().apply { topMargin = dp(SECTION_GAP_DP) })
-        moveButton = action(R.string.move, 0) { move() }
-        addView(moveButton, wide().apply { topMargin = dp(GAP_DP) })
-        deleteButton = action(R.string.delete, R.drawable.ic_delete) {}.apply { confirmBeforeAction(R.string.delete_confirm) { delete() } }
-        addView(deleteButton, wide().apply { topMargin = dp(GAP_DP) })
     }
 
-    private fun reminderSection() = LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL
-        addSection(getString(R.string.reminder))
+    /** Shown inside the due section, as a task without a due date has nothing to be reminded of. */
+    private fun reminderRows() = InkFormGroup(this).apply {
         reminderLabel = InkTextView(this@TaskActivity)
         timeButton = iconButton(this@TaskActivity, R.drawable.ic_edit, getString(R.string.set_time))
         val timeSlot = pickers.time(REMINDER, timeButton, { (task?.reminder ?: newReminder().takeIf { task == null })?.toLocalTime() ?: newTime ?: DEFAULT_REMINDER },
@@ -212,6 +227,7 @@ class TaskActivity : Activity() {
         allowNotifications = InkButton(this@TaskActivity)
         notificationsOff = LinearLayout(this@TaskActivity).apply {
             orientation = LinearLayout.VERTICAL
+            keepsWithPrevious = true
             addView(InkTextView(this@TaskActivity).apply {
                 setText(R.string.notifications_off)
                 textScale = InkStyle.SECONDARY_SCALE
@@ -222,12 +238,34 @@ class TaskActivity : Activity() {
         addView(notificationsOff, wide())
     }
 
-    private fun action(label: Int, icon: Int, onClick: () -> Unit) = InkButton(this).apply {
-        setText(label)
-        this.icon = icon
-        iconPosition = InkButton.IconPosition.START
-        gravity = Gravity.START or Gravity.CENTER_VERTICAL
-        setOnClickListener { onClick() }
+    private fun addSubtaskRow(): View {
+        val text = InkTextView(this).apply {
+            setText(R.string.add_subtask)
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }
+        val button = iconButton(this, R.drawable.ic_add, getString(R.string.add_subtask)).apply { setOnClickListener { addSubtask() } }
+        return valueRow(this, text, button).apply { setOnClickListener { addSubtask() } }
+    }
+
+    private fun createPageActions() {
+        doneBox = TaskBox(this).apply { setOnClickListener { toggleDone() } }
+        saveButton = InkHeader.save(this, ::finish)
+        cancelButton = InkHeader.cancel(this) { if (pickers.isOpen) pickers.close() else cancel() }
+        actionMenu = InkActionMenu(this)
+    }
+
+    /** A task only looked at can be ticked, moved or deleted at once; the first edit puts Save and Cancel in the same places. */
+    private fun showPageActions() {
+        val isEditing = task == null || pickers.isOpen || isEdited()
+        doneBox.visibility = if (isEditing) View.GONE else View.VISIBLE
+        actionMenu.visibility = doneBox.visibility
+        saveButton.visibility = if (isEditing) View.VISIBLE else View.GONE
+        cancelButton.visibility = saveButton.visibility
+    }
+
+    private fun isEdited(): Boolean {
+        val shown = task?.let(::Opened) ?: return true
+        return shown.copy(title = titleField.text.toString().trim(), notes = notesField.text.toString().trimEnd()) != opened
     }
 
     private fun reload() {
@@ -255,11 +293,12 @@ class TaskActivity : Activity() {
         val isTop = task == null && parent == null || file.tasks.any { it.ref == ref }
         subtaskSection.visibility = if (isTop) View.VISIBLE else View.GONE
         showSubtasks(task?.subtasks.orEmpty())
-        doneButton.visibility = if (task != null) View.VISIBLE else View.GONE
-        doneButton.setText(if (task?.isDone == true) R.string.mark_open else R.string.mark_done)
-        doneButton.icon = if (task?.isDone == true) R.drawable.ic_check_box_outline else R.drawable.ic_check_box
-        moveButton.visibility = if (task != null && canMove(task, file)) View.VISIBLE else View.GONE
-        deleteButton.visibility = doneButton.visibility
+        task?.let { doneBox.show(it.title, it.isDone) }
+        actionMenu.actions = listOfNotNull(
+            InkAction(R.drawable.ic_move, getString(R.string.move), onClick = ::move).takeIf { task != null && canMove(task, file) },
+            InkAction(R.drawable.ic_delete, getString(R.string.delete), getString(R.string.delete_confirm), ::delete),
+        )
+        showPageActions()
     }
 
     private fun showRepeat(rule: String?) {
@@ -270,7 +309,7 @@ class TaskActivity : Activity() {
     }
 
     private fun showReminder(due: LocalDate?, reminder: LocalDateTime?) {
-        reminderSection.visibility = if (due != null || reminder != null) View.VISIBLE else View.GONE
+        reminderRows.visibility = if (due != null || reminder != null) View.VISIBLE else View.GONE
         reminderLabel.text = reminder?.let { labels.reminder(it, due) } ?: getString(R.string.no_reminder)
         timeButton.contentDescription = getString(if (reminder == null) R.string.set_time else R.string.change_time)
         removeReminderButton.visibility = if (reminder != null) View.VISIBLE else View.GONE
@@ -428,7 +467,6 @@ class TaskActivity : Activity() {
     }
 
     private fun cancel() {
-        pickers.close()
         isClosed = true
         val current = ref
         val opened = opened
@@ -487,6 +525,8 @@ class TaskActivity : Activity() {
         private const val OPENED_DUE = "opened_due"
         private const val OPENED_REMINDER = "opened_reminder"
         private const val OPENED_REPEAT = "opened_repeat"
+        private const val STATE_LINE = "state_line"
+        private const val STATE_OCCURRENCE = "state_occurrence"
         private const val EXTRA_LIST = "list"
         private const val EXTRA_LINE = "line"
         private const val EXTRA_OCCURRENCE = "occurrence"
@@ -499,9 +539,8 @@ class TaskActivity : Activity() {
         private const val REQUEST_NOTIFICATIONS = 3
         private const val PADDING_DP = 16f
         private const val GAP_DP = 8f
-        private const val SECTION_GAP_DP = 24f
         private const val REPEAT_BUTTONS_PER_ROW = 3
-        private const val NOTES_MIN_LINES = 3
+        private const val NOTES_MIN_LINES = 2
 
         fun create(context: Context, list: String): Intent = Intent(context, TaskActivity::class.java).putExtra(EXTRA_LIST, list)
 

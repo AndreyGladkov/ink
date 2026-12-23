@@ -34,7 +34,7 @@ class DueLabels(private val context: Context, val today: LocalDate) {
     fun reminder(at: LocalDateTime, due: LocalDate?): String = if (at.toLocalDate() == due) {
         context.getString(R.string.reminder_at, time(at.toLocalTime()))
     } else {
-        "${withDate(at.toLocalDate())}, ${time(at.toLocalTime())}"
+        context.getString(R.string.reminder_on, "${withDate(at.toLocalDate())}, ${time(at.toLocalTime())}")
     }
 
     private fun dated(date: LocalDate): String = date.format(if (date.year == today.year) thisYear else otherYear)

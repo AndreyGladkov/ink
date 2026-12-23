@@ -46,6 +46,11 @@ class DoneActivityTest {
         assertPureBlackAndWhite(render(contentRoot(activity)))
     }
 
+    @Test fun theLatestDoneComeFirst() {
+        Fixtures.write(context, "Дом", "- [x] Давно ✅ 2026-11-01\n- [x] Без даты\n- [x] Сегодня первое ✅ 2026-11-24\n- [x] Сегодня второе ✅ 2026-11-24\n")
+        assertEquals(listOf("Сегодня первое", "Сегодня второе", "Давно", "Без даты"), titles(open()).map { it.substringBefore('\n') })
+    }
+
     @Test fun backAtTheStartOfThePageRowClosesTheScreen() {
         val activity = open()
         val root = contentRoot(activity)
@@ -73,6 +78,7 @@ class DoneActivityTest {
         val delete = contentRoot(activity).firstOnPages<InkButton> { it.text.toString() == "Удалить выполненные" }
         delete.performClick()
         assertEquals(home, Fixtures.read(context, "Дом"))
+        assertEquals("Удалить все выполненные?", delete.text.toString())
         delete.performClick()
         assertEquals("- [ ] Полить цветы\n", Fixtures.read(context, "Дом"))
         assertTrue(contentRoot(activity).findOnPages<InkTextView>().any { it.text.toString() == "Выполненных нет" })
