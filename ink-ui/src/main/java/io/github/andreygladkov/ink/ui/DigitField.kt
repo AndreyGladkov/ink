@@ -14,21 +14,44 @@ import android.view.inputmethod.InputMethodManager
  */
 class DigitField(context: Context, private val onKey: (String) -> Unit, private val onErase: () -> Unit) : InkTextView(context) {
     var onDone: (() -> Unit)? = null
+    private var isKeyboardAwaited = false
 
     init {
         isFocusable = true
         isFocusableInTouchMode = true
         // In touch mode the first tap on a view that is focusable in touch mode only takes the focus and is not a click.
-        setOnFocusChangeListener { _, focused -> if (focused) showKeyboard() }
+        setOnFocusChangeListener { _, focused -> if (focused && hasWindowFocus()) openKeyboard() }
         setOnClickListener { showKeyboard() }
     }
 
     fun showKeyboard() {
         requestFocus()
+        if (hasWindowFocus()) openKeyboard() else isKeyboardAwaited = true
+    }
+
+    /** The system ignores a request for the keyboard from a window without the focus, as one still opening is. */
+    override fun onWindowFocusChanged(hasWindowFocus: Boolean) {
+        super.onWindowFocusChanged(hasWindowFocus)
+        openAwaitedKeyboard()
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        openAwaitedKeyboard()
+    }
+
+    private fun openAwaitedKeyboard() {
+        if (!isKeyboardAwaited || !hasWindowFocus()) return
+        isKeyboardAwaited = false
+        openKeyboard()
+    }
+
+    private fun openKeyboard() {
         post { keyboard().showSoftInput(this, InputMethodManager.SHOW_IMPLICIT) }
     }
 
     fun hideKeyboard() {
+        isKeyboardAwaited = false
         keyboard().hideSoftInputFromWindow(windowToken, 0)
         clearFocus()
     }

@@ -11,6 +11,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import android.widget.TextView
 import io.github.andreygladkov.ink.R
 import io.github.andreygladkov.ink.eink.A9Panel
 import io.github.andreygladkov.ink.eink.InkStyle
@@ -19,7 +20,8 @@ import kotlin.math.roundToInt
 /**
  * The page row of a screen that scrolls, such as a form whose fields must keep their state: the same places as a
  * paged list's row, with the page buttons moving [scroll] a page at a time. A page of a form ends before the field it
- * would cut, and what lies below that end is covered, so each field is seen whole on one page.
+ * would cut, and what lies below that end is covered, so each field is seen whole on one page. Text longer than a
+ * page goes on from page to page by whole lines.
  */
 class InkScrollPager(context: Context, private val scroll: ScrollView) : LinearLayout(context) {
     private val density = resources.displayMetrics.density
@@ -36,6 +38,9 @@ class InkScrollPager(context: Context, private val scroll: ScrollView) : LinearL
     private val coverPaint = Paint().apply { color = InkStyle.of(context).background }
     private var coverTop = Int.MAX_VALUE
     private var coverAbove = 0
+
+    /** While something is typed the scroll follows it, wherever that leaves the page; the page buttons end that. */
+    private var followsFocus = true
     private val cover = object : Drawable() {
         override fun draw(canvas: Canvas) {
             val shownTop = scroll.scrollY.toFloat()
@@ -63,7 +68,10 @@ class InkScrollPager(context: Context, private val scroll: ScrollView) : LinearL
         addView(next)
         addView(end, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.MATCH_PARENT))
         scroll.setOnScrollChangeListener { _, _, _, _, _ -> update() }
-        scroll.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> update() }
+        scroll.addOnLayoutChangeListener { _, _, top, _, bottom, _, oldTop, _, oldBottom ->
+            if (bottom - top != oldBottom - oldTop) followsFocus = true
+            update()
+        }
     }
 
     fun addStart(view: View) = start.addView(view)
@@ -77,9 +85,9 @@ class InkScrollPager(context: Context, private val scroll: ScrollView) : LinearL
         if (scroll.height <= 0) return listOf(0)
         val fields = shownFields()
         val form = scroll.getChildAt(0) ?: return listOf(0)
-        val end = fields.lastOrNull()?.let { it.bottom + form.paddingBottom } ?: form.height
+        val end = fields.lastOrNull()?.bottom ?: form.height
         val starts = mutableListOf(0)
-        while (starts.last() + scroll.height < end) starts += nextStart(starts.last())
+        while (starts.last() + scroll.height < end) starts += pageFrom(starts.last()).next
         if (fields.isEmpty()) starts[starts.lastIndex] = starts.last().coerceAtMost(maxScroll)
         return starts
     }
@@ -93,22 +101,36 @@ class InkScrollPager(context: Context, private val scroll: ScrollView) : LinearL
     }
 
     /**
-     * A page ends before the first field it would cut, taking a section's title along with it. A field taller than
-     * the page, or a form of a single view, turns a whole screen.
+     * A page ends before the first field it would cut, taking a section's title along with it. Any field taller
+     * than the page but text, or a form of a single view, turns a whole screen.
      */
-    private fun nextStart(from: Int): Int {
+    private fun pageFrom(from: Int): Page {
         val end = from + scroll.height
+        val whole = Page(end, end)
         val fields = shownFields()
-        val cut = fields.indexOfFirst { it.bottom > end }.takeIf { it >= 0 } ?: return end
+        val cut = fields.indexOfFirst { it.bottom > end }.takeIf { it >= 0 } ?: return whole
+        lastWholeLine(fields[cut], from, end)?.let { return Page(it, it) }
         var first = cut
-        while (first > 0 && (fields[first - 1].keepsWithNext || fields[first].keepsWithPrevious)) first--
-        return pageStartAt(fields, first).takeIf { it > from } ?: end
+        while (first > 0 && (fields[first - 1].view.keepsWithNext || fields[first].view.keepsWithPrevious)) first--
+        return pageStartAt(fields, first).takeIf { it > from }?.let { Page(fields[first].top, it) } ?: whole
+    }
+
+    /** Where text longer than a page breaks before [end], or null when it is not such text or would barely begin. */
+    private fun lastWholeLine(field: Field, from: Int, end: Int): Int? {
+        val text = field.view as? TextView ?: return null
+        val layout = text.layout ?: return null
+        if (!field.isTallerThanPage) return null
+        val top = field.top + text.totalPaddingTop
+        val last = (0 until layout.lineCount - 1).lastOrNull { top + layout.getLineBottom(it) <= end } ?: return null
+        if (field.top >= from && last + 1 < MIN_LINES) return null
+        return (top + layout.getLineBottom(last)).takeIf { it > from }
     }
 
     private fun previousStart(from: Int): Int {
         val whole = (from - scroll.height).coerceAtLeast(0)
         val fields = shownFields()
-        val first = fields.indices.firstOrNull { fields[it].top >= whole && (it == 0 || !fields[it - 1].keepsWithNext && !fields[it].keepsWithPrevious) }
+        if (fields.any { it.view is TextView && it.isTallerThanPage && it.top < from && it.bottom > whole }) return pageStarts().last { it < from || it == 0 }
+        val first = fields.indices.firstOrNull { fields[it].top >= whole && (it == 0 || !fields[it - 1].view.keepsWithNext && !fields[it].view.keepsWithPrevious) }
         return first?.let { pageStartAt(fields, it) }?.takeIf { it < from } ?: whole
     }
 
@@ -116,25 +138,51 @@ class InkScrollPager(context: Context, private val scroll: ScrollView) : LinearL
      * A page opens with the room the form has above its first field, where the field before is covered. A section's
      * title brings its own room.
      */
-    private fun pageStartAt(fields: List<View>, index: Int): Int {
-        val room = if (fields[index].keepsWithNext) 0 else fields.first().top
+    private fun pageStartAt(fields: List<Field>, index: Int): Int {
+        val room = if (fields[index].view.keepsWithNext) 0 else fields.first().top
         return (fields[index].top - room).coerceAtLeast(0)
     }
 
     private fun cutAbove(from: Int): Int {
         val fields = shownFields()
         val first = fields.indexOfFirst { it.top >= from }
-        return if (first > 0 && fields[first - 1].bottom > from) fields[first].top - from else 0
+        if (first > 0 && fields[first].isUnderTitle(fields[first - 1])) return fields.getOrNull(first + 1)?.let { it.top - from } ?: 0
+        val before = fields.getOrNull(first - 1)?.takeIf { it.bottom > from } ?: return 0
+        val room = fields[first].top - from
+        val goesOn = before.isTallerThanPage && room > fields.first().top
+        return if (goesOn || followsFocus && before.view.hasFocus()) 0 else room
     }
 
-    private fun shownFields(): List<View> {
-        val form = scroll.getChildAt(0) as? ViewGroup ?: return emptyList()
-        return (0 until form.childCount).map(form::getChildAt).filter { it.visibility != GONE }
+    private fun coverBelow(from: Int): Int {
+        val end = pageFrom(from).end
+        val fields = shownFields()
+        if (fields.isEmpty() || end >= from + scroll.height) return Int.MAX_VALUE
+        val typed = fields.find { it.view.hasFocus() }?.takeIf { followsFocus && !(it.view is TextView && it.isTallerThanPage) }
+        if (typed != null && typed.bottom > end && typed.top < from + scroll.height) return Int.MAX_VALUE
+        return end - from
     }
+
+    /** [end] is where what is shown stops, and [next] where the next page starts, which may repeat some room above its first field. */
+    private class Page(val end: Int, val next: Int)
+
+    private class Field(val view: View, val top: Int)
+
+    /** The line under a section's title, which means nothing once the title is out of view. */
+    private fun Field.isUnderTitle(before: Field) = view.keepsWithNext && before.view.keepsWithNext
+
+    private val Field.bottom get() = top + view.height
+
+    private val Field.isTallerThanPage get() = view.height > scroll.height
+
+    private fun shownFields(): List<Field> = (scroll.getChildAt(0) as? ViewGroup)?.let { fieldsOf(it, 0) }.orEmpty()
+
+    private fun fieldsOf(group: ViewGroup, top: Int): List<Field> = (0 until group.childCount).map(group::getChildAt).filter { it.visibility != GONE }
+        .flatMap { if (it is InkFormGroup) fieldsOf(it, top + it.top) else listOf(Field(it, top + it.top)) }
 
     private fun turn(by: Int) {
         if (scroll.getChildAt(0) == null) return
-        val target = if (by > 0) nextStart(scroll.scrollY) else previousStart(scroll.scrollY)
+        followsFocus = false
+        val target = if (by > 0) pageFrom(scroll.scrollY).next else previousStart(scroll.scrollY)
         scroll.scrollTo(0, target.coerceIn(0, maxScroll))
         A9Panel.onPageFlipped(context)
     }
@@ -142,17 +190,18 @@ class InkScrollPager(context: Context, private val scroll: ScrollView) : LinearL
     private fun update() {
         val starts = pageStarts()
         makeRoomForTheLastPage(starts)
-        val covered = (nextStart(scroll.scrollY) - scroll.scrollY).takeIf { shownFields().isNotEmpty() && it < scroll.height } ?: Int.MAX_VALUE
+        val covered = coverBelow(scroll.scrollY)
         val above = cutAbove(scroll.scrollY)
         if (covered != coverTop || above != coverAbove) {
             coverTop = covered
             coverAbove = above
             scroll.invalidate()
         }
-        val shown = if (scroll.canScrollVertically(1)) starts.indexOfLast { it <= scroll.scrollY }.coerceAtLeast(0) else starts.size - 1
+        val hasNext = scroll.canScrollVertically(1) && (shownFields().isEmpty() || scroll.scrollY < starts.last())
+        val shown = if (hasNext) starts.indexOfLast { it <= scroll.scrollY }.coerceAtLeast(0) else starts.size - 1
         label.text = if (starts.size > 1) context.getString(R.string.page_of, shown + 1, starts.size) else ""
         prev.visibility = if (scroll.canScrollVertically(-1)) VISIBLE else INVISIBLE
-        next.visibility = if (scroll.canScrollVertically(1)) VISIBLE else INVISIBLE
+        next.visibility = if (hasNext) VISIBLE else INVISIBLE
     }
 
     private fun pageButton(icon: Int, description: Int, by: Int) = iconButton(context, icon, context.getString(description)).apply {
@@ -160,6 +209,11 @@ class InkScrollPager(context: Context, private val scroll: ScrollView) : LinearL
         minWidth = minHeight
         visibility = INVISIBLE
         setOnClickListener { turn(by) }
+    }
+
+    private companion object {
+        /** Fewer lines than this at the foot of a page are not worth starting a long text there. */
+        const val MIN_LINES = 3
     }
 }
 

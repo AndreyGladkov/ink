@@ -82,6 +82,49 @@ class MonthGridTest {
         assertEquals(0, dots(picture, cell(grid, "2026-11-06")))
     }
 
+    @Test fun aCompactMonthLeavesOutOnlyAWeekItDoesNotReach() {
+        val grid = MonthGrid(context).apply { isCompact = true }
+        fun weeks(month: YearMonth) = grid.apply { show(month, today, null) }.days.count { (it.parent as View).visibility == View.VISIBLE } / MonthGrid.DAYS_IN_WEEK
+        assertEquals(listOf(6, 5, 5), listOf(november, YearMonth.of(2026, 12), YearMonth.of(2027, 2)).map(::weeks))
+        assertEquals(5, grid.weeks)
+        grid.isCompact = false
+        assertEquals(6, weeks(YearMonth.of(2026, 12)))
+    }
+
+    @Test fun atItsShortestTheMonthKeepsDotsApartFromTheRing() {
+        val day = LocalDate.of(2026, 11, 26)
+        val grid = MonthGrid(context).apply {
+            show(november, today, day, mapOf(day to 3))
+            setBackgroundColor(Color.WHITE)
+        }
+        render(grid, height = 1200)
+        val picture = render(grid, height = grid.shortestHeight)
+        assertPureBlackAndWhite(picture)
+        val cell = cell(grid, "2026-11-26")
+        val (x, y) = origin(cell)
+        val column = (y until y + cell.height).map { picture.getPixel(x + cell.width / 2, it) == Color.BLACK }
+        assertEquals(1, column.takeLast(1 + (5 * context.resources.displayMetrics.density).toInt()).let { listOf(false) + it }.zipWithNext().count { (before, here) -> !before && here })
+        assertTrue(!column.first() && Color.BLACK in aboveTheNumber(picture, cell))
+    }
+
+    @Test fun squeezedDotsStayClearOfTheNextWeeksCircle() {
+        val above = LocalDate.of(2026, 11, 19)
+        val grid = MonthGrid(context).apply {
+            show(november, LocalDate.of(2026, 11, 26), null, mapOf(above to 3))
+            setBackgroundColor(Color.WHITE)
+        }
+        render(grid, height = 1200)
+        for (extra in 0..8) {
+            val picture = render(grid, height = grid.shortestHeight + extra * MonthGrid.WEEKS)
+            val cell = cell(grid, "2026-11-19")
+            val (x, y) = origin(cell)
+            val column = (y until y + 2 * cell.height).map { picture.getPixel(x + cell.width / 2, it) == Color.BLACK }
+            val dotEnd = (0 until cell.height).last { column[it] }
+            val clear = column.drop(dotEnd + 1).takeWhile { !it }.size
+            assertTrue(clear >= (2 * context.resources.displayMetrics.density).toInt() - 1, "$clear px between the dots and the circle, $extra px over the shortest")
+        }
+    }
+
     @Test fun aTapReportsItsDate() {
         var tapped: LocalDate? = null
         val grid = MonthGrid(context).apply {

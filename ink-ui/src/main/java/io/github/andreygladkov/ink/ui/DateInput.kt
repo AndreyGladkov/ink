@@ -38,6 +38,13 @@ class DateInput(context: Context, private val selected: LocalDate?, private val 
 
     fun state() = Bundle().apply { putString(STATE_MONTH, month.toString()) }
 
+    /** Draws the weeks closer together, as far as their days stay whole, to take up no more than [heightPx]. */
+    fun fitHeight(heightPx: Int) {
+        val fitted = (grid.height - (height - heightPx).coerceAtLeast(0)).coerceAtLeast(grid.shortestHeight)
+        if (fitted >= grid.height) return
+        grid.layoutParams = grid.layoutParams.apply { height = fitted }
+    }
+
     private fun step(months: Long) {
         month = month.plusMonths(months)
         show()

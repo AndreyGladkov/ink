@@ -29,4 +29,14 @@ class InkFloatingBarTest {
         assertTrue(settings.right <= bar.width, "settings ends at ${settings.right} of ${bar.width}")
         assertTrue(place.right <= settings.left, "the name runs under settings: ${place.right} > ${settings.left}")
     }
+
+    @Test fun aLongNameLeavesRoomToTapOnEitherSide() {
+        val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
+        val bar = InkFloatingBar(activity)
+        bar.name(bar.add(R.drawable.ic_tab_general, "Списки") {}, "Ремонт квартиры на Ленинградском проспекте")
+        val row = InkTabRow(activity, bar, R.string.tab_prev, R.string.tab_next) { true }
+        render(FrameLayout(activity).apply { addView(row) }, SMALL_WIDTH, SMALL_HEIGHT)
+        val side = (InkButton.MIN_HEIGHT_DP * activity.resources.displayMetrics.density).toInt()
+        assertTrue(bar.left >= side - 1 && row.width - bar.right >= side - 1, "${bar.left}..${bar.right} of ${row.width}")
+    }
 }

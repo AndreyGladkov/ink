@@ -1,0 +1,132 @@
+package io.github.andreygladkov.ink.ui
+
+import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.widget.LinearLayout
+import android.widget.PopupWindow
+import androidx.annotation.DrawableRes
+import io.github.andreygladkov.ink.R
+import io.github.andreygladkov.ink.eink.InkStyle
+import kotlin.math.roundToInt
+
+/** With [confirm] the action runs only on a second tap, on that question in place of [label]. */
+class InkAction(@DrawableRes val icon: Int, val label: String, val confirm: String? = null, val onClick: () -> Unit)
+
+/**
+ * The secondary actions of a screen in one place of its page row: a single action is its own icon there, and more
+ * open in a block above the row. A single action with a question opens the block too, to ask it.
+ */
+class InkActionMenu(context: Context) : InkButton(context) {
+    private val density = resources.displayMetrics.density
+    private var popup: PopupWindow? = null
+
+    var actions: List<InkAction> = emptyList()
+        set(value) {
+            field = value
+            val single = value.singleOrNull()
+            icon = single?.icon ?: R.drawable.ic_more
+            minWidth = (MIN_HEIGHT_DP * density).roundToInt()
+            contentDescription = single?.label ?: context.getString(R.string.more_actions)
+        }
+
+    init {
+        iconSizeDp = ICON_DP
+        isBordered = false
+        setOnClickListener {
+            val single = actions.singleOrNull()
+            if (single != null && single.confirm == null) single.onClick() else open()
+        }
+    }
+
+    override fun onDetachedFromWindow() {
+        super.onDetachedFromWindow()
+        popup?.dismiss()
+    }
+
+    private fun open() {
+        if (actions.isEmpty()) return
+        val rows = actions.map { row(it, isAsking = actions.size == 1) }
+        val block = InkActionBlock(context, rows)
+        block.measure(MeasureSpec.UNSPECIFIED, MeasureSpec.UNSPECIFIED)
+        val margin = (MARGIN_DP * density).roundToInt()
+        isSelected = true
+        popup = PopupWindow(block, block.measuredWidth, block.measuredHeight, true).apply {
+            animationStyle = 0
+            setOnDismissListener {
+                popup = null
+                this@InkActionMenu.isSelected = false
+            }
+            showAsDropDown(this@InkActionMenu, -margin, -(this@InkActionMenu.height + block.measuredHeight + margin / 2), Gravity.END)
+        }
+    }
+
+    private fun row(action: InkAction, isAsking: Boolean) = InkButton(context).apply {
+        layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        icon = action.icon
+        iconSizeDp = ICON_DP
+        iconPosition = IconPosition.START
+        gravity = Gravity.START or Gravity.CENTER_VERTICAL
+        isBordered = false
+        maxLines = 1
+        val run = {
+            popup?.dismiss()
+            action.onClick()
+        }
+        if (action.confirm == null || isAsking) {
+            text = action.confirm ?: action.label
+            setOnClickListener { run() }
+        } else {
+            text = action.confirm
+            measure(MeasureSpec.UNSPECIFIED, MeasureSpec.UNSPECIFIED)
+            val askingWidth = measuredWidth
+            text = action.label
+            minWidth = maxOf(minWidth, askingWidth)
+            var isArmed = false
+            setOnClickListener {
+                if (isArmed) return@setOnClickListener run()
+                isArmed = true
+                text = action.confirm
+            }
+        }
+    }
+
+    private companion object {
+        const val ICON_DP = 24f
+        const val MARGIN_DP = 12f
+    }
+}
+
+private class InkActionBlock(context: Context, rows: List<View>) : LinearLayout(context) {
+    private val style = InkStyle.of(context)
+    private val linePx = (InkStyle.LINE_DP * resources.displayMetrics.density).roundToInt().coerceAtLeast(1)
+    private val paint = Paint().apply { isAntiAlias = false }
+
+    init {
+        orientation = VERTICAL
+        setWillNotDraw(false)
+        val inset = linePx + (INSET_DP * resources.displayMetrics.density).roundToInt()
+        setPadding(inset, inset, inset, inset)
+        dividerDrawable = DottedDrawable(context)
+        showDividers = SHOW_DIVIDER_MIDDLE
+        rows.forEach(::addView)
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        val radius = style.cornerRadiusDp * resources.displayMetrics.density
+        paint.color = style.foreground
+        canvas.drawRoundRect(0f, 0f, width.toFloat(), height.toFloat(), radius, radius, paint)
+        paint.color = style.background
+        val line = linePx.toFloat()
+        val inner = (radius - line).coerceAtLeast(0f)
+        canvas.drawRoundRect(line, line, width - line, height - line, inner, inner, paint)
+        super.onDraw(canvas)
+    }
+
+    private companion object {
+        const val INSET_DP = 4f
+    }
+}

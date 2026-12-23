@@ -19,6 +19,8 @@ import kotlin.math.roundToInt
 class InkFloatingBar(context: Context) : LinearLayout(context) {
     private val outline = FloatingOutline(context)
 
+    var maxWidth = Int.MAX_VALUE
+
     init {
         orientation = HORIZONTAL
         setWillNotDraw(false)
@@ -46,7 +48,7 @@ class InkFloatingBar(context: Context) : LinearLayout(context) {
         if (named.isNotEmpty() && MeasureSpec.getMode(widthMeasureSpec) != MeasureSpec.UNSPECIFIED) {
             val unspecified = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED)
             val iconsWidth = icons.sumOf { it.measure(unspecified, unspecified); it.measuredWidth }
-            val left = MeasureSpec.getSize(widthMeasureSpec) - paddingLeft - paddingRight - iconsWidth
+            val left = minOf(MeasureSpec.getSize(widthMeasureSpec), maxWidth) - paddingLeft - paddingRight - iconsWidth
             named.forEach { it.maxWidth = (left / named.size).coerceAtLeast(0) }
         }
         super.onMeasure(widthMeasureSpec, heightMeasureSpec)

@@ -30,6 +30,13 @@ open class InkTextView @JvmOverloads constructor(
             applyStyle()
         }
 
+    /** Above zero, the largest [textScale] for a single line that shrinks until all of it fits the width. */
+    var fittedScale: Float = 0f
+        set(value) {
+            field = value
+            textScale = value
+        }
+
     val drawnWeight: Int get() = if (isBold) maxOf(style.weight, InkStyle.BOLD_WEIGHT) else style.weight
 
     protected open val textColor: Int get() = style.foreground
@@ -51,7 +58,18 @@ open class InkTextView @JvmOverloads constructor(
     }
 
     override fun setText(text: CharSequence?, type: BufferType?) {
+        val lengthBefore = if (isStyled) length() else 0
         super.setText(if (isStyled) MonochromeEmoji.apply(context, text) else text, type)
+        // A TextView of a fixed width skips the measuring when only its text changes.
+        if (isStyled && fittedScale > 0f && length() != lengthBefore) requestLayout()
+    }
+
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        if (fittedScale > 0f && MeasureSpec.getMode(widthMeasureSpec) != MeasureSpec.UNSPECIFIED) {
+            val scale = fittedLineScale(MeasureSpec.getSize(widthMeasureSpec) - paddingLeft - paddingRight, fittedScale)
+            if (scale != textScale) textScale = scale
+        }
+        super.onMeasure(widthMeasureSpec, heightMeasureSpec)
     }
 
     protected fun refreshTextColor() {

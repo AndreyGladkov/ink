@@ -67,6 +67,17 @@ class InkButtonRowTest {
         }
     }
 
+    @Test fun theLastButtonsAreLeftOutWhileTheLabelsWouldBeTooSmall() {
+        val short = listOf("5 мин", "10 мин", "15 мин")
+        val row = InkButtonRow(context, 8, 1f, minLabelScale = 0.7f).apply { (short + "9 ч 59 мин 59 с").forEach { addButton(button(it)) } }
+        render(row, width = width, height = 200)
+        val shown = (0 until row.childCount).map { row.getChildAt(it) as InkButton }.filter { it.visibility == View.VISIBLE }
+        assertEquals(short, shown.map { it.text.toString() })
+        assertTrue(shown.all { it.textScale >= 0.7f })
+        shown.forEach(::assertFits)
+        assertEquals(width, shown.last().right)
+    }
+
     private fun assertFits(button: InkButton) {
         val available = button.width - button.paddingLeft - button.paddingRight
         assertTrue(button.paint.measureText(button.text.toString()) <= available, "'${button.text}' overflows $available px")

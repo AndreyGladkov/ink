@@ -51,6 +51,9 @@ class InkPagedList(
          * The last of several pages keeps its rows at their own height.
          */
         fun stretches(position: Int): Boolean = false
+
+        /** Off for rows that read as one text, which would fall apart if they shared out the room their page leaves. */
+        val spreads: Boolean get() = true
     }
 
     var onPageShown: ((firstPosition: Int) -> Unit)? = null
@@ -353,8 +356,8 @@ class InkPagedList(
         pageView.removeAllViews()
         val positions = start until current.end(page)
         val stretching = positions.filter(adapter::stretches).toSet()
-        val spread = !anchorEnd && !rowsFillPages && (current.end(page) < adapter.count && !current.endsEarly(page) || stretching.isNotEmpty() && page == 0)
-        val leavesRoom = !spread && !anchorEnd && !rowsFillPages && stretching.isEmpty()
+        val spread = adapter.spreads && !anchorEnd && !rowsFillPages && (current.end(page) < adapter.count && !current.endsEarly(page) || stretching.isNotEmpty() && page == 0)
+        val leavesRoom = adapter.spreads && !spread && !anchorEnd && !rowsFillPages && stretching.isEmpty()
         val heightsShown = if (leavesRoom) positions.map { rowHeight(adapter, it, pageView.width) } else emptyList()
         val extra = extraOnAFullPage(heightsShown)
         for ((index, position) in positions.withIndex()) {

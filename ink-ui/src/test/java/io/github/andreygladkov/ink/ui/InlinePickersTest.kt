@@ -198,6 +198,19 @@ class InlinePickersTest {
         assertTrue(IntArray(2).also(button(activity, "Дата")::getLocationOnScreen)[1] >= visible.top)
     }
 
+    @Test fun aTimeStaysInViewWhenTheKeyboardTakesItsRoom() {
+        val activity = open()
+        val scroll = contentRoot(activity).find<ScrollView>().single()
+        tap(activity, "Время")
+        shadowOf(Looper.getMainLooper()).idle()
+        scroll.layoutParams = scroll.layoutParams.apply { height = 400 }
+        shadowOf(Looper.getMainLooper()).idle()
+        val shown = Rect()
+        val time = contentRoot(activity).find<DigitField>().single()
+        assertEquals(400, scroll.height)
+        assertTrue(time.getGlobalVisibleRect(shown) && shown.height() == time.height, "$shown of ${time.height}")
+    }
+
     @Test fun theShownMonthSurvivesRecreation() {
         val controller = Robolectric.buildActivity(PickersActivity::class.java).setup()
         tap(controller.get(), "Дата")
@@ -242,7 +255,7 @@ class InlinePickersTest {
         assertTrue(activity.chosen.isEmpty())
     }
 
-    private fun open() = Robolectric.buildActivity(PickersActivity::class.java).setup().get()
+    private fun open() = Robolectric.buildActivity(PickersActivity::class.java).setup().windowFocusChanged(true).get()
 
     private fun button(activity: Activity, label: String) = contentRoot(activity).find<InkButton>().single { it.text.toString() == label }
 
