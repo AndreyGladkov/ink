@@ -1,0 +1,1 @@
+The keyboard opens at once for a new alarm, and an alarm is switched or deleted from the bottom row of its screen. The notification no longer covers the ring screen. The timer, stopwatch and lap times are seen whole in large text too, and long labels no longer break the screens.
