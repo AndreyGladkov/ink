@@ -8,8 +8,8 @@
     <string name="done_tasks">Выполненные</string>
     <string name="check">Отметить «%1$s»</string>
     <string name="uncheck">Снять отметку с «%1$s»</string>
-    <string name="move_where">Куда переместить?</string>
-    <string name="move_here">Сюда</string>
+    <string name="move_where">Перед какой задачей?</string>
+    <string name="move_to_end">В конец</string>
 
     <string name="today">Сегодня</string>
     <string name="tomorrow">Завтра</string>
@@ -42,7 +42,8 @@
     <string name="remove_repeat">Не повторять</string>
     <string name="reminder">Напоминание</string>
     <string name="no_reminder">Без напоминания</string>
-    <string name="reminder_at">В %1$s</string>
+    <string name="reminder_at">Напомнить в %1$s</string>
+    <string name="reminder_on">Напомнить: %1$s</string>
     <string name="set_time">Задать время</string>
     <string name="change_time">Изменить время</string>
     <string name="remove_reminder">Убрать время</string>
@@ -52,8 +53,6 @@
     <string name="reminder_later">Через час</string>
     <string name="subtasks">Подзадачи</string>
     <string name="add_subtask">Добавить подзадачу</string>
-    <string name="mark_done">Отметить выполненной</string>
-    <string name="mark_open">Вернуть в невыполненные</string>
     <string name="move">Переместить</string>
     <string name="delete">Удалить</string>
     <string name="delete_confirm">Удалить?</string>
@@ -61,7 +60,7 @@
     <string name="no_done">Выполненных нет</string>
     <string name="done_on">Выполнено %1$s</string>
     <string name="delete_done">Удалить выполненные</string>
-    <string name="delete_done_confirm">Удалить все?</string>
+    <string name="delete_done_confirm">Удалить все выполненные?</string>
 
     <string name="lists">Списки</string>
     <string name="prev_list">Предыдущий список</string>

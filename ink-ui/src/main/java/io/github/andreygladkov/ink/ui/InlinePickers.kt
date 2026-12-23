@@ -9,6 +9,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import io.github.andreygladkov.ink.eink.InkStyle
 import java.time.LocalDate
 import java.time.LocalTime
@@ -26,6 +27,18 @@ class InlinePickers(private val context: Context, private val gapPx: Int) {
     private val pickers = mutableMapOf<String, Picker>()
     private var openKey: String? = null
     private var editor: Editor? = null
+
+    /** Told the key of the picker that opened, or null once it closed. */
+    var onOpenChanged: ((String?) -> Unit)? = null
+
+    val isOpen get() = openKey != null
+
+    private var scroll: ScrollView? = null
+
+    /** The keyboard takes its room only after the picker has opened, and may then cover it. */
+    private val revealWhenResized = View.OnLayoutChangeListener { view, _, top, _, bottom, _, oldTop, _, oldBottom ->
+        if (bottom - top != oldBottom - oldTop) view.post(::reveal)
+    }
 
     /** What is being typed, so a screen can tell an edit in progress from one it already refused. */
     val shown: Any? get() = editor?.shown?.invoke()
@@ -100,6 +113,9 @@ class InlinePickers(private val context: Context, private val gapPx: Int) {
         picker.button.isSelected = false
         openKey = null
         editor = null
+        scroll?.removeOnLayoutChangeListener(revealWhenResized)
+        scroll = null
+        onOpenChanged?.invoke(null)
     }
 
     fun save(outState: Bundle) {
@@ -144,7 +160,18 @@ class InlinePickers(private val context: Context, private val gapPx: Int) {
         picker.button.isSelected = true
         openKey = key
         editor = opened
-        opened.view.post { opened.view.requestRectangleOnScreen(Rect(0, -picker.button.height, opened.view.width, opened.view.height)) }
+        scroll = generateSequence(picker.slot.parent) { it.parent }.filterIsInstance<ScrollView>().firstOrNull()
+        scroll?.addOnLayoutChangeListener(revealWhenResized)
+        onOpenChanged?.invoke(key)
+        opened.view.post(::reveal)
+    }
+
+    private fun reveal() {
+        val view = editor?.view ?: return
+        val above = pickers.getValue(openKey ?: return).button.height + gapPx
+        val room = scroll?.height ?: 0
+        if (view is DateInput && room > 0) view.fitHeight(room - above)
+        view.requestRectangleOnScreen(Rect(0, -above, view.width, view.height))
     }
 
     private companion object {

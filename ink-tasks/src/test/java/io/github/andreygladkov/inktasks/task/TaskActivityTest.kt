@@ -6,17 +6,21 @@ import android.app.NotificationManager
 import android.provider.Settings
 import android.view.View
 import android.view.inputmethod.EditorInfo
+import androidx.core.content.edit
 import androidx.test.core.app.ApplicationProvider
 import io.github.andreygladkov.ink.A9_QUALIFIERS
 import io.github.andreygladkov.ink.assertPureBlackAndWhite
 import io.github.andreygladkov.ink.contentRoot
+import io.github.andreygladkov.ink.eink.InkStyle
 import io.github.andreygladkov.ink.find
+import io.github.andreygladkov.ink.inkPrefs
 import io.github.andreygladkov.ink.render
 import io.github.andreygladkov.ink.typeDigits
 import io.github.andreygladkov.ink.ui.DayCell
 import io.github.andreygladkov.ink.ui.DigitField
 import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkEditText
+import io.github.andreygladkov.ink.ui.InkScrollPager
 import io.github.andreygladkov.ink.ui.InkTextView
 import io.github.andreygladkov.inktasks.Fixtures
 import io.github.andreygladkov.inktasks.MainActivity
@@ -65,7 +69,6 @@ class TaskActivityTest {
         assertFalse(icon(activity, "Не повторять").isShown)
         assertTrue(buttons(activity).none { it.text.toString() in listOf("Сегодня", "Завтра", "Неделя", "Не повторять") })
         assertTrue(buttons(activity).any { it.text.toString() == "Заодно хлеб" })
-        assertEquals(View.VISIBLE, button(activity, "Переместить").visibility)
         assertPureBlackAndWhite(render(contentRoot(activity)))
     }
 
@@ -225,14 +228,86 @@ class TaskActivityTest {
 
     @Test fun markingATaskDoneReturnsToTheList() {
         val activity = edit(milk).get()
-        button(activity, "Отметить выполненной").performClick()
+        icon(activity, "Отметить «Купить молоко»").performClick()
         assertTrue("- [x] Купить молоко 📅 2026-11-25 ✅ 2026-11-24\n" in Fixtures.read(context, "Дом"))
         assertTrue(activity.isFinishing)
     }
 
+    @Test fun aNewTaskOffersSaveAndCancel() {
+        val activity = create().get()
+        assertEquals(listOf("Сохранить", "Отмена"), pageActions(activity))
+    }
+
+    @Test fun aTaskOnlyLookedAtOffersDoneAndDeleteUntilItIsEdited() {
+        val activity = edit(milk).get()
+        val untouched = listOf("Отметить «Купить молоко»", "Действия")
+        assertEquals(untouched, pageActions(activity))
+        fields(activity)[1].setText("3,2%")
+        assertEquals(listOf("Сохранить", "Отмена"), pageActions(activity))
+        fields(activity)[1].setText("2,5%")
+        assertEquals(untouched, pageActions(activity))
+        icon(activity, "Убрать срок").performClick()
+        assertEquals(listOf("Сохранить", "Отмена"), pageActions(activity))
+    }
+
+    @Test fun cancelInAPickerClosesOnlyThePicker() {
+        val activity = edit(milk).get()
+        fields(activity)[0].setText("Купить кефир")
+        for (picker in listOf("Изменить срок", "Задать повтор", "Задать время")) {
+            icon(activity, picker).performClick()
+            assertTrue(icon(activity, picker).isSelected, picker)
+            icon(activity, "Отмена").performClick()
+            assertFalse(icon(activity, picker).isSelected, picker)
+            assertFalse(activity.isFinishing, picker)
+        }
+        assertEquals("Купить кефир", fields(activity)[0].text.toString())
+        icon(activity, "Отмена").performClick()
+        assertTrue(activity.isFinishing)
+        assertEquals(home, Fixtures.read(context, "Дом"))
+    }
+
+    @Test fun cancelDropsTheTimeBeingTyped() {
+        val controller = edit(milk)
+        icon(controller.get(), "Задать время").performClick()
+        contentRoot(controller.get()).typeDigits("0930")
+        icon(controller.get(), "Отмена").performClick()
+        assertEquals(listOf("Отметить «Купить молоко»", "Действия"), pageActions(controller.get()))
+        controller.get().finish()
+        controller.pause()
+        assertEquals(home, Fixtures.read(context, "Дом"))
+    }
+
+    @Test fun anOpenPickerOffersSaveAndCancel() {
+        val activity = edit(milk).get()
+        icon(activity, "Изменить срок").performClick()
+        assertEquals(listOf("Сохранить", "Отмена"), pageActions(activity))
+        icon(activity, "Изменить срок").performClick()
+        assertEquals(listOf("Отметить «Купить молоко»", "Действия"), pageActions(activity))
+    }
+
+    @Test fun aNewTaskWrittenBeforeRecreationIsNotWrittenTwiceAndCanBeCancelled() {
+        val controller = create()
+        fields(controller.get())[0].setText("Вынести мусор")
+        controller.recreate()
+        assertEquals(listOf("Сохранить", "Отмена"), pageActions(controller.get()))
+        fields(controller.get())[0].setText("Вынести старый диван")
+        controller.pause()
+        assertFalse(Fixtures.read(context, "Дом").contains("Вынести мусор"))
+        controller.resume()
+        icon(controller.get(), "Отмена").performClick()
+        assertEquals(home, Fixtures.read(context, "Дом"))
+    }
+
+    @Test fun anEditKeepsSaveAndCancelAfterRecreation() {
+        val controller = edit(milk)
+        pickDue(controller.get(), "Изменить срок", LocalDate.of(2026, 12, 1))
+        controller.recreate()
+        assertEquals(listOf("Сохранить", "Отмена"), pageActions(controller.get()))
+    }
+
     @Test fun deletingAsksForASecondTapAndTakesTheSubtasks() {
         val activity = edit(milk).get()
-        val delete = button(activity, "Удалить")
+        val delete = action(activity, "Действия", "Удалить")
         delete.performClick()
         assertEquals(home, Fixtures.read(context, "Дом"))
         assertEquals("Удалить?", delete.text.toString())
@@ -243,9 +318,9 @@ class TaskActivityTest {
 
     @Test fun aSubtaskIsAddedToItsTask() {
         val activity = edit(milk).get()
-        button(activity, "Добавить подзадачу").performClick()
+        icon(activity, "Добавить подзадачу").performClick()
         val sub = Robolectric.buildActivity(TaskActivity::class.java, shadowOf(activity).nextStartedActivity).setup()
-        assertEquals(View.GONE, (button(sub.get(), "Добавить подзадачу").parent as View).visibility)
+        assertFalse(icon(sub.get(), "Добавить подзадачу").isShown)
         fields(sub.get())[0].setText("Сыр")
         sub.pause()
         assertTrue("\t- [ ] Заодно хлеб\n\t- [ ] Сыр\n- [ ] Полить цветы" in Fixtures.read(context, "Дом"))
@@ -253,7 +328,7 @@ class TaskActivityTest {
 
     @Test fun moveHandsTheTaskToTheList() {
         val activity = edit(milk).get()
-        button(activity, "Переместить").performClick()
+        action(activity, "Действия", "Переместить").performClick()
         val started = shadowOf(activity).nextStartedActivity
         assertEquals(MainActivity::class.java.name, started.component?.className)
         assertEquals(milk.line, started.getStringExtra("move_line"))
@@ -262,9 +337,9 @@ class TaskActivityTest {
 
     @Test fun aTaskCannotMoveWhenTheListIsSortedByDateOrTheTaskIsDone() {
         TaskLists.of(context).setSort("Дом", TaskLists.Sort.DUE)
-        assertEquals(View.GONE, button(edit(milk).get(), "Переместить").visibility)
+        assertEquals("Удалить", pageActions(edit(milk).get()).last())
         TaskLists.of(context).setSort("Дом", TaskLists.Sort.MANUAL)
-        assertEquals(View.GONE, button(edit(TaskRef("- [x] Позвонить маме ✅ 2026-11-23", 0)).get(), "Переместить").visibility)
+        assertEquals("Удалить", pageActions(edit(TaskRef("- [x] Позвонить маме ✅ 2026-11-23", 0)).get()).last())
     }
 
     @Test fun aTaskDeletedElsewhereClosesTheScreen() {
@@ -296,7 +371,7 @@ class TaskActivityTest {
         assertFalse(icon(activity, "Убрать время").isShown)
         pickTime(activity, "Задать время", LocalTime.of(10, 0))
         assertTrue("- [ ] Купить молоко ⏰ 2026-11-25 10:00 📅 2026-11-25\n" in Fixtures.read(context, "Дом"))
-        assertTrue(texts(activity).contains("В 10:00"))
+        assertTrue(texts(activity).contains("Напомнить в 10:00"))
         assertTrue(contentRoot(activity).find<DigitField>().isEmpty())
         assertTrue(icon(activity, "Убрать время").isShown)
         assertPureBlackAndWhite(render(contentRoot(activity)))
@@ -330,7 +405,7 @@ class TaskActivityTest {
         val line = "- [ ] Заплатить ⏰ 2026-11-24 20:00 📅 2026-11-25"
         Fixtures.write(context, "Дом", "$line\n")
         val activity = edit(TaskRef(line, 0)).get()
-        assertTrue(texts(activity).contains("Сегодня, 24 нояб., 20:00"))
+        assertTrue(texts(activity).contains("Напомнить: Сегодня, 24 нояб., 20:00"))
         pickTime(activity, "Изменить время", LocalTime.of(21, 0))
         assertEquals("- [ ] Заплатить ⏰ 2026-11-24 21:00 📅 2026-11-25\n", Fixtures.read(context, "Дом"))
     }
@@ -372,6 +447,39 @@ class TaskActivityTest {
         assertTrue(Fixtures.read(context, "Дом").startsWith("# Дом\n- [ ] Вынести мусор ⏰ 2026-11-25 08:15 📅 2026-11-25\n"))
     }
 
+    @Test fun aLongTitleWrapsAndTheActionKeyStillEndsIt() {
+        val line = "- [ ] Согласовать итоговый бюджет проекта на первый квартал с финансовым директором и юристами"
+        Fixtures.write(context, "Дом", "$line\n")
+        val activity = edit(TaskRef(line, 0)).get()
+        render(contentRoot(activity))
+        val title = fields(activity)[0]
+        assertTrue(title.lineCount > 1, "${title.lineCount} lines")
+        assertTrue(title.height >= title.layout.height)
+        val info = EditorInfo().also(title::onCreateInputConnection)
+        assertEquals(EditorInfo.IME_ACTION_DONE, info.imeOptions and EditorInfo.IME_MASK_ACTION)
+        assertEquals(0, info.imeOptions and EditorInfo.IME_FLAG_NO_ENTER_ACTION)
+    }
+
+    @Test fun aDueDateLeavesATaskWithoutSubtasksOnOnePage() {
+        context.inkPrefs().edit(commit = true) { putFloat(InkStyle.PREF_TEXT_SIZE_SP, 24f) }
+        val flowers = TaskRef("- [ ] Полить цветы", 0)
+        val controller = edit(flowers)
+        pickDue(controller.get(), "Задать срок", LocalDate.of(2026, 12, 1))
+        assertTrue(texts(controller.get()).contains("Без напоминания"))
+        repeat(2) { render(contentRoot(controller.get())) }
+        assertFalse(icon(controller.get(), "Следующая страница").isShown)
+    }
+
+    @Test fun theHeaderNamesWhatTheOpenPickerSets() {
+        val activity = edit(milk).get()
+        for ((button, name) in listOf("Изменить срок" to "Срок", "Задать повтор" to "Повтор", "Задать время" to "Напоминание")) {
+            icon(activity, button).performClick()
+            assertEquals(name, texts(activity).first())
+        }
+        icon(activity, "Задать время").performClick()
+        assertTrue(texts(activity).contains("Задача"))
+    }
+
     private fun pickTime(activity: TaskActivity, description: String, time: LocalTime) {
         icon(activity, description).performClick()
         contentRoot(activity).typeDigits("%02d%02d".format(time.hour, time.minute))
@@ -400,6 +508,16 @@ class TaskActivityTest {
         contentRoot(activity).find<DigitField>().single().onCreateInputConnection(EditorInfo()).performEditorAction(EditorInfo.IME_ACTION_DONE)
 
     private fun icon(activity: TaskActivity, description: String) = buttons(activity).single { it.contentDescription == description }
+
+    private fun action(activity: TaskActivity, menu: String, label: String): InkButton {
+        icon(activity, menu).performClick()
+        return shadowOf(context as Application).latestPopupWindow.contentView.find<InkButton>().single { it.text.toString() == label }
+    }
+
+    private fun pageActions(activity: TaskActivity) = buttons(activity)
+        .filter { it.isShown && generateSequence(it.parent) { parent -> parent.parent }.any { parent -> parent is InkScrollPager } }
+        .map { it.contentDescription?.toString() ?: it.text.toString() }
+        .filter { it in listOf("Сохранить", "Отмена", "Удалить", "Действия") || "«" in it }
 
     private fun days(activity: TaskActivity) = contentRoot(activity).find<DayCell>()
 

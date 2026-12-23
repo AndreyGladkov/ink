@@ -57,5 +57,13 @@ class WidgetPainterTest {
         assertTrue(black(asTask) > black(asEvent))
     }
 
+    @Test fun aNoteTooLongForALineGoesOnToTheNext() {
+        val rows = { note: String ->
+            val picture = WidgetPainter(context).draw(content.copy(note = note), px(300f), px(110f)).also(::assertPureBlackAndWhite)
+            (0 until picture.height).count { y -> (picture.width / 2 until picture.width).any { x -> picture.getPixel(x, y) == Color.BLACK } }
+        }
+        assertTrue(rows("Откройте календарь и разрешите доступ к нему") > rows("Откройте календарь и разрешите") * 3 / 2)
+    }
+
     private fun px(dp: Float) = (dp * density).roundToInt()
 }

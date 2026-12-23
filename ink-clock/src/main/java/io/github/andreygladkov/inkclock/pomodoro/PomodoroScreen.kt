@@ -48,7 +48,7 @@ class PomodoroScreen(private val activity: Activity) : LinearLayout(activity), T
 
     init {
         orientation = VERTICAL
-        setPadding(padding, 0, padding, padding)
+        setPadding(padding, padding, padding, padding)
         addView(title, wide())
         addView(status, wide())
         addView(tomato, LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f).apply { topMargin = padding; bottomMargin = padding })

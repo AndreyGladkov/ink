@@ -120,6 +120,12 @@ class ListEditActivityTest {
         assertEquals("Входящие", lists.current)
     }
 
+    @Test fun onlyANewListOpensReadyForTyping() {
+        Fixtures.write(context, "Дом", "- [ ] a\n")
+        assertTrue(field(create()).isFocused)
+        assertFalse(field(edit("Дом")).isFocused)
+    }
+
     @Test fun deletingAsksForASecondTap() {
         Fixtures.write(context, "Дом", "- [ ] a\n")
         val activity = edit("Дом")

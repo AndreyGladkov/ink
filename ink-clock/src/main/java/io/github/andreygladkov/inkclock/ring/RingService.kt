@@ -30,7 +30,7 @@ class RingService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
-        val notification = ClockNotifications.ringing(this, started)
+        val notification = ClockNotifications.ringing(this, started, isHeadsUp = !isScreenShown)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             startForeground(ClockNotifications.ID_RINGING, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SYSTEM_EXEMPTED)
         } else {
@@ -100,6 +100,9 @@ class RingService : Service() {
         private var instance: RingService? = null
         private val listeners = mutableSetOf<() -> Unit>()
 
+        /** Only the ring screen, and the app in front, which opens it itself, listen for a ring. */
+        private val isScreenShown get() = listeners.isNotEmpty()
+
         val ringing: Ring? get() = instance?.ring
 
         fun startAlarm(context: Context, alarmId: Int) {
@@ -136,6 +139,12 @@ class RingService : Service() {
 
         fun removeListener(listener: () -> Unit) {
             listeners -= listener
+        }
+
+        /** Takes the heads-up off the ring screen, and brings it back once the screen is left with the ring still on. */
+        fun refreshNotification() {
+            val service = instance ?: return
+            service.ring?.let { ClockNotifications.showRinging(service, it, isHeadsUp = !isScreenShown) }
         }
 
         private fun notifyListeners() = listeners.toList().forEach { it() }

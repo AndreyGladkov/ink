@@ -7,7 +7,7 @@
     <string name="new_alarm">Nueva alarma</string>
     <string name="alarm">Alarma</string>
     <string name="no_alarms">No hay alarmas</string>
-    <string name="no_next_alarm">Ninguna alarma programada</string>
+    <string name="no_next_alarm">Todas las alarmas están desactivadas</string>
     <string name="toggle_alarm">Alarma %1$s</string>
     <string name="delete_alarm">Eliminar la alarma de las %1$s</string>
     <string name="next_alarm">Próxima: %1$s, en %2$s</string>
@@ -28,6 +28,7 @@
     <string name="label">Etiqueta</string>
     <string name="label_hint">Levantarse</string>
     <string name="sound">Sonido</string>
+    <string name="change_sound">Cambiar sonido</string>
     <string name="vibrate">Vibración</string>
     <string name="ringtone_default">Predeterminado</string>
     <string name="ringtone_silent">Silencio</string>

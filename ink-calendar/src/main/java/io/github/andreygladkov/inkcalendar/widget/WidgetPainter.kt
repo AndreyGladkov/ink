@@ -5,10 +5,12 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Rect
+import android.text.StaticLayout
 import android.text.TextPaint
 import android.text.TextUtils
 import android.util.TypedValue
 import androidx.core.graphics.createBitmap
+import androidx.core.graphics.withTranslation
 import io.github.andreygladkov.ink.eink.InkStyle
 import io.github.andreygladkov.ink.eink.StemFit
 import io.github.andreygladkov.inkcalendar.ui.MiniMonthPainter
@@ -82,8 +84,8 @@ class WidgetPainter(private val context: Context, private val style: InkStyle = 
     }
 
     private fun drawEvents(canvas: Canvas, content: WidgetContent, area: Rect) {
-        val rows = content.note?.let { listOf(Row.Heading(Line(it, InkStyle.SECONDARY_SCALE))) }
-            ?: (content.todayEntries.map(::entry) +
+        content.note?.let { return drawNote(canvas, it, area) }
+        val rows = (content.todayEntries.map(::entry) +
                 (if (content.tomorrowEntries.isEmpty()) emptyList() else listOf(Row.Heading(Line(content.tomorrowLabel, InkStyle.SECONDARY_SCALE, bold = true)))) +
                 content.tomorrowEntries.map(::entry))
         val lineHeight = height(Line("", InkStyle.SECONDARY_SCALE))
@@ -96,6 +98,18 @@ class WidgetPainter(private val context: Context, private val style: InkStyle = 
             }
             top += lineHeight
         }
+    }
+
+    private fun drawNote(canvas: Canvas, note: String, area: Rect) {
+        val line = Line(note, InkStyle.SECONDARY_SCALE)
+        use(line)
+        if (area.width() <= 0) return
+        val layout = StaticLayout.Builder.obtain(note, 0, note.length, paint, area.width())
+            .setIncludePad(false)
+            .setMaxLines((area.height() / height(line)).coerceAtLeast(1))
+            .setEllipsize(TextUtils.TruncateAt.END)
+            .build()
+        canvas.withTranslation(area.left.toFloat(), area.top.toFloat()) { layout.draw(this) }
     }
 
     private fun drawEntry(canvas: Canvas, entry: Row.Entry, area: Rect, top: Int, lineHeight: Int) {

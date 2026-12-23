@@ -5,11 +5,13 @@ import android.graphics.drawable.InsetDrawable
 import android.widget.LinearLayout
 import androidx.core.widget.doAfterTextChanged
 
+/** With [minLabelScale] the last buttons are left out while the labels would be smaller than it. */
 class InkButtonRow(
     context: Context,
     private val gapPx: Int,
     private val maxLabelScale: Float,
     isDivided: Boolean = false,
+    private val minLabelScale: Float = 0f,
 ) : LinearLayout(context) {
     private val buttons = mutableListOf<InkButton>()
     private var fittedFor: List<Any>? = null
@@ -35,6 +37,7 @@ class InkButtonRow(
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        if (minLabelScale > 0f) leaveOutLastButtons(MeasureSpec.getSize(widthMeasureSpec))
         spaceShownButtons()
         fitLabels(MeasureSpec.getSize(widthMeasureSpec))
         super.onMeasure(widthMeasureSpec, heightMeasureSpec)
@@ -58,13 +61,26 @@ class InkButtonRow(
         }
     }
 
+    private fun leaveOutLastButtons(widthPx: Int) {
+        if (widthPx <= 0) return
+        val count = (buttons.size downTo 2).firstOrNull { labelScale(buttons.take(it), widthPx) >= minLabelScale } ?: 1
+        buttons.forEachIndexed { index, button ->
+            val visibility = if (index < count) VISIBLE else GONE
+            if (button.visibility != visibility) button.visibility = visibility
+        }
+    }
+
+    private fun labelScale(shown: List<InkButton>, widthPx: Int): Float {
+        val buttonWidth = (widthPx - paddingLeft - paddingRight - betweenPx * (shown.size - 1)) / shown.size
+        return fittedLabelScale(shown, buttonWidth, maxLabelScale)
+    }
+
     private fun fitLabels(widthPx: Int) {
         val shown = buttons.filter { it.visibility != GONE }
         val key = listOf(widthPx) + shown.map { it.text.toString() }
         if (shown.isEmpty() || widthPx <= 0 || key == fittedFor) return
         fittedFor = key
-        val buttonWidth = (widthPx - paddingLeft - paddingRight - betweenPx * (shown.size - 1)) / shown.size
-        val scale = fittedLabelScale(shown, buttonWidth, maxLabelScale)
+        val scale = labelScale(shown, widthPx)
         buttons.forEach { it.textScale = scale }
     }
 }

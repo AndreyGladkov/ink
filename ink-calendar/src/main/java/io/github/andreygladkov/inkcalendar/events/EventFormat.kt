@@ -59,6 +59,13 @@ class EventFormat(private val context: Context, private val zone: ZoneId = Calen
         return listOf(range(moment(start), moment(finish)))
     }
 
+    /** One line with the time ahead of the day, as the end of the line may not fit. */
+    fun brief(occurrence: Occurrence): String {
+        val day = occurrence.firstDay(zone)
+        if (occurrence.allDay || day != occurrence.lastDay(zone)) return span(occurrence).joinToString(", ")
+        return "${timeOn(occurrence, day)}, ${longDay.format(day)}"
+    }
+
     fun reminder(minutes: Int): String = when {
         minutes <= 0 -> context.getString(R.string.reminder_at_start)
         minutes % MINUTES_IN_DAY == 0 -> context.resources.getQuantityString(R.plurals.days_before, minutes / MINUTES_IN_DAY, minutes / MINUTES_IN_DAY)

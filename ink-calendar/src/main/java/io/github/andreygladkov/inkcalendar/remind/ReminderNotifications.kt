@@ -28,7 +28,7 @@ object ReminderNotifications {
             Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK),
             EventActivity.intent(context, occurrence.eventId, occurrence.begin),
         ), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-        val text = (EventFormat(context).span(occurrence) + occurrence.location).filter { it.isNotBlank() }.joinToString(", ")
+        val text = listOf(EventFormat(context).brief(occurrence), occurrence.location).filter { it.isNotBlank() }.joinToString(", ")
         val notification = Notification.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
             .setCategory(Notification.CATEGORY_EVENT)

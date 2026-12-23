@@ -51,7 +51,7 @@ class ListEditActivity : AutosaveActivity() {
             addView(scroll, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
             addView(pager, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         }, underKeyboard = pager)
-        nameField.requestFocus()
+        if (original == null) nameField.requestFocus()
     }
 
     private fun body() = LinearLayout(this).apply {

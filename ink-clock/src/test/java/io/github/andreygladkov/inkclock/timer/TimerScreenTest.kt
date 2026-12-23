@@ -4,17 +4,21 @@ import android.app.Application
 import android.graphics.Insets
 import android.graphics.Rect
 import android.os.Looper
+import android.text.Layout
 import android.view.KeyEvent
 import android.view.View
 import android.view.WindowInsets
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.LinearLayout
+import androidx.core.content.edit
 import androidx.test.core.app.ApplicationProvider
 import io.github.andreygladkov.ink.A9_QUALIFIERS
 import io.github.andreygladkov.ink.assertPureBlackAndWhite
 import io.github.andreygladkov.ink.contentRoot
+import io.github.andreygladkov.ink.eink.InkStyle
 import io.github.andreygladkov.ink.find
+import io.github.andreygladkov.ink.inkPrefs
 import io.github.andreygladkov.ink.render
 import io.github.andreygladkov.ink.typeDigits
 import io.github.andreygladkov.ink.ui.DigitField
@@ -114,6 +118,22 @@ class TimerScreenTest {
         assertEquals(90_000, (store.timer() as Timer.Running).durationMs)
     }
 
+    @Test fun aLongRecentDurationIsLeftOutRatherThanShrinkingTheRow() {
+        listOf(35_999_000L, 45_000L, 5_400_000L, 1_500_000L).forEach(store::remember)
+        val activity = open()
+        render(contentRoot(activity))
+        assertTrue(button(activity, "25 мин").textScale >= 0.7f)
+        assertTrue("9 ч 59 мин 59 с" !in texts(activity), "${texts(activity)}")
+    }
+
+    @Test fun theBiggestTextStillFitsTheTypedTime() {
+        context.inkPrefs().edit(commit = true) { putFloat(InkStyle.PREF_TEXT_SIZE_SP, 24f) }
+        val activity = open()
+        render(contentRoot(activity))
+        val field = contentRoot(activity).find<DigitField>().single()
+        assertTrue(Layout.getDesiredWidth(field.text, field.paint) <= field.width - field.paddingLeft - field.paddingRight)
+    }
+
     @Test fun presetsAreAlwaysShownBelowTheRecentDurations() {
         val fresh = open()
         val presets = listOf("10 мин", "30 мин", "1 ч").map { button(fresh, it) }
@@ -208,7 +228,7 @@ class TimerScreenTest {
         assertEquals(Timer.Idle, store.timer())
     }
 
-    private fun open() = Robolectric.buildActivity(MainActivity::class.java, MainActivity.intent(context, Tab.TIMER)).setup().get()
+    private fun open() = Robolectric.buildActivity(MainActivity::class.java, MainActivity.intent(context, Tab.TIMER)).setup().windowFocusChanged(true).get()
 
     private fun button(activity: MainActivity, label: String) =
         contentRoot(activity).find<InkButton>().filter { it.isShown }.first { it.text.toString() == label || it.contentDescription == label }

@@ -6,28 +6,34 @@ import android.media.RingtoneManager
 import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
-import android.view.Gravity
+import android.text.TextUtils
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import androidx.core.net.toUri
+import androidx.core.widget.doAfterTextChanged
 import io.github.andreygladkov.ink.eink.InkStyle
 import io.github.andreygladkov.ink.ui.AutosaveActivity
+import io.github.andreygladkov.ink.ui.InkAction
+import io.github.andreygladkov.ink.ui.InkActionMenu
 import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkButtonRow
 import io.github.andreygladkov.ink.ui.InkEditText
 import io.github.andreygladkov.ink.ui.InkHeader
 import io.github.andreygladkov.ink.ui.InkScrollPager
 import io.github.andreygladkov.ink.ui.InkSettings
+import io.github.andreygladkov.ink.ui.InkTextView
 import io.github.andreygladkov.ink.ui.InkWindow
 import io.github.andreygladkov.ink.ui.TimeInput
 import io.github.andreygladkov.ink.ui.addSection
-import io.github.andreygladkov.ink.ui.confirmBeforeAction
+import io.github.andreygladkov.ink.ui.iconButton
+import io.github.andreygladkov.ink.ui.valueRow
 import io.github.andreygladkov.inkclock.R
 import java.time.DayOfWeek
 import java.time.LocalTime
 import kotlin.math.roundToInt
+import io.github.andreygladkov.ink.R as InkR
 
 class AlarmEditActivity : AutosaveActivity() {
     private lateinit var labels: AlarmLabels
@@ -40,7 +46,11 @@ class AlarmEditActivity : AutosaveActivity() {
     private var ringtone: Ringtone = Ringtone.Default
     private var vibrates = true
     private lateinit var labelField: InkEditText
-    private lateinit var ringtoneButton: InkButton
+    private lateinit var ringtoneLabel: InkTextView
+    private lateinit var enabledToggle: InkButton
+    private lateinit var saveButton: InkButton
+    private lateinit var deleteAction: InkActionMenu
+    private lateinit var cancelButton: InkButton
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -55,14 +65,15 @@ class AlarmEditActivity : AutosaveActivity() {
         ringtone = savedInstanceState?.let(::restoredRingtone) ?: original.ringtone
         vibrates = savedInstanceState?.getBoolean(STATE_VIBRATES, original.vibrates) ?: original.vibrates
         timeState = savedInstanceState?.getBundle(STATE_TIME)
+        createPageActions()
         val scroll = ScrollView(this).apply {
             isVerticalScrollBarEnabled = false
             overScrollMode = View.OVER_SCROLL_NEVER
             addView(body())
         }
         val pager = InkScrollPager(this, scroll).apply {
-            addStart(InkHeader.save(this@AlarmEditActivity, ::leave))
-            addEnd(InkHeader.cancel(this@AlarmEditActivity, ::finish))
+            listOf(enabledToggle, saveButton).forEach(::addStart)
+            listOf(deleteAction, cancelButton).forEach(::addEnd)
         }
         InkWindow.setContent(this, LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -71,6 +82,7 @@ class AlarmEditActivity : AutosaveActivity() {
             addView(pager, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         }, underKeyboard = pager)
         showRingtone()
+        showPageActions()
     }
 
     @Deprecated("Deprecated in Java")
@@ -86,6 +98,44 @@ class AlarmEditActivity : AutosaveActivity() {
             else -> Ringtone.Sound(picked.toString())
         }
         showRingtone()
+        showPageActions()
+    }
+
+    private fun createPageActions() {
+        enabledToggle = iconButton(this, 0, getString(R.string.toggle_alarm, labels.time(original.hour, original.minute))).apply {
+            setOnClickListener { toggleEnabled() }
+        }
+        saveButton = InkHeader.save(this, ::leave)
+        deleteAction = InkActionMenu(this).apply {
+            actions = listOf(InkAction(InkR.drawable.ic_delete, getString(R.string.delete), getString(R.string.delete_confirm), ::delete))
+        }
+        cancelButton = InkHeader.cancel(this, ::finish)
+    }
+
+    /** An alarm only looked at can be switched or deleted at once; the first edit puts Save and Cancel in the same places. */
+    private fun showPageActions() {
+        val isEditing = isNew || isEdited()
+        enabledToggle.showEnabled(original.isEnabled)
+        enabledToggle.visibility = if (isEditing) View.GONE else View.VISIBLE
+        deleteAction.visibility = enabledToggle.visibility
+        saveButton.visibility = if (isEditing) View.VISIBLE else View.GONE
+        cancelButton.visibility = saveButton.visibility
+    }
+
+    private fun isEdited(): Boolean {
+        val (hour, minute) = time.entry.toHourMinute() ?: return true
+        return edited(hour, minute) != original.copy(label = original.label.trim())
+    }
+
+    private fun toggleEnabled() {
+        original = original.copy(isEnabled = !original.isEnabled, snoozedUntil = null)
+        AlarmActions.save(this, original)
+        showPageActions()
+    }
+
+    private fun delete() {
+        AlarmActions.delete(this, original.id)
+        finish()
     }
 
     private fun header() = InkHeader.of(this, getString(if (isNew) R.string.new_alarm else R.string.alarm), null)
@@ -95,6 +145,7 @@ class AlarmEditActivity : AutosaveActivity() {
         val padding = dp(PADDING_DP)
         setPadding(padding, 0, padding, padding)
         time = TimeInput(this@AlarmEditActivity, LocalTime.of(original.hour, original.minute), labels.is24Hour, timeState)
+        time.onChanged = ::showPageActions
         if (isNew && !isRequested) time.showKeyboard()
         addView(time, wide())
         addSection(getString(R.string.repeat))
@@ -105,24 +156,21 @@ class AlarmEditActivity : AutosaveActivity() {
             setText(original.label)
             hint = getString(R.string.label_hint)
             imeOptions = EditorInfo.IME_ACTION_DONE or EditorInfo.IME_FLAG_NO_EXTRACT_UI
+            wrapLine()
+            doAfterTextChanged { showPageActions() }
         }
         addView(labelField, wide().apply { topMargin = dp(GAP_DP) })
         addSection(getString(R.string.sound))
-        ringtoneButton = InkButton(this@AlarmEditActivity).apply {
-            gravity = Gravity.START or Gravity.CENTER_VERTICAL
-            setOnClickListener { pickRingtone() }
+        ringtoneLabel = InkTextView(this@AlarmEditActivity).apply {
+            maxLines = 2
+            ellipsize = TextUtils.TruncateAt.END
         }
-        addView(ringtoneButton, wide().apply { topMargin = dp(GAP_DP) })
-        addView(InkSettings.onOff(this@AlarmEditActivity, R.string.vibrate, vibrates) { vibrates = it })
-        if (!isNew || isRequested) addView(InkButton(this@AlarmEditActivity).apply {
-            setText(R.string.delete)
-            icon = R.drawable.ic_delete
-            iconPosition = InkButton.IconPosition.START
-            confirmBeforeAction(R.string.delete_confirm) {
-                if (!isNew) AlarmActions.delete(this@AlarmEditActivity, original.id)
-                finish()
-            }
-        }, wide().apply { topMargin = dp(SECTION_GAP_DP) })
+        val change = iconButton(this@AlarmEditActivity, R.drawable.ic_edit, getString(R.string.change_sound)).apply { setOnClickListener { pickRingtone() } }
+        addView(valueRow(this@AlarmEditActivity, ringtoneLabel, change), wide())
+        addView(InkSettings.onOff(this@AlarmEditActivity, R.string.vibrate, vibrates) {
+            vibrates = it
+            showPageActions()
+        })
     }
 
     /** The days share their borders as one block, so the week reads as a single row of choices. */
@@ -139,6 +187,7 @@ class AlarmEditActivity : AutosaveActivity() {
                 setOnClickListener {
                     days = if (day in days) days - day else days + day
                     isSelected = day in days
+                    showPageActions()
                 }
             })
         }
@@ -152,7 +201,7 @@ class AlarmEditActivity : AutosaveActivity() {
             is Ringtone.Sound -> runCatching { RingtoneManager.getRingtone(this, current.uri.toUri())?.getTitle(this) }.getOrNull()
                 ?: getString(R.string.ringtone_other)
         }
-        ringtoneButton.text = name
+        ringtoneLabel.text = name
     }
 
     @Suppress("DEPRECATION")
@@ -172,17 +221,19 @@ class AlarmEditActivity : AutosaveActivity() {
 
     override fun save(): Boolean {
         val chosen = time.time() ?: return false
-        val edited = original.copy(
-            hour = chosen.hour,
-            minute = chosen.minute,
-            days = days,
-            label = labelField.text.toString().trim(),
-            ringtone = ringtone,
-            vibrates = vibrates,
-        )
+        val edited = edited(chosen.hour, chosen.minute)
         if (edited != original || isRequested) AlarmActions.save(this, edited.copy(isEnabled = true))
         return true
     }
+
+    private fun edited(hour: Int, minute: Int) = original.copy(
+        hour = hour,
+        minute = minute,
+        days = days,
+        label = labelField.text.toString().trim(),
+        ringtone = ringtone,
+        vibrates = vibrates,
+    )
 
     override fun shown() = listOf(time.entry, days, labelField.text.toString(), ringtone, vibrates)
 
@@ -226,7 +277,6 @@ class AlarmEditActivity : AutosaveActivity() {
         private const val DEFAULT_HOUR = 7
         private const val PADDING_DP = 16f
         private const val GAP_DP = 8f
-        private const val SECTION_GAP_DP = 24f
 
         fun edit(context: Context, alarmId: Int): Intent = Intent(context, AlarmEditActivity::class.java).putExtra(EXTRA_ALARM_ID, alarmId)
 

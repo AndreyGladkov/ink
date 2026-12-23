@@ -50,6 +50,12 @@ class EventFormatTest {
         assertEquals(listOf("26 ноября, 23:00 – 28 ноября, 2:00"), format.span(occurrence(at(day, 23), at(day.plusDays(2), 2))))
     }
 
+    @Test fun aReminderPutsTheTimeAheadOfTheDay() {
+        assertEquals("9:00–10:30, четверг, 26 ноября", format.brief(occurrence(at(day, 9), at(day, 10, 30))))
+        assertEquals("Четверг, 26 ноября", format.brief(occurrence(utcDay(day), utcDay(day.plusDays(1)), allDay = true)))
+        assertEquals("26 ноября, 23:00 – 28 ноября, 2:00", format.brief(occurrence(at(day, 23), at(day.plusDays(2), 2))))
+    }
+
     @Test fun remindersAreSaidInTheLargestWholeUnit() {
         assertEquals("В момент начала", format.reminder(0))
         assertEquals("За 10 минут", format.reminder(10))

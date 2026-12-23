@@ -20,7 +20,7 @@ class StopwatchScreen(private val activity: Activity) : LinearLayout(activity), 
     private val store = StopwatchStore.of(activity)
     private val padding = dp(PADDING_DP)
     private val elapsed = InkTextView(activity).apply {
-        textScale = BIG_SCALE
+        fittedScale = BIG_SCALE
         isBold = true
         gravity = Gravity.CENTER_HORIZONTAL
         maxLines = 1
@@ -103,23 +103,21 @@ class StopwatchScreen(private val activity: Activity) : LinearLayout(activity), 
 
     private fun lapRow(number: Int, length: Long, total: Long) = LinearLayout(activity).apply {
         orientation = HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
         setPadding(padding, dp(InkPagedList.ROW_PADDING_DP), padding, dp(InkPagedList.ROW_PADDING_DP))
-        addView(InkTextView(activity).apply {
-            text = activity.getString(R.string.lap_number, number)
-            maxLines = 1
-        }, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
-        addView(InkTextView(activity).apply {
-            text = TabularDigits.apply(StopwatchLabels.elapsed(length, hundredths = true))
-            isBold = true
-            maxLines = 1
-        }, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
-        addView(InkTextView(activity).apply {
-            text = TabularDigits.apply(StopwatchLabels.elapsed(total, hundredths = true))
-            textScale = InkStyle.SECONDARY_SCALE
-            gravity = Gravity.END
-            maxLines = 1
-        }, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
+        addView(lapCell(activity.getString(R.string.lap_number, number), 1f).apply { setPadding(0, 0, padding / 2, 0) }, lapColumn(LAP_NUMBER_WEIGHT))
+        addView(lapCell(TabularDigits.apply(StopwatchLabels.elapsed(length, hundredths = true)), 1f).apply { isBold = true }, lapColumn(LAP_TIME_WEIGHT))
+        addView(lapCell(TabularDigits.apply(StopwatchLabels.elapsed(total, hundredths = true)), InkStyle.SECONDARY_SCALE).apply { gravity = Gravity.END },
+            lapColumn(LAP_TIME_WEIGHT))
     }
+
+    private fun lapCell(shown: CharSequence, scale: Float) = InkTextView(activity).apply {
+        text = shown
+        maxLines = 1
+        fittedScale = scale
+    }
+
+    private fun lapColumn(weight: Float) = LayoutParams(0, LayoutParams.WRAP_CONTENT, weight)
 
     private fun now() = Instant.now().toEpochMilli()
 
@@ -127,6 +125,8 @@ class StopwatchScreen(private val activity: Activity) : LinearLayout(activity), 
 
     private companion object {
         const val BIG_SCALE = 3f
+        const val LAP_NUMBER_WEIGHT = 0.9f
+        const val LAP_TIME_WEIGHT = 1.1f
         const val PADDING_DP = 16f
         /** An e-ink panel shows far fewer frames than a hundredth a second, so the hundredths are sampled at about its pace. */
         const val TICK_MS = 50L

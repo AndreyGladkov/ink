@@ -8,8 +8,8 @@
     <string name="done_tasks">Completate</string>
     <string name="check">Segna «%1$s» come completata</string>
     <string name="uncheck">Segna «%1$s» come da completare</string>
-    <string name="move_where">Dove spostare?</string>
-    <string name="move_here">Qui</string>
+    <string name="move_where">Prima di quale attività?</string>
+    <string name="move_to_end">Alla fine</string>
 
     <string name="today">Oggi</string>
     <string name="tomorrow">Domani</string>
@@ -42,7 +42,8 @@
     <string name="remove_repeat">Non ripetere</string>
     <string name="reminder">Promemoria</string>
     <string name="no_reminder">Nessun promemoria</string>
-    <string name="reminder_at">Alle %1$s</string>
+    <string name="reminder_at">Promemoria alle %1$s</string>
+    <string name="reminder_on">Promemoria: %1$s</string>
     <string name="set_time">Imposta un orario</string>
     <string name="change_time">Cambia orario</string>
     <string name="remove_reminder">Rimuovi orario</string>
@@ -52,8 +53,6 @@
     <string name="reminder_later">Tra un\'ora</string>
     <string name="subtasks">Sottoattività</string>
     <string name="add_subtask">Aggiungi sottoattività</string>
-    <string name="mark_done">Segna come completata</string>
-    <string name="mark_open">Segna come da completare</string>
     <string name="move">Sposta</string>
     <string name="delete">Elimina</string>
     <string name="delete_confirm">Eliminare?</string>
@@ -61,7 +60,7 @@
     <string name="no_done">Nessuna attività completata</string>
     <string name="done_on">Completata %1$s</string>
     <string name="delete_done">Elimina completate</string>
-    <string name="delete_done_confirm">Eliminarle tutte?</string>
+    <string name="delete_done_confirm">Eliminare tutte le attività completate?</string>
 
     <string name="lists">Elenchi</string>
     <string name="prev_list">Elenco precedente</string>

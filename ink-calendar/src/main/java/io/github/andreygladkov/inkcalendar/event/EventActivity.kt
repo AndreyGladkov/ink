@@ -3,6 +3,7 @@ package io.github.andreygladkov.inkcalendar.event
 import android.content.Context
 import android.content.Intent
 import android.view.View
+import android.widget.LinearLayout
 import io.github.andreygladkov.ink.eink.InkStyle
 import io.github.andreygladkov.ink.ui.InkPagedActivity
 import io.github.andreygladkov.ink.ui.InkPagedItems
@@ -17,6 +18,7 @@ import io.github.andreygladkov.inkcalendar.events.EventStore
 import io.github.andreygladkov.inkcalendar.events.EventWriter
 import io.github.andreygladkov.inkcalendar.events.Occurrence
 import io.github.andreygladkov.inkcalendar.events.Repeat
+import kotlin.math.roundToInt
 
 class EventActivity : InkPagedActivity() {
     private data class Shown(val occurrence: Occurrence?, val reminders: List<Int>)
@@ -40,6 +42,7 @@ class EventActivity : InkPagedActivity() {
     override fun outsideState(): Any = load()
 
     override fun InkPagedItems.build() {
+        spreads = false
         val (occurrence, reminders) = load()
         editButton.visibility = if (occurrence?.editable == true) View.VISIBLE else View.GONE
         if (occurrence == null) return item { text(getString(R.string.event_gone)) }
@@ -53,6 +56,7 @@ class EventActivity : InkPagedActivity() {
             text(occurrence.title.ifBlank { getString(R.string.no_title) }).apply {
                 textScale = InkStyle.TITLE_SCALE
                 isBold = true
+                if (asked == Change.EDIT) setPadding(0, dp(ACTION_GAP_DP), 0, 0)
             }
         }
         format.span(occurrence).forEach { line -> item { text(line) } }
@@ -65,7 +69,7 @@ class EventActivity : InkPagedActivity() {
         }
         if (occurrence.notes.isNotBlank()) {
             section(getString(R.string.event_notes))
-            item { text(occurrence.notes.trim()) }
+            longText(occurrence.notes)
         }
         if (reminders.isNotEmpty()) {
             section(getString(R.string.event_reminders))
@@ -74,19 +78,23 @@ class EventActivity : InkPagedActivity() {
         if (!occurrence.editable) return
         if (!occurrence.repeats) {
             item {
-                InkSettings.rowButton(this@EventActivity, getString(R.string.delete_event)) {}.apply {
+                deleteButton {}.apply {
                     confirmBeforeAction(R.string.delete_confirm) { if (occurrence.originalId != null) cancel() else delete() }
                 }
             }
             return
         }
-        item { InkSettings.rowButton(this@EventActivity, getString(R.string.delete_event)) { ask(Change.DELETE) } }
+        item { deleteButton { ask(Change.DELETE) } }
         if (asked == Change.DELETE) scope { onlyThis -> if (onlyThis) deleteOccurrence() else delete() }
     }
 
     private fun InkPagedItems.scope(action: (onlyThis: Boolean) -> Unit) {
         item { InkSettings.rowButton(this@EventActivity, getString(R.string.only_this_event)) { action(true) } }
         item { InkSettings.rowButton(this@EventActivity, getString(R.string.whole_series)) { action(false) } }
+    }
+
+    private fun deleteButton(onClick: () -> Unit) = InkSettings.rowButton(this, getString(R.string.delete_event), onClick).apply {
+        (layoutParams as LinearLayout.LayoutParams).topMargin = dp(ACTION_GAP_DP)
     }
 
     /** The choice for ✎ is put on top, where the page row's button can show it, wherever the event was turned to. */
@@ -133,10 +141,13 @@ class EventActivity : InkPagedActivity() {
 
     private fun text(value: String) = InkTextView(this).apply { text = value }
 
+    private fun dp(value: Float) = (value * resources.displayMetrics.density).roundToInt()
+
     companion object {
         private const val EXTRA_EVENT = "event"
         private const val EXTRA_BEGIN = "begin"
         private const val REQUEST_EDIT = 1
+        private const val ACTION_GAP_DP = 20f
 
         fun intent(context: Context, eventId: Long, begin: Long): Intent =
             Intent(context, EventActivity::class.java).putExtra(EXTRA_EVENT, eventId).putExtra(EXTRA_BEGIN, begin)

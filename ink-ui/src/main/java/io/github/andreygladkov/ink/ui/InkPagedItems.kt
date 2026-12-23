@@ -1,6 +1,7 @@
 package io.github.andreygladkov.ink.ui
 
 import android.content.Context
+import android.graphics.text.LineBreaker
 import android.view.View
 import android.widget.LinearLayout
 import io.github.andreygladkov.ink.eink.InkStyle
@@ -12,6 +13,8 @@ import kotlin.math.roundToInt
  */
 class InkPagedItems(private val context: Context) : InkPagedList.Adapter {
     private class Item(val key: String, val section: String?, val create: (() -> View)?)
+
+    override var spreads = true
 
     private val items = mutableListOf<Item>()
     private var currentSection = ""
@@ -45,6 +48,33 @@ class InkPagedItems(private val context: Context) : InkPagedList.Adapter {
         }
     }
 
+    /** Text of any length, a few of its lines to a row, so it goes on across pages rather than being cut at the end of one. */
+    fun longText(text: String) {
+        val lines = text.trim().lines().map(String::trimEnd)
+        lines.forEachIndexed { index, paragraph ->
+            if (paragraph.isEmpty()) return@forEachIndexed
+            val rows = rowsOf(paragraph)
+            val endsParagraph = index < lines.lastIndex && lines[index + 1].isEmpty()
+            rows.forEachIndexed { row, part ->
+                item { textRow(part).apply { if (endsParagraph && row == rows.lastIndex) setPadding(0, 0, 0, dp(PARAGRAPH_GAP_DP)) } }
+            }
+        }
+    }
+
+    private fun rowsOf(paragraph: String): List<String> {
+        val width = context.resources.displayMetrics.widthPixels - 2 * dp(PADDING_DP)
+        val view = textRow(paragraph)
+        view.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY), View.MeasureSpec.UNSPECIFIED)
+        val layout = view.layout
+        return (0 until layout.lineCount).chunked(LINES_IN_ROW) { paragraph.substring(layout.getLineStart(it.first()), layout.getLineEnd(it.last())).trimEnd() }
+    }
+
+    private fun textRow(text: String) = InkTextView(context).apply {
+        // A row must wrap where the whole paragraph did, which balancing its few lines among themselves would undo.
+        breakStrategy = LineBreaker.BREAK_STRATEGY_SIMPLE
+        this.text = text
+    }
+
     /** Names a row by its section and its place there, so it is found again after rows elsewhere come or go. */
     fun keyAt(position: Int): String? = items.getOrNull(position)?.key
 
@@ -69,5 +99,6 @@ class InkPagedItems(private val context: Context) : InkPagedList.Adapter {
     private companion object {
         const val PADDING_DP = 16f
         const val PARAGRAPH_GAP_DP = 8f
+        const val LINES_IN_ROW = 2
     }
 }

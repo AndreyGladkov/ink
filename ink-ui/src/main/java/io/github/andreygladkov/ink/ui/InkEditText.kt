@@ -27,6 +27,12 @@ class InkEditText(context: Context) : EditText(context) {
             invalidate()
         }
 
+    /** Lets a long line of text go on to the next lines, with the keyboard's action key still in place of Enter. */
+    fun wrapLine() {
+        setHorizontallyScrolling(false)
+        maxLines = Int.MAX_VALUE
+    }
+
     init {
         background = null
         includeFontPadding = false

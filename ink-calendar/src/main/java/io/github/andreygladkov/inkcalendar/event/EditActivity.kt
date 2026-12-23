@@ -2,6 +2,7 @@ package io.github.andreygladkov.inkcalendar.event
 
 import android.content.Context
 import android.content.Intent
+import android.graphics.Rect
 import android.os.Bundle
 import android.text.InputType
 import android.view.View
@@ -20,6 +21,7 @@ import io.github.andreygladkov.ink.ui.InkWindow
 import io.github.andreygladkov.ink.ui.InlinePickers
 import io.github.andreygladkov.ink.ui.addSection
 import io.github.andreygladkov.ink.ui.iconButton
+import io.github.andreygladkov.ink.ui.keepsWithPrevious
 import io.github.andreygladkov.ink.ui.valueRow
 import io.github.andreygladkov.inkcalendar.R
 import io.github.andreygladkov.inkcalendar.events.CalendarClock
@@ -73,16 +75,25 @@ class EditActivity : AutosaveActivity() {
         }
         val pager = InkScrollPager(this, scroll).apply {
             addStart(InkHeader.save(this@EditActivity, ::leave))
-            addEnd(InkHeader.cancel(this@EditActivity, ::finish))
+            addEnd(InkHeader.cancel(this@EditActivity) { if (pickers.isOpen) pickers.close() else finish() })
         }
+        val header = InkHeader.of(this, getString(title(null)), null)
+        pickers.onOpenChanged = { opened -> InkHeader.setTitle(header, getString(title(opened))) }
         InkWindow.setContent(this, LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            addView(InkHeader.of(this@EditActivity, getString(if (eventId == null) R.string.new_event else R.string.event), null))
+            addView(header)
             addView(scroll, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
             addView(pager, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         }, underKeyboard = pager)
         show()
         pickers.restore(savedInstanceState)
+    }
+
+    /** An open month or time can take the whole of a small screen, so the header says whose it is. */
+    private fun title(picker: String?) = when (picker) {
+        START_DATE, START_TIME -> R.string.event_start
+        END_DATE, END_TIME -> R.string.event_end
+        else -> if (eventId == null) R.string.new_event else R.string.event
     }
 
     private fun writableCalendars(): List<CalendarInfo> {
@@ -139,6 +150,14 @@ class EditActivity : AutosaveActivity() {
         addView(valueRow(this@EditActivity, endLabel, endDate, endTime), wide())
         addView(pickers.date(END_DATE, endDate, { draft.end.toLocalDate() }, CalendarClock::today) { chosen(draft.copy(end = draft.end.with(it))) }, wide())
         addView(pickers.time(END_TIME, endTime, { draft.end.toLocalTime() }) { chosen(draft.copy(end = draft.end.with(it))) }, wide())
+        error = InkTextView(this@EditActivity).apply {
+            textScale = InkStyle.SECONDARY_SCALE
+            isBold = true
+            keepsWithPrevious = true
+            visibility = View.GONE
+            setPadding(0, dp(GAP_DP) * 2, 0, 0)
+        }
+        addView(error, wide())
         repeatLabel = InkTextView(this@EditActivity)
         repeatButton = icon(R.drawable.ic_edit, R.string.set_repeat)
         removeRepeatButton = icon(R.drawable.ic_delete, R.string.remove_repeat).apply {
@@ -174,12 +193,6 @@ class EditActivity : AutosaveActivity() {
         addView(valueRow(this@EditActivity, reminderLabel, reminderButton, removeReminderButton), wide())
         val reminders = EventDraft.REMINDERS.filterNotNull().map { it to reminderOption(it) }
         addView(pickers.options(REMINDER, reminderButton, reminders, reminders.size, { draft.reminder }) { chosen(draft.copy(reminder = it)) }, wide())
-        error = InkTextView(this@EditActivity).apply {
-            textScale = InkStyle.SECONDARY_SCALE
-            visibility = View.GONE
-            setPadding(0, dp(GAP_DP) * 2, 0, 0)
-        }
-        addView(error, wide())
     }
 
     private fun icon(drawable: Int, description: Int) = iconButton(this, drawable, getString(description))
@@ -250,6 +263,7 @@ class EditActivity : AutosaveActivity() {
     private fun complain(message: Int): Boolean {
         error.setText(message)
         error.visibility = View.VISIBLE
+        error.post { error.requestRectangleOnScreen(Rect(0, -dp(ERROR_CONTEXT_DP), error.width, error.height)) }
         return false
     }
 
@@ -315,6 +329,7 @@ class EditActivity : AutosaveActivity() {
         private const val STATE_OPENED = "opened"
         private const val PADDING_DP = 16f
         private const val GAP_DP = 8f
+        private const val ERROR_CONTEXT_DP = 100f
         private const val REPEATS_PER_ROW = 3
 
         fun create(context: Context, date: LocalDate): Intent = Intent(context, EditActivity::class.java).putExtra(EXTRA_DATE, date.toEpochDay())

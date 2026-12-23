@@ -4,6 +4,9 @@ import android.app.Application
 import android.content.Intent
 import android.media.RingtoneManager
 import android.net.Uri
+import android.os.Looper
+import android.view.ViewGroup
+import android.view.inputmethod.InputMethodManager
 import androidx.test.core.app.ApplicationProvider
 import io.github.andreygladkov.ink.A9_QUALIFIERS
 import io.github.andreygladkov.ink.assertPureBlackAndWhite
@@ -15,6 +18,7 @@ import io.github.andreygladkov.ink.typeDigits
 import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkEditText
 import io.github.andreygladkov.ink.ui.InkTextView
+import io.github.andreygladkov.inkclock.R
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
@@ -99,7 +103,7 @@ class AlarmEditActivityTest {
         contentRoot(controller.get()).typeDigits("645")
         button(controller.get(), "Пн").performClick()
         contentRoot(controller.get()).find<InkEditText>().single().setText("Спортзал")
-        button(controller.get(), "По умолчанию").performClick()
+        icon(controller.get(), "Изменить сигнал").performClick()
         val picker = shadowOf(controller.get()).nextStartedActivityForResult
         shadowOf(controller.get()).receiveResult(picker.intent, android.app.Activity.RESULT_OK,
             Intent().putExtra(RingtoneManager.EXTRA_RINGTONE_PICKED_URI, null as Uri?))
@@ -113,16 +117,64 @@ class AlarmEditActivityTest {
 
     @Test fun anAlarmAskedForByAnotherAppCanBeDeclined() {
         val activity = open(requested(hour = 6, minute = 30, label = "Поезд"))
-        button(activity, "Удалить").performClick()
-        button(activity, "Точно удалить?").performClick()
+        assertEquals(listOf("Сохранить", "Отмена"), pageActions(activity))
+        icon(activity, "Отмена").performClick()
         assertTrue(activity.isFinishing)
         assertNull(store.get(1))
     }
 
-    @Test fun aNewAlarmHasNothingToDelete() {
-        val activity = open(AlarmEditActivity.create(context))
-        assertTrue(contentRoot(activity).find<InkButton>().none { it.text.toString() == "Удалить" })
+
+    @Test fun aNewAlarmOffersSaveAndCancel() {
+        assertEquals(listOf("Сохранить", "Отмена"), pageActions(open(AlarmEditActivity.create(context))))
     }
+
+    @Test fun aNewAlarmOpensTheKeyboardForItsTime() {
+        val controller = Robolectric.buildActivity(AlarmEditActivity::class.java, AlarmEditActivity.create(context)).setup()
+        val keyboard = shadowOf(controller.get().getSystemService(InputMethodManager::class.java))
+        shadowOf(Looper.getMainLooper()).idle()
+        assertFalse(keyboard.isSoftInputVisible)
+        controller.windowFocusChanged(true)
+        shadowOf(Looper.getMainLooper()).idle()
+        assertTrue(keyboard.isSoftInputVisible)
+    }
+
+    @Test fun anUntouchedAlarmIsSwitchedInPlace() {
+        store.save(Alarm(5, 7, 30, label = "Подъём"))
+        val activity = open(AlarmEditActivity.edit(context, 5))
+        assertEquals(listOf("Будильник на 07:30", "Удалить"), pageActions(activity))
+        assertPureBlackAndWhite(render(contentRoot(activity)))
+        icon(activity, "Будильник на 07:30").performClick()
+        assertFalse(store.get(5)!!.isEnabled)
+        assertFalse(activity.isFinishing)
+        assertEquals(R.drawable.ic_alarm_off, icon(activity, "Будильник на 07:30").icon)
+        assertEquals(listOf("Будильник на 07:30", "Удалить"), pageActions(activity))
+        icon(activity, "Будильник на 07:30").performClick()
+        assertTrue(store.get(5)!!.isEnabled)
+    }
+
+    @Test fun anyEditOffersSaveAndCancelUntilItIsUndone() {
+        store.save(Alarm(5, 7, 30, label = "Подъём"))
+        val activity = open(AlarmEditActivity.edit(context, 5))
+        val untouched = pageActions(activity)
+        button(activity, "Пн").performClick()
+        assertEquals(listOf("Сохранить", "Отмена"), pageActions(activity))
+        button(activity, "Пн").performClick()
+        assertEquals(untouched, pageActions(activity))
+        contentRoot(activity).find<InkEditText>().single().setText("Спортзал")
+        assertEquals(listOf("Сохранить", "Отмена"), pageActions(activity))
+        contentRoot(activity).find<InkEditText>().single().setText("Подъём")
+        assertEquals(untouched, pageActions(activity))
+        contentRoot(activity).typeDigits("815")
+        assertEquals(listOf("Сохранить", "Отмена"), pageActions(activity))
+    }
+
+    @Test fun aLongLabelIsShownWhole() {
+        store.save(Alarm(5, 7, 30, label = "Выпить таблетки, покормить кота, полить цветы и выйти из дома"))
+        val activity = open(AlarmEditActivity.edit(context, 5))
+        render(contentRoot(activity))
+        assertTrue(contentRoot(activity).find<InkEditText>().single().lineCount > 1)
+    }
+
 
     @Test fun anAlarmOnlyLookedAtStaysOff() {
         store.save(Alarm(5, 7, 30, isEnabled = false))
@@ -154,7 +206,7 @@ class AlarmEditActivityTest {
 
     @Test fun theChosenRingtoneIsKept() {
         val activity = open(AlarmEditActivity.create(context))
-        button(activity, "По умолчанию").performClick()
+        icon(activity, "Изменить сигнал").performClick()
         val picker = shadowOf(activity).nextStartedActivityForResult
         assertEquals(RingtoneManager.ACTION_RINGTONE_PICKER, picker.intent.action)
         shadowOf(activity).receiveResult(picker.intent, android.app.Activity.RESULT_OK,
@@ -164,14 +216,19 @@ class AlarmEditActivityTest {
         assertEquals(Ringtone.Silent, store.get(1)!!.ringtone)
     }
 
-    @Test fun deletingAsksForASecondTap() {
+    @Test fun deletingAsksFirst() {
         store.save(Alarm(5, 7, 30))
         val activity = open(AlarmEditActivity.edit(context, 5))
-        button(activity, "Удалить").performClick()
+        render(contentRoot(activity))
+        icon(activity, "Удалить").performClick()
         assertEquals(Alarm(5, 7, 30), store.get(5))
-        button(activity, "Точно удалить?").performClick()
+        val block = shadowOf(context as Application).latestPopupWindow.contentView as ViewGroup
+        assertEquals("Точно удалить?", (block.getChildAt(0) as InkButton).text.toString())
+        block.getChildAt(0).performClick()
         assertNull(store.get(5))
+        assertTrue(activity.isFinishing)
     }
+
 
     private fun requested(
         hour: Int? = null,
@@ -194,6 +251,12 @@ class AlarmEditActivityTest {
     }
 
     private fun save(activity: AlarmEditActivity) = contentRoot(activity).find<InkButton>().single { it.contentDescription == "Сохранить" }.performClick()
+
+    private fun icon(activity: AlarmEditActivity, description: String) = contentRoot(activity).find<InkButton>().single { it.contentDescription == description }
+
+    private fun pageActions(activity: AlarmEditActivity) = contentRoot(activity).find<InkButton>()
+        .filter { it.isShown && it.contentDescription != null && it.contentDescription != "Изменить сигнал" && it.text.isEmpty() && "страниц" !in it.contentDescription }
+        .map { it.contentDescription.toString() }
 
     private fun button(activity: AlarmEditActivity, label: String) = contentRoot(activity).find<InkButton>().first { it.text.toString() == label }
 

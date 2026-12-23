@@ -184,7 +184,7 @@ class MainActivity : Activity() {
         banner = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             visibility = View.GONE
-            setPadding(padding, 0, padding, padding)
+            setPadding(padding, padding, padding, padding)
             addView(bannerText)
             addView(bannerAction, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = padding })
         }

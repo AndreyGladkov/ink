@@ -49,7 +49,7 @@ class RemindersTest {
         val shown = shadowOf(notifications).allNotifications.map { shadowOf(it) }
         assertEquals(listOf("Врач", "Совещание"), shown.map { it.contentTitle.toString() }.sorted())
         val doctor = shadowOf(notifications).allNotifications.single { shadowOf(it).contentTitle == "Врач" }
-        assertEquals("Четверг, 26 ноября, 14:00–15:00, Поликлиника №2", shadowOf(doctor).contentText)
+        assertEquals("14:00–15:00, четверг, 26 ноября, Поликлиника №2", shadowOf(doctor).contentText)
         assertEquals(listOf("Через 10 минут", "Закрыть"), doctor.actions.map { it.title.toString() })
     }
 

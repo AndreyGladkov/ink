@@ -26,6 +26,7 @@
     <string name="tab_next">Następna karta</string>
     <string name="editor_save">Zapisz</string>
     <string name="editor_cancel">Anuluj</string>
+    <string name="more_actions">Więcej działań</string>
     <string name="settings_tab_chosen_name">Nazwa wybranej karty</string>
     <string name="settings_page_number_icon">Ikona ustawień pod numerem strony</string>
     <string name="on">Wł.</string>

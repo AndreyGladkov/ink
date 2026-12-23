@@ -138,7 +138,7 @@ class TimerScreen(private val activity: Activity) : LinearLayout(activity), TabS
         }
     }
 
-    private fun durationRow(durations: List<Long>) = InkButtonRow(activity, gap, InkStyle.SECONDARY_SCALE, isDivided = true).apply {
+    private fun durationRow(durations: List<Long>) = InkButtonRow(activity, gap, InkStyle.SECONDARY_SCALE, isDivided = true, minLabelScale = MIN_DURATION_SCALE).apply {
         durations.forEach { duration ->
             addButton(InkButton(activity).apply {
                 text = labels.duration(duration)
@@ -166,7 +166,7 @@ class TimerScreen(private val activity: Activity) : LinearLayout(activity), TabS
     private fun big() = InkTextView(activity).apply { bigText() }
 
     private fun InkTextView.bigText() {
-        textScale = BIG_SCALE
+        fittedScale = BIG_SCALE
         isBold = true
         gravity = Gravity.CENTER_HORIZONTAL
         maxLines = 1
@@ -181,6 +181,7 @@ class TimerScreen(private val activity: Activity) : LinearLayout(activity), TabS
     private companion object {
         const val ENTRY_DIGITS = 6
         const val BIG_SCALE = 2.5f
+        const val MIN_DURATION_SCALE = 0.7f
         const val PADDING_DP = 16f
         const val GAP_DP = 8f
     }

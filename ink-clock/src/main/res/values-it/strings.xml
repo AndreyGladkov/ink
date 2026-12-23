@@ -7,7 +7,7 @@
     <string name="new_alarm">Nuova sveglia</string>
     <string name="alarm">Sveglia</string>
     <string name="no_alarms">Nessuna sveglia</string>
-    <string name="no_next_alarm">Nessuna sveglia impostata</string>
+    <string name="no_next_alarm">Tutte le sveglie sono disattivate</string>
     <string name="toggle_alarm">Sveglia alle %1$s</string>
     <string name="delete_alarm">Elimina la sveglia delle %1$s</string>
     <string name="next_alarm">Prossima: %1$s, tra %2$s</string>
@@ -28,6 +28,7 @@
     <string name="label">Etichetta</string>
     <string name="label_hint">Alzarsi</string>
     <string name="sound">Suono</string>
+    <string name="change_sound">Cambia suono</string>
     <string name="vibrate">Vibrazione</string>
     <string name="ringtone_default">Predefinito</string>
     <string name="ringtone_silent">Silenzioso</string>

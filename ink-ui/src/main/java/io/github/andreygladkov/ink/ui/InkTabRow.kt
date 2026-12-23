@@ -14,7 +14,7 @@ import kotlin.math.roundToInt
  */
 class InkTabRow(
     context: Context,
-    center: View,
+    private val center: View,
     @StringRes previous: Int,
     @StringRes next: Int,
     private val step: (Int) -> Boolean,
@@ -34,6 +34,13 @@ class InkTabRow(
         addView(before, LayoutParams(0, LayoutParams.MATCH_PARENT, 1f))
         addView(center, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT))
         addView(after, LayoutParams(0, LayoutParams.MATCH_PARENT, 1f))
+    }
+
+    /** A long name leaves room to tap on either side of it. */
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        val side = (InkButton.MIN_HEIGHT_DP * resources.displayMetrics.density).roundToInt()
+        (center as? InkFloatingBar)?.maxWidth = MeasureSpec.getSize(widthMeasureSpec) - 2 * side
+        super.onMeasure(widthMeasureSpec, heightMeasureSpec)
     }
 
     fun clearStops() = listOf(before, after).forEach { it.icon = 0 }

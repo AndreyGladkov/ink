@@ -57,14 +57,16 @@ object ClockNotifications {
         ))
     }
 
-    fun ringing(context: Context, ring: Ring): Notification {
+    fun showRinging(context: Context, ring: Ring, isHeadsUp: Boolean) = manager(context).notify(ID_RINGING, ringing(context, ring, isHeadsUp))
+
+    fun ringing(context: Context, ring: Ring, isHeadsUp: Boolean): Notification {
         val screen = PendingIntent.getActivity(context, 0, RingActivity.intent(context), PendingIntent.FLAG_IMMUTABLE)
-        val builder = Notification.Builder(context, CHANNEL_RINGING)
+        val builder = Notification.Builder(context, if (isHeadsUp) CHANNEL_RINGING else CHANNEL_STATUS)
             .setSmallIcon(smallIcon(if (ring is Ring.OfTimer) Tab.TIMER else Tab.ALARMS))
             .setCategory(Notification.CATEGORY_ALARM)
             .setOngoing(true)
             .setContentIntent(screen)
-            .setFullScreenIntent(screen, true)
+        if (isHeadsUp) builder.setFullScreenIntent(screen, true)
         when (ring) {
             is Ring.OfAlarm -> builder
                 .setContentTitle(AlarmLabels(context).time(ring.alarm.hour, ring.alarm.minute))

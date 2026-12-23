@@ -9,10 +9,13 @@ import io.github.andreygladkov.ink.find
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = A9_QUALIFIERS)
 class InkPagedItemsTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
@@ -41,6 +44,19 @@ class InkPagedItemsTest {
     @Test fun preformattedTextKeepsEachLineAndItsIndentAsARow() {
         val items = InkPagedItems(context).apply { preformatted("\n   Title\nFirst line   \n  second\n\n  \nNext\n") }
         assertEquals(listOf("   Title", "First line", "  second", "Next"), (0 until items.count).map { texts(items.createView(it)).single() })
+    }
+
+    @Test fun longTextIsSplitIntoRowsOfAFewLinesWithoutLosingAnyOfIt() {
+        val words = (1..80).joinToString(" ") { "word$it" }
+        val items = InkPagedItems(context).apply { longText("$words\n\nend\n") }
+        val rows = (0 until items.count).map { texts(items.createView(it)).single() }
+        assertTrue(rows.size > 5, "${rows.size} rows")
+        assertEquals("$words end", rows.joinToString(" "))
+        val width = context.resources.displayMetrics.widthPixels
+        (0 until items.count).map(items::createView).forEach { row ->
+            row.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY), View.MeasureSpec.UNSPECIFIED)
+            assertTrue(row.find<TextView>().single().lineCount <= 2)
+        }
     }
 
     @Test fun aRowIsFoundByItsKeyAfterRowsElsewhereChange() {

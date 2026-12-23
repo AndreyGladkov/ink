@@ -2,12 +2,18 @@ package io.github.andreygladkov.inkcalendar.event
 
 import android.app.Activity
 import android.app.Application
+import android.graphics.Rect
+import android.os.Looper
 import android.provider.CalendarContract.Events
 import android.provider.CalendarContract.Reminders
 import android.view.View
 import android.view.inputmethod.EditorInfo
+import android.widget.ScrollView
 import androidx.test.core.app.ApplicationProvider
 import io.github.andreygladkov.ink.A9_QUALIFIERS
+import io.github.andreygladkov.ink.SMALL_HEIGHT
+import io.github.andreygladkov.ink.SMALL_QUALIFIERS
+import io.github.andreygladkov.ink.SMALL_WIDTH
 import io.github.andreygladkov.ink.assertPureBlackAndWhite
 import io.github.andreygladkov.ink.contentRoot
 import io.github.andreygladkov.ink.find
@@ -97,6 +103,35 @@ class EditActivityTest {
         assertTrue(activity.isFinishing)
     }
 
+    @Config(qualifiers = SMALL_QUALIFIERS)
+    @Test fun aRefusalIsShownUnderTheEndWhereverTheFormWasScrolled() {
+        val activity = create(TODAY)
+        typeTime(activity, "Время конца", "0800")
+        done(activity)
+        val scroll = contentRoot(activity).find<ScrollView>().single()
+        for (from in listOf(0, 10_000)) {
+            layOutSmall(activity)
+            scroll.scrollTo(0, from)
+            save(activity)
+            layOutSmall(activity)
+            val error = contentRoot(activity).find<InkTextView>().single { it.text.toString() == "Событие кончается раньше, чем начинается" }
+            val visible = Rect()
+            assertTrue(error.getGlobalVisibleRect(visible) && visible.height() == error.height, "from $from: $visible of ${error.height}")
+            icon(activity, "Задать напоминание").performClick()
+        }
+    }
+
+    @Test fun theHeaderNamesTheFieldWhosePickerIsOpen() {
+        val activity = create(TODAY)
+        icon(activity, "Дата конца").performClick()
+        assertFalse(texts(activity).contains("Новое событие"))
+        assertEquals(2, texts(activity).count { it == "Конец" })
+        icon(activity, "Время начала").performClick()
+        assertEquals(2, texts(activity).count { it == "Начало" })
+        icon(activity, "Время начала").performClick()
+        assertTrue(texts(activity).contains("Новое событие"))
+    }
+
     @Test fun aNewEventLeftUntouchedIsNotMade() {
         val activity = create(TODAY)
         save(activity)
@@ -109,6 +144,18 @@ class EditActivityTest {
         contentRoot(activity).find<InkEditText>().single().setText("Врач")
         icon(activity, "Отмена").performClick()
         assertTrue(provider.events.isEmpty())
+        assertTrue(activity.isFinishing)
+    }
+
+    @Test fun cancelInAPickerClosesOnlyThePicker() {
+        val activity = create(TODAY)
+        contentRoot(activity).find<InkEditText>().single().setText("Врач")
+        icon(activity, "Время начала").performClick()
+        icon(activity, "Отмена").performClick()
+        assertFalse(activity.isFinishing)
+        assertTrue(digits(activity).isEmpty())
+        assertEquals("Врач", contentRoot(activity).find<InkEditText>().single().text.toString())
+        icon(activity, "Отмена").performClick()
         assertTrue(activity.isFinishing)
     }
 
@@ -283,6 +330,11 @@ class EditActivityTest {
 
     private fun create(date: java.time.LocalDate): Activity =
         Robolectric.buildActivity(EditActivity::class.java, EditActivity.create(application, date)).setup().get()
+
+    private fun layOutSmall(activity: Activity) = repeat(2) {
+        render(contentRoot(activity), SMALL_WIDTH, SMALL_HEIGHT)
+        shadowOf(Looper.getMainLooper()).idle()
+    }
 
     private fun typeTime(activity: Activity, description: String, digits: String) {
         icon(activity, description).performClick()

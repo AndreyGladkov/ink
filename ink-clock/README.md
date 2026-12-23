@@ -53,7 +53,7 @@ For the screensaver, open Settings → Screensaver in the app, choose Ink Clock 
 
 Release signing is read from `local.properties` (`signing.clock.storeFile`, `signing.clock.storePassword`, `signing.clock.keyAlias`, `signing.clock.keyPassword`); without these keys the release APK is built unsigned.
 
-Store screenshots are retaken with `uv run fastlane/screenshots/make_screenshots.py` on the `ink_a9` emulator with the debug build installed.
+Store screenshots are retaken with `uv run fastlane/screenshots/make_screenshots.py` on the `ink_a9_shots` emulator with the debug build installed.
 
 ## License
 

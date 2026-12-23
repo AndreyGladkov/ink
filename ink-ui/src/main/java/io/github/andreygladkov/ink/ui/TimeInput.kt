@@ -31,9 +31,14 @@ class TimeInput(context: Context, initial: LocalTime, is24Hour: Boolean, state: 
         addView(shown, wide())
         addView(error, wide())
         if (!is24Hour) addView(InkChoiceRow(context, context.getString(R.string.half_of_day),
-            listOf(false to context.getString(R.string.am), true to context.getString(R.string.pm)), entry.isPm) { pm -> entry = entry.copy(isPm = pm) })
+            listOf(false to context.getString(R.string.am), true to context.getString(R.string.pm)), entry.isPm) { pm ->
+                entry = entry.copy(isPm = pm)
+                onChanged?.invoke()
+            })
         show()
     }
+
+    var onChanged: (() -> Unit)? = null
 
     var onDone: (() -> Unit)?
         get() = shown.onDone
@@ -56,6 +61,7 @@ class TimeInput(context: Context, initial: LocalTime, is24Hour: Boolean, state: 
     private fun change(changed: TimeEntry) {
         entry = changed
         show()
+        onChanged?.invoke()
     }
 
     private fun show() {

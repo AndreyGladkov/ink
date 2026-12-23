@@ -28,7 +28,7 @@ class DoneActivity : InkPagedActivity() {
     override fun InkPagedItems.build() {
         val activity = this@DoneActivity
         val labels = DueLabels(activity, TaskLists.today())
-        val done = lists.read(list).tasks.filter { it.isDone }
+        val done = lists.read(list).tasks.filter { it.isDone }.sortedWith(compareByDescending(nullsFirst()) { it.doneOn })
         if (done.isEmpty()) return item { InkTextView(activity).apply { setText(R.string.no_done) } }
         val rows = TaskRows(activity, labels, onCheck = ::uncheck, onOpen = { task ->
             if (!pause.isHolding) startActivity(TaskActivity.edit(activity, list, task.ref))
