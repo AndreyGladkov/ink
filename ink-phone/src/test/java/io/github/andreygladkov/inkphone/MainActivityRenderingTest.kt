@@ -24,9 +24,7 @@ import io.github.andreygladkov.ink.inkPrefs
 import io.github.andreygladkov.ink.pixels
 import io.github.andreygladkov.ink.render
 import io.github.andreygladkov.ink.ui.InkButton
-import io.github.andreygladkov.ink.ui.InkEditText
 import io.github.andreygladkov.ink.ui.InkPagedList
-import io.github.andreygladkov.ink.ui.InkSegments
 import io.github.andreygladkov.ink.ui.InkTabBar
 import io.github.andreygladkov.inkphone.settings.SettingsActivity
 import org.junit.runner.RunWith
@@ -62,20 +60,19 @@ class MainActivityRenderingTest {
         .setVisible(WindowInsets.Type.ime(), visible)
         .build()
 
-    @Test fun listTabsHaveHeadersOfTheSameHeight() {
+    @Test fun listsStartAtTheTopWithTheirSwitchInThePageRow() {
         val root = contentRoot(launch())
         val bar = tabBar(root)
-        val heights = listOf(Tab.CALL_LOG, Tab.FAVORITES).map { tab ->
-            bar.getChildAt(tab.ordinal).performClick()
-            var header: View? = null
-            idleUntil {
-                render(root)
-                header = root.find<View>().singleOrNull { it.isShown && (it is InkSegments || it.find<InkEditText>().any { field -> field.parent === it }) }
-                header != null
+        mapOf(Tab.CALL_LOG to listOf("Все", "Пропущенные"), Tab.FAVORITES to listOf("Избранное", "Быстрый набор")).forEach { (tab, options) ->
+            bar.select(tab)
+            render(root)
+            assertEquals(boundsIn(root, content(root)).top, boundsIn(root, root.find<InkPagedList>().single { it.isShown }).top, "$tab")
+            val (start, end) = options.map { option ->
+                boundsIn(root, root.find<InkButton>().single { it.isShown && it.parent !== bar && it.contentDescription == option })
             }
-            header!!.height
+            assertTrue(start.top >= boundsIn(root, bar).bottom && start.top == end.top, "$tab")
+            assertTrue(start.right < root.width / 2 && end.left > root.width / 2, "$tab")
         }
-        assertEquals(1, heights.distinct().size, heights.toString())
     }
 
     @Test fun tabsFloatAsACompactCentredBlockAbovePageRow() {

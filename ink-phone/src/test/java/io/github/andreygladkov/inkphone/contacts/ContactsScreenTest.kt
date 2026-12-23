@@ -240,7 +240,7 @@ class ContactsScreenTest {
         val activity = Robolectric.buildActivity(ContactCardActivity::class.java, ContactCardActivity.intentForNumber(context, "+77019998877")).setup().get()
         val root = contentRoot(activity)
         idleUntil { root.find<InkButton>().any { it.isShown && it.contentDescription == "В контакты" } }
-        assertTrue(root.find<TextView>().any { it.text.toString() == "+77019998877" })
+        assertTrue(root.find<TextView>().any { it.text.toString() == "+7 701 999 8877" })
     }
 
     @Test fun cardForHiddenNumberHasNoCallButton() {

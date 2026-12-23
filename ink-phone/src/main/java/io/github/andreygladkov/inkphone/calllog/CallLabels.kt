@@ -5,11 +5,13 @@ import android.text.SpannableStringBuilder
 import android.text.Spanned
 import io.github.andreygladkov.ink.ui.DatePatterns
 import io.github.andreygladkov.ink.ui.IconSpan
+import io.github.andreygladkov.ink.ui.PhoneNumbers
 import io.github.andreygladkov.inkphone.R
 import java.time.ZoneId
 
 class CallLabels(private val context: Context) {
     private val locale = context.resources.configuration.locales[0]
+    private val numbers = PhoneNumbers(context)
     private val time = CallTimeFormat(
         context.getString(R.string.yesterday),
         ZoneId.systemDefault(),
@@ -44,5 +46,5 @@ class CallLabels(private val context: Context) {
         CallType.VOICEMAIL, CallType.OTHER -> R.drawable.ic_voicemail
     }
 
-    fun title(entry: CallLogEntry): String = entry.name ?: entry.number.ifEmpty { context.getString(R.string.call_unknown) }
+    fun title(entry: CallLogEntry): String = entry.name ?: numbers.display(entry.number).ifEmpty { context.getString(R.string.call_unknown) }
 }

@@ -25,6 +25,7 @@ import io.github.andreygladkov.ink.ui.InkPagedItems
 import io.github.andreygladkov.ink.ui.InkPagedList
 import io.github.andreygladkov.ink.ui.InkTextView
 import io.github.andreygladkov.ink.ui.InkWindow
+import io.github.andreygladkov.ink.ui.PhoneNumbers
 import io.github.andreygladkov.ink.ui.iconButton
 import io.github.andreygladkov.inkphone.R
 import io.github.andreygladkov.inkphone.call.CallLauncher
@@ -45,6 +46,7 @@ import kotlin.math.roundToInt
 
 class ContactCardActivity : Activity() {
     private val density get() = resources.displayMetrics.density
+    private val numbers by lazy { PhoneNumbers(this) }
     private val accountLabels by lazy { AccountLabels(this) }
     private lateinit var list: InkPagedList
     private lateinit var header: View
@@ -105,7 +107,7 @@ class ContactCardActivity : Activity() {
                 } else {
                     null
                 } ?: number?.let {
-                    ContactDetails(id = -1, name = it, phones = listOf(PhoneEntry(-1, it, NUMBER_ONLY, null, false)), emails = emptyList(), accounts = emptyList())
+                    ContactDetails(id = -1, name = numbers.display(it), phones = listOf(PhoneEntry(-1, it, NUMBER_ONLY, null, false)), emails = emptyList(), accounts = emptyList())
                 }
                 val history = if (details != null && canReadLog) {
                     calls.load().filter { entry -> details.phones.any { CallLogGrouping.sameNumber(it.number, entry.number) } }.take(HISTORY_SIZE)
@@ -239,8 +241,10 @@ class ContactCardActivity : Activity() {
         addView(LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             addView(InkTextView(context).apply {
-                text = phone.number
+                text = numbers.display(phone.number)
                 isBold = true
+                maxLines = 1
+                fittedScale = 1f
             })
             if (type != null) addView(InkTextView(context).apply {
                 text = type

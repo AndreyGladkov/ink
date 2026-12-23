@@ -18,10 +18,12 @@ import io.github.andreygladkov.ink.inkPrefs
 import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkChoiceRow
 import io.github.andreygladkov.ink.ui.InkHeader
+import io.github.andreygladkov.ink.ui.InkPagedItems
 import io.github.andreygladkov.ink.ui.InkPagedList
 import io.github.andreygladkov.ink.ui.InkTextView
+import io.github.andreygladkov.ink.ui.InkTitledButton
 import io.github.andreygladkov.ink.ui.InkWindow
-import io.github.andreygladkov.ink.ui.addSection
+import io.github.andreygladkov.ink.ui.PhoneNumbers
 import io.github.andreygladkov.ink.ui.twoLines
 import io.github.andreygladkov.inkphone.R
 import io.github.andreygladkov.inkphone.contacts.AccountLabels
@@ -33,6 +35,7 @@ import kotlin.math.roundToInt
 class ImportActivity : Activity() {
     private val main = Handler(Looper.getMainLooper())
     private val density get() = resources.displayMetrics.density
+    private val numbers by lazy { PhoneNumbers(this) }
     private lateinit var body: LinearLayout
     private lateinit var rowSlot: FrameLayout
     private var items: List<ImportItem> = emptyList()
@@ -45,8 +48,6 @@ class ImportActivity : Activity() {
         super.onCreate(savedInstanceState)
         body = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            val padding = dp(PADDING_DP)
-            setPadding(padding, 0, padding, padding)
         }
         rowSlot = FrameLayout(this)
         val root = LinearLayout(this).apply {
@@ -112,52 +113,64 @@ class ImportActivity : Activity() {
             text = getString(R.string.import_found, matched.size, matched.count { it.match != null })
             textScale = InkStyle.SECONDARY_SCALE
         }
-        body.addView(summary, rowParams())
+        body.addView(summary, rowParams().apply {
+            marginStart = dp(PADDING_DP)
+            marginEnd = dp(PADDING_DP)
+        })
+        val labels = AccountLabels(this)
+        val rows = InkPagedItems(this).apply {
+            section(getString(R.string.contact_account))
+            item { accountPicker(writable, labels) }
+            if (matched.any { it.match != null }) item { duplicatesPicker() }
+            matched.forEach { contact -> item { previewRow(contact) } }
+        }
         val preview = InkPagedList(this).apply {
             addFooterView(InkHeader.button(this@ImportActivity, R.drawable.ic_upload, getString(R.string.import_start)) { start(summary) }, atStart = true)
-            setAdapter(object : InkPagedList.Adapter {
-                override val count = matched.size
-                override fun itemId(position: Int) = position.toLong()
-                override fun createView(position: Int): View = previewRow(matched[position])
-            })
+            setAdapter(rows)
         }
         body.addView(preview, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
         rowSlot.removeAllViews()
         rowSlot.addView(preview.detachFooter())
-        val labels = AccountLabels(this)
-        body.addSection(getString(R.string.contact_account))
-        writable.forEach { option ->
-            body.addView(InkButton(this).apply {
+    }
+
+    private fun accountPicker(writable: List<AccountRef>, labels: AccountLabels) = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(0, 0, 0, dp(GAP_DP))
+        val buttons = writable.associateWith { option ->
+            InkButton(context).apply {
                 text = labels.label(option)
                 textScale = InkStyle.SECONDARY_SCALE
                 maxLines = 1
                 gravity = Gravity.START or Gravity.CENTER_VERTICAL
                 isSelected = option == account
-                tag = ACCOUNT_TAG
-                setOnClickListener {
-                    account = option
-                    (0 until body.childCount).map(body::getChildAt).filter { it.tag == ACCOUNT_TAG }.forEach { it.isSelected = it === this }
-                }
-            }, rowParams())
+            }
         }
-        if (matched.any { it.match != null }) {
-            body.addView(InkChoiceRow(this, getString(R.string.import_duplicates),
-                listOf(DuplicatePolicy.SKIP to getString(R.string.duplicates_skip), DuplicatePolicy.MERGE to getString(R.string.duplicates_merge),
-                    DuplicatePolicy.ADD to getString(R.string.duplicates_add)),
-                policy,
-            ) { policy = it })
+        buttons.forEach { (option, button) ->
+            button.setOnClickListener {
+                account = option
+                buttons.forEach { (other, view) -> view.isSelected = other == option }
+            }
+            addView(button, rowParams())
         }
     }
 
-    private fun previewRow(item: ImportItem): View = InkButton(this).apply {
+    private fun duplicatesPicker() = InkChoiceRow(this, getString(R.string.import_duplicates),
+        listOf(DuplicatePolicy.SKIP to getString(R.string.duplicates_skip), DuplicatePolicy.MERGE to getString(R.string.duplicates_merge),
+            DuplicatePolicy.ADD to getString(R.string.duplicates_add)),
+        policy,
+    ) { policy = it }.apply { setPadding(0, 0, 0, dp(GAP_DP)) }
+
+    private fun previewRow(item: ImportItem): View {
         val details = listOfNotNull(
-            item.card.phones.firstOrNull()?.value ?: item.card.emails.firstOrNull()?.value,
+            item.card.phones.firstOrNull()?.value?.let(numbers::display) ?: item.card.emails.firstOrNull()?.value,
             getString(R.string.import_existing_mark).takeIf { item.match != null },
         ).joinToString(" · ")
-        text = if (details.isEmpty()) item.card.displayName else twoLines(item.card.displayName, details)
-        isBordered = false
-        isClickable = false
-        gravity = Gravity.START or Gravity.CENTER_VERTICAL
+        return InkTitledButton(this, item.card.displayName, InkTitledButton.NAME_LINES) { name, oneLine ->
+            if (details.isEmpty()) name else twoLines(name, oneLine(details))
+        }.apply {
+            isClickable = false
+            setPadding(0, paddingTop, 0, paddingBottom)
+        }
     }
 
     private fun start(progress: InkTextView) {
@@ -206,12 +219,17 @@ class ImportActivity : Activity() {
         body.addView(InkTextView(this).apply {
             this.text = text
             gravity = Gravity.CENTER
-        })
+        }, insetParams())
         body.addView(InkButton(this).apply {
             setText(R.string.back)
             setOnClickListener { finish() }
-        }, rowParams())
+        }, insetParams())
         body.addView(View(this), LinearLayout.LayoutParams(0, 0, 1f))
+    }
+
+    private fun insetParams() = rowParams().apply {
+        marginStart = dp(PADDING_DP)
+        marginEnd = dp(PADDING_DP)
     }
 
     private fun hasPermissions() = PERMISSIONS.all { checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
@@ -225,7 +243,6 @@ class ImportActivity : Activity() {
     private companion object {
         const val REQUEST_OPEN = 81
         const val REQUEST_PERMISSIONS = 82
-        const val ACCOUNT_TAG = "account"
         const val PADDING_DP = 16f
         const val GAP_DP = 8f
         val PERMISSIONS = arrayOf(Manifest.permission.READ_CONTACTS, Manifest.permission.WRITE_CONTACTS)

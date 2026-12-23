@@ -60,7 +60,7 @@ class FavoritesScreenTest {
         SpeedDial(context.inkPrefs()).assign('2', "+7 701 111 22 33", listOf("+7 701 111 22 33"))
         val root = contentRoot(Robolectric.buildActivity(MainActivity::class.java).setup().get())
         val list = root.find<InkPagedList>().single { it.isShown }
-        root.find<InkButton>().single { it.text.toString() == "Быстрый набор" }.performClick()
+        root.find<InkButton>().single { it.isShown && it.contentDescription == "Быстрый набор" }.performClick()
         idleUntil { list.find<InkButton>().any { it.text.toString().startsWith("3 ·") } }
         val all = (0 until list.pageCount).flatMap { list.showPage(it); list.find<InkButton>().map { b -> b.text.toString() } }
         assertEquals(8, all.count { it.matches(Regex("^[2-9] ·.*", RegexOption.DOT_MATCHES_ALL)) })
