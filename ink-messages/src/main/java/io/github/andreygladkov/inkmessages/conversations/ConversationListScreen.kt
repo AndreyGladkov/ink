@@ -72,8 +72,8 @@ class ConversationListScreen(
     }
 
     private fun row(conversation: Conversation, now: Long, draft: String?) = ConversationRow(context).apply {
-        val name = labels.title(conversation.participants)
-        title.text = if (conversation.unread > 0) "$name (${conversation.unread})" else name
+        title.title = labels.shortTitle(conversation.participants)
+        title.suffix = if (conversation.unread > 0) " (${conversation.unread})" else ""
         date.text = dates.listLabel(conversation.last.date, now)
         preview.text = draft?.let { context.getString(R.string.draft_prefix, it) } ?: labels.preview(conversation.last)
         isUnread = conversation.unread > 0

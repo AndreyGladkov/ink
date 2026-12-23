@@ -8,6 +8,8 @@ import android.os.Handler
 import android.os.Looper
 import android.text.Editable
 import android.text.InputType
+import android.text.SpannableString
+import android.text.Spanned
 import android.text.TextWatcher
 import android.view.Gravity
 import android.view.View
@@ -98,7 +100,8 @@ class SearchActivity : Activity() {
     }
 
     private fun showResults() {
-        val results = search?.find(field.text.toString()) ?: return
+        val query = field.text.toString()
+        val results = search?.find(query) ?: return
         val now = System.currentTimeMillis()
         val items = buildList {
             if (results.conversations.isNotEmpty()) add(Item.Section(R.string.search_conversations))
@@ -109,23 +112,27 @@ class SearchActivity : Activity() {
         list.setAdapter(object : InkPagedList.Adapter {
             override val count = items.size
             override fun itemId(position: Int) = position.toLong()
-            override fun createView(position: Int): View = view(items[position], now)
+            override fun createView(position: Int): View = view(items[position], query, now)
         }, 0)
         nothing.visibility = if (results.isEmpty && field.text.isNotBlank()) View.VISIBLE else View.GONE
     }
 
-    private fun view(item: Item, now: Long): View = when (item) {
+    private fun view(item: Item, query: String, now: Long): View = when (item) {
         is Item.Section -> section(getString(item.title))
         is Item.Thread -> row(item.conversation, item.conversation.last.date, labels.preview(item.conversation.last), now) {
             startActivity(ThreadActivity.intent(this, item.conversation.threadId))
         }
-        is Item.Found -> row(item.match.conversation, item.match.message.date, item.match.snippet, now) {
+        is Item.Found -> row(item.match.conversation, item.match.message.date, highlighted(item.match.snippet, query), now) {
             startActivity(ThreadActivity.intent(this, item.match.conversation.threadId, focus = item.match.message))
         }
     }
 
-    private fun row(conversation: Conversation, date: Long, text: String, now: Long, open: () -> Unit) = ConversationRow(this).apply {
-        title.text = labels.title(conversation.participants)
+    private fun highlighted(snippet: String, query: String) = SpannableString(snippet).apply {
+        MessageSearch.matchIn(snippet, query)?.let { setSpan(MatchSpan(), it.first, it.last + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE) }
+    }
+
+    private fun row(conversation: Conversation, date: Long, text: CharSequence, now: Long, open: () -> Unit) = ConversationRow(this).apply {
+        title.title = labels.shortTitle(conversation.participants)
         this.date.text = dates.listLabel(date, now)
         preview.text = text
         setOnClickListener { open() }
@@ -140,14 +147,9 @@ class SearchActivity : Activity() {
     }
 
     private fun header() = InkHeader.of(this, FrameLayout(this).apply {
-        setPadding(0, 0, dp(PADDING_DP), 0)
+        setPadding(0, dp(FIELD_GAP_DP), dp(PADDING_DP), dp(FIELD_GAP_DP))
         addView(field)
     }, null)
-
-    private fun line() = View(this).apply {
-        setBackgroundColor(InkStyle.of(this@SearchActivity).foreground)
-        layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(InkStyle.LINE_DP).coerceAtLeast(1))
-    }
 
     private fun dp(value: Float) = (value * resources.displayMetrics.density).roundToInt()
 
@@ -161,6 +163,7 @@ class SearchActivity : Activity() {
         /** Results wait for a pause in typing, since every redraw costs the e-ink panel a refresh. */
         private const val TYPING_PAUSE_MS = 400L
         private const val PADDING_DP = 12f
+        private const val FIELD_GAP_DP = 8f
         private const val SECTION_GAP_DP = 12f
         private const val TITLE_GAP_DP = 4f
 

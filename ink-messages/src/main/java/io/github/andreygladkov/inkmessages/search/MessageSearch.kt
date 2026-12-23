@@ -3,7 +3,6 @@ package io.github.andreygladkov.inkmessages.search
 import io.github.andreygladkov.ink.search.SearchQuery
 import io.github.andreygladkov.inkmessages.conversations.Conversation
 import io.github.andreygladkov.inkmessages.data.Message
-import java.util.Locale
 
 data class MessageMatch(val conversation: Conversation, val message: Message, val snippet: String)
 
@@ -33,7 +32,7 @@ class MessageSearch(
             .take(MAX_MESSAGES)
             .map { index ->
                 val message = searchable[index]
-                MessageMatch(byThread.getValue(message.threadId), message, snippet(message.text, normalized[index].indexOf(needle)))
+                MessageMatch(byThread.getValue(message.threadId), message, snippet(message.text, rangeOf(message.text, needle)?.first ?: 0))
             }
             .toList()
         return SearchResults(matchingThreads, matchingMessages)
@@ -42,12 +41,36 @@ class MessageSearch(
     companion object {
         private const val MIN_MESSAGE_QUERY = 2
         private const val MAX_MESSAGES = 100
-        private const val CONTEXT_BEFORE = 24
+        private const val CONTEXT_BEFORE = 12
         private const val SNIPPET_LENGTH = 120
-        private const val WORD_REACH = 16
+        private const val WORD_REACH = 10
 
-        /** Same folding as name search, keeping one character per character so match positions carry over. */
-        fun normalize(text: String): String = SearchQuery.stripMarks(text.lowercase(Locale.ROOT).replace('ё', 'е'))
+        /**
+         * Same folding as name search, but each character is lowercased alone, so that a text folded in parts, as
+         * [rangeOf] does, comes out the same: a whole word would turn its last Σ into ς.
+         */
+        fun normalize(text: String): String = SearchQuery.stripMarks(String(CharArray(text.length) { text[it].lowercaseChar() }))
+
+        /** Where [needle], already normalized, stands in [text]: folding changes its length, as ß becomes ss. */
+        private fun rangeOf(text: String, needle: String): IntRange? {
+            val folded = StringBuilder()
+            val origins = mutableListOf<Int>()
+            var from = 0
+            while (from < text.length) {
+                val to = from + Character.charCount(text.codePointAt(from))
+                val part = normalize(text.substring(from, to))
+                folded.append(part)
+                repeat(part.length) { origins += from }
+                from = to
+            }
+            val at = folded.indexOf(needle)
+            if (needle.isEmpty() || at < 0) return null
+            val last = at + needle.length - 1
+            return origins[at]..maxOf(origins[last], (origins.getOrNull(last + 1) ?: text.length) - 1)
+        }
+
+        /** Where the query stands in a snippet, or null when a line break inside it was flattened away. */
+        fun matchIn(snippet: String, query: String): IntRange? = rangeOf(snippet, normalize(query.trim()))
 
         /** The text around the match, starting at a word boundary so the line does not open mid-word. */
         fun snippet(text: String, matchAt: Int): String {

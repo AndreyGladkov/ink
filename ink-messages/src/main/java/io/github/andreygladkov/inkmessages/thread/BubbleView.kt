@@ -10,7 +10,6 @@ import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.widget.LinearLayout
-import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkTextView
 import kotlin.math.roundToInt
 
@@ -129,7 +128,7 @@ class BubbleRow(context: Context, isOutgoing: Boolean, body: CharSequence, foote
     init {
         orientation = VERTICAL
         gravity = if (isOutgoing) Gravity.END else Gravity.START
-        val horizontal = (InkButton.PADDING_DP * density).roundToInt()
+        val horizontal = (SIDE_PADDING_DP * density).roundToInt()
         val vertical = (ROW_PADDING_DP * density).roundToInt()
         setPadding(horizontal, vertical, horizontal, vertical)
         attachments.forEachIndexed { index, view ->
@@ -156,12 +155,13 @@ class BubbleRow(context: Context, isOutgoing: Boolean, body: CharSequence, foote
     }
 
     companion object {
+        const val SIDE_PADDING_DP = 8f
         private const val INCOMING_BORDER_DP = 1f
         private const val OUTGOING_BORDER_DP = 2f
         private const val ATTACHMENT_GAP_DP = 4f
         private const val ROW_PADDING_DP = 4f
         private const val FOOTER_GAP_DP = 2f
-        private const val MAX_WIDTH_FRACTION = 0.85f
+        private const val MAX_WIDTH_FRACTION = 0.94f
 
         fun borderDp(isOutgoing: Boolean) = if (isOutgoing) OUTGOING_BORDER_DP else INCOMING_BORDER_DP
     }

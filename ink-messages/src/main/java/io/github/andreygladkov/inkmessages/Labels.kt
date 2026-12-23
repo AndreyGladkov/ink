@@ -1,24 +1,35 @@
 package io.github.andreygladkov.inkmessages
 
 import android.content.Context
-import android.telephony.PhoneNumberUtils
-import android.telephony.TelephonyManager
+import io.github.andreygladkov.ink.ui.PhoneNumbers
 import io.github.andreygladkov.inkmessages.contacts.ContactDirectory
 import io.github.andreygladkov.inkmessages.contacts.Participant
 import io.github.andreygladkov.inkmessages.data.Attachment
 import io.github.andreygladkov.inkmessages.data.Message
-import java.util.Locale
 
 class Labels(private val context: Context) {
-    private val countryIso = context.getSystemService(TelephonyManager::class.java)?.networkCountryIso?.takeIf(String::isNotEmpty)?.uppercase()
-        ?: Locale.getDefault().country
+    private val numbers = PhoneNumbers(context)
 
     fun title(participants: List<Participant>): String = participants.joinToString(", ") { name(it) }
+
+    /**
+     * First names alone for a group, so that a row shows it is one instead of only its first member's long name.
+     * Members who share a first name are named in full.
+     */
+    fun shortTitle(participants: List<Participant>): String {
+        if (participants.size < 2) return title(participants)
+        val sharing = participants.groupingBy(::firstName).eachCount()
+        return participants.joinToString(", ") { person ->
+            firstName(person)?.takeIf { sharing.getValue(it) == 1 } ?: name(person)
+        }
+    }
+
+    private fun firstName(participant: Participant): String? = participant.name?.trim()?.substringBefore(' ')
 
     fun name(participant: Participant): String = participant.name ?: address(participant.address)
 
     fun address(address: String): String =
-        if (ContactDirectory.isPhoneNumber(address)) PhoneNumberUtils.formatNumber(address, countryIso) ?: address else address
+        if (ContactDirectory.isPhoneNumber(address)) numbers.display(address) else address
 
     fun attachments(message: Message): List<String> {
         if (message.pending != null) return listOf(context.getString(R.string.attachment_mms))
