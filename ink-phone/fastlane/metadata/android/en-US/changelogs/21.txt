@@ -1,0 +1,1 @@
+The filters of the call log and favorites moved to the bottom row, so the lists are longer. On a small screen the dialer shows both a suggestion and the letters on the keys. The notification no longer covers the call screen. Long names are cut between words and keep their call count. Contact import takes fewer pages.
