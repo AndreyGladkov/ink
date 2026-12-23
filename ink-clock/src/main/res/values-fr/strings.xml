@@ -7,7 +7,7 @@
     <string name="new_alarm">Nouvelle alarme</string>
     <string name="alarm">Alarme</string>
     <string name="no_alarms">Aucune alarme</string>
-    <string name="no_next_alarm">Aucune alarme programmée</string>
+    <string name="no_next_alarm">Toutes les alarmes sont désactivées</string>
     <string name="toggle_alarm">Alarme de %1$s</string>
     <string name="delete_alarm">Supprimer l’alarme de %1$s</string>
     <string name="next_alarm">Prochaine : %1$s, dans %2$s</string>
@@ -28,6 +28,7 @@
     <string name="label">Libellé</string>
     <string name="label_hint">Réveil</string>
     <string name="sound">Sonnerie</string>
+    <string name="change_sound">Changer la sonnerie</string>
     <string name="vibrate">Vibration</string>
     <string name="ringtone_default">Par défaut</string>
     <string name="ringtone_silent">Silencieux</string>

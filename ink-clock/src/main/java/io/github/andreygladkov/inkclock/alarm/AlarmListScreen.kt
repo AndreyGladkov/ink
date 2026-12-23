@@ -1,6 +1,7 @@
 package io.github.andreygladkov.inkclock.alarm
 
 import android.app.Activity
+import android.text.TextUtils
 import android.view.Gravity
 import android.view.View
 import android.widget.FrameLayout
@@ -15,14 +16,13 @@ import io.github.andreygladkov.inkclock.R
 import io.github.andreygladkov.inkclock.TabScreen
 import java.time.ZonedDateTime
 import kotlin.math.roundToInt
-import io.github.andreygladkov.ink.R as InkR
 
 class AlarmListScreen(private val activity: Activity) : LinearLayout(activity), TabScreen {
     private val labels = AlarmLabels(activity)
     private val padding = dp(PADDING_DP)
     private val next = InkTextView(activity).apply {
         textScale = InkStyle.SECONDARY_SCALE
-        setPadding(padding, 0, padding, padding)
+        setPadding(padding, padding / 2, padding, padding)
     }
     val list = InkPagedList(activity)
     private val empty = InkTextView(activity).apply {
@@ -84,11 +84,12 @@ class AlarmListScreen(private val activity: Activity) : LinearLayout(activity), 
                 text = labels.summary(alarm)
                 textScale = InkStyle.SECONDARY_SCALE
                 maxLines = 2
+                ellipsize = TextUtils.TruncateAt.END
             })
         }, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
         val description = activity.getString(R.string.toggle_alarm, labels.time(alarm.hour, alarm.minute))
-        val toggle = iconButton(activity, if (alarm.isEnabled) R.drawable.ic_alarm_on else R.drawable.ic_alarm_off, description).apply {
-            stateDescription = activity.getString(if (alarm.isEnabled) InkR.string.on else InkR.string.off)
+        val toggle = iconButton(activity, 0, description).apply {
+            showEnabled(alarm.isEnabled)
             setOnClickListener {
                 AlarmActions.save(activity, alarm.copy(isEnabled = !alarm.isEnabled))
                 load()

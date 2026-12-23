@@ -7,6 +7,8 @@ import android.content.Intent
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.PowerManager
+import android.text.TextUtils
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
@@ -45,6 +47,8 @@ class RingActivity : Activity() {
         subtitle = InkTextView(this).apply {
             textScale = InkStyle.TITLE_SCALE
             gravity = Gravity.CENTER_HORIZONTAL
+            maxLines = 2
+            ellipsize = TextUtils.TruncateAt.END
         }
         primary = InkButton(this).apply { textScale = InkStyle.DISPLAY_SCALE }
         secondary = InkButton(this)
@@ -56,7 +60,7 @@ class RingActivity : Activity() {
             addView(title, wide())
             addView(subtitle, wide().apply { topMargin = dp(GAP_DP) })
             addView(View(context), LinearLayout.LayoutParams(0, 0, 1f))
-            addView(primary, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, PRIMARY_WEIGHT))
+            addView(primary, wide().apply { weight = PRIMARY_WEIGHT })
             addView(secondary, wide().apply { topMargin = dp(GAP_DP * 2) })
         }
         InkWindow.setContent(this, root)
@@ -66,11 +70,14 @@ class RingActivity : Activity() {
         super.onStart()
         RingService.addListener(listener)
         render()
+        RingService.refreshNotification()
     }
 
     override fun onStop() {
         super.onStop()
         RingService.removeListener(listener)
+        // With the screen off a full-screen notification would turn it back on right after it was put to sleep.
+        if (getSystemService(PowerManager::class.java).isInteractive) RingService.refreshNotification()
     }
 
     private fun render() {

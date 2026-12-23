@@ -7,7 +7,7 @@
     <string name="new_alarm">Новый будильник</string>
     <string name="alarm">Будильник</string>
     <string name="no_alarms">Будильников нет</string>
-    <string name="no_next_alarm">Будильники не заведены</string>
+    <string name="no_next_alarm">Все будильники выключены</string>
     <string name="toggle_alarm">Будильник на %1$s</string>
     <string name="delete_alarm">Удалить будильник на %1$s</string>
     <string name="next_alarm">Следующий: %1$s, через %2$s</string>
@@ -28,6 +28,7 @@
     <string name="label">Подпись</string>
     <string name="label_hint">Подъём</string>
     <string name="sound">Сигнал</string>
+    <string name="change_sound">Изменить сигнал</string>
     <string name="vibrate">Вибрация</string>
     <string name="ringtone_default">По умолчанию</string>
     <string name="ringtone_silent">Без звука</string>

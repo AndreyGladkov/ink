@@ -7,7 +7,7 @@
     <string name="new_alarm">Neuer Wecker</string>
     <string name="alarm">Wecker</string>
     <string name="no_alarms">Keine Wecker</string>
-    <string name="no_next_alarm">Kein Wecker gestellt</string>
+    <string name="no_next_alarm">Alle Wecker sind aus</string>
     <string name="toggle_alarm">Wecker um %1$s</string>
     <string name="delete_alarm">Wecker um %1$s löschen</string>
     <string name="next_alarm">Nächster: %1$s, in %2$s</string>
@@ -28,6 +28,7 @@
     <string name="label">Label</string>
     <string name="label_hint">Aufstehen</string>
     <string name="sound">Ton</string>
+    <string name="change_sound">Ton ändern</string>
     <string name="vibrate">Vibration</string>
     <string name="ringtone_default">Standard</string>
     <string name="ringtone_silent">Lautlos</string>

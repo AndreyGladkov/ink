@@ -26,6 +26,7 @@ import io.github.andreygladkov.inkclock.desk.DeskClockActivity
 import io.github.andreygladkov.inkclock.ring.RingActivity
 import io.github.andreygladkov.inkclock.ring.RingService
 import io.github.andreygladkov.inkclock.settings.SettingsActivity
+import kotlin.test.assertNull
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
@@ -99,12 +100,12 @@ class MainActivityTest {
     @Test fun withoutAlarmsSaysSoOnce() {
         val texts = texts(open())
         assertTrue("Будильников нет" in texts)
-        assertFalse("Будильники не заведены" in texts)
+        assertFalse("Все будильники выключены" in texts)
     }
 
-    @Test fun withEveryAlarmOffSaysNoneIsSet() {
+    @Test fun withEveryAlarmOffSaysSo() {
         store.save(Alarm(1, 7, 0, isEnabled = false))
-        assertTrue("Будильники не заведены" in texts(open()))
+        assertTrue("Все будильники выключены" in texts(open()))
     }
 
     @Test fun theToggleIconTurnsAnAlarmOnAndOff() {
@@ -149,6 +150,7 @@ class MainActivityTest {
         val service = Robolectric.buildService(RingService::class.java, Intent(context, RingService::class.java).putExtra(RingService.EXTRA_ALARM_ID, 1))
             .create().startCommand(0, 1)
         assertEquals(RingActivity::class.java.name, shadowOf(activity).nextStartedActivity.component?.className)
+        assertNull(shadowOf(service.get()).lastForegroundNotification.fullScreenIntent)
         service.destroy()
     }
 

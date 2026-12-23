@@ -142,7 +142,7 @@ def shoot(device, locale):
 
 def main():
     parser = argparse.ArgumentParser(
-        description="Retake the store screenshots on an emulator: the 824x1648, 360 dpi AVD (ink_a9) with the Ink Clock "
+        description="Retake the store screenshots on an emulator: the 824x1648, 360 dpi AVD (ink_a9_shots) with the Ink Clock "
                     "debug build installed. The app's data is wiped first.",
     )
     parser.add_argument("locales", nargs="*", metavar="locale", help="en, ru; both by default")
