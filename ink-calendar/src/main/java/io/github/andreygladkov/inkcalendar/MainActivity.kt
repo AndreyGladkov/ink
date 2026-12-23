@@ -21,8 +21,10 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import androidx.core.content.ContextCompat
 import androidx.core.content.edit
+import io.github.andreygladkov.ink.eink.InkStyle
 import io.github.andreygladkov.ink.inkPrefs
 import io.github.andreygladkov.ink.shared.SharedSettings
+import io.github.andreygladkov.ink.ui.DottedDrawable
 import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkFloatingBar
 import io.github.andreygladkov.ink.ui.InkHeader
@@ -33,7 +35,6 @@ import io.github.andreygladkov.ink.ui.InkWindow
 import io.github.andreygladkov.ink.ui.MonthGrid
 import io.github.andreygladkov.ink.ui.PermissionGate
 import io.github.andreygladkov.ink.ui.iconButton
-import io.github.andreygladkov.ink.ui.twoLines
 import io.github.andreygladkov.inkcalendar.event.EditActivity
 import io.github.andreygladkov.inkcalendar.event.EventActivity
 import io.github.andreygladkov.inkcalendar.events.CalendarClock
@@ -44,6 +45,8 @@ import io.github.andreygladkov.inkcalendar.remind.Reminders
 import io.github.andreygladkov.inkcalendar.settings.SettingsActivity
 import io.github.andreygladkov.inkcalendar.tasks.DueTask
 import io.github.andreygladkov.inkcalendar.tasks.InkTasks
+import io.github.andreygladkov.inkcalendar.ui.EventRow
+import io.github.andreygladkov.inkcalendar.ui.FittedLabel
 import io.github.andreygladkov.inkcalendar.ui.SwipeFrame
 import io.github.andreygladkov.inkcalendar.widget.WidgetUpdater
 import java.time.LocalDate
@@ -63,7 +66,7 @@ class MainActivity : Activity() {
     private lateinit var monthTitle: InkButton
     private lateinit var newEvent: InkButton
     private lateinit var grid: MonthGrid
-    private lateinit var dayLabel: InkTextView
+    private lateinit var dayLabel: FittedLabel
     private lateinit var toToday: InkButton
     private lateinit var list: InkPagedList
     private lateinit var empty: InkTextView
@@ -99,15 +102,17 @@ class MainActivity : Activity() {
             setOnClickListener { startActivity(EditActivity.create(this@MainActivity, selected)) }
         }
         grid = MonthGrid(this).apply { onDay = ::select }
-        dayLabel = InkTextView(this).apply {
+        dayLabel = FittedLabel(this).apply {
             isBold = true
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
-            setPadding(dp(PADDING_DP), 0, dp(PADDING_DP), 0)
+            setPadding(dp(InkButton.PADDING_DP), 0, dp(InkButton.PADDING_DP), 0)
         }
         toToday = InkButton(this).apply {
             setText(R.string.today)
             isBordered = false
+            paddingDp = TODAY_PADDING_DP
+            setPadding(dp(InkButton.PADDING_DP), paddingTop, dp(InkButton.PADDING_DP), paddingBottom)
             minHeight = 0
             setOnClickListener { goToday() }
         }
@@ -135,19 +140,25 @@ class MainActivity : Activity() {
         })
     }
 
-    /** The month gives up height, down to what keeps its days whole, so the day under it shows a few whole events. */
+    /**
+     * The month gives up height so the day under it shows a few whole events: first down to what keeps its days whole,
+     * then its empty week, and where even a single event would not fit, the size of its numbers.
+     */
     private fun calendarBody() = object : LinearLayout(this) {
         private val monthFrame = SwipeFrame(this@MainActivity, ::step).apply { addView(grid) }
+        private val dayRow: View
         private val events: View
+        private var fittedTo: List<Int>? = null
 
         init {
             orientation = VERTICAL
             addView(monthFrame, wide())
-            addView(LinearLayout(this@MainActivity).apply {
+            dayRow = LinearLayout(this@MainActivity).apply {
                 gravity = Gravity.CENTER_VERTICAL
                 addView(dayLabel, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
                 addView(toToday)
-            }, wide())
+            }
+            addView(dayRow, wide())
             addView(InkHeader.line(this@MainActivity))
             events = FrameLayout(this@MainActivity).apply {
                 addView(list)
@@ -157,26 +168,42 @@ class MainActivity : Activity() {
         }
 
         override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-            monthFrame.layoutParams.height = LayoutParams.WRAP_CONTENT
+            if (MeasureSpec.getMode(heightMeasureSpec) != MeasureSpec.UNSPECIFIED) fitMonth(MeasureSpec.getSize(widthMeasureSpec), MeasureSpec.getSize(heightMeasureSpec))
             super.onMeasure(widthMeasureSpec, heightMeasureSpec)
-            if (MeasureSpec.getMode(heightMeasureSpec) == MeasureSpec.UNSPECIFIED) return
-            val missing = MIN_EVENTS * eventRowHeight(MeasureSpec.getSize(widthMeasureSpec)) - events.measuredHeight
-            if (missing <= 0) return
-            monthFrame.layoutParams.height = (monthFrame.measuredHeight - missing).coerceAtLeast(grid.shortestHeight)
-            super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+        }
+
+        private fun fitMonth(width: Int, height: Int) {
+            val measured = listOf(width, height, grid.weeksOfMonth)
+            if (measured == fittedTo) return
+            fittedTo = measured
+            val room = height - heightOf(dayRow, width) - dp(InkStyle.LINE_DP)
+            val row = heightOf(sampleRow(titleLines = 1), width)
+            val tallRow = heightOf(sampleRow(titleLines = EventRow.MAX_TITLE_LINES), width)
+            val divider = DottedDrawable(this@MainActivity).intrinsicHeight
+            fun roomFor(events: Int) = events * row + (events - 1) * divider
+
+            grid.isCompact = false
+            grid.textScale = 1f
+            var full = heightOf(grid, width)
+            if (room - grid.shortestHeight < roomFor(MOST_EVENTS)) {
+                grid.isCompact = true
+                for (scale in MONTH_SCALES) {
+                    grid.textScale = scale
+                    full = heightOf(grid, width)
+                    if (room - grid.shortestHeight >= tallRow) break
+                }
+            }
+            val shown = (MOST_EVENTS downTo 1).firstOrNull { room - grid.shortestHeight >= roomFor(it) } ?: 1
+            monthFrame.layoutParams.height = (room - maxOf(roomFor(shown), tallRow)).coerceIn(grid.shortestHeight, maxOf(full, grid.shortestHeight))
+        }
+
+        private fun heightOf(view: View, width: Int): Int {
+            view.measure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED))
+            return view.measuredHeight
         }
     }
 
-    private var eventRowHeight = 0 to 0
-
-    private fun eventRowHeight(width: Int): Int {
-        if (eventRowHeight.first != width) {
-            val sample = row(twoLines(getString(R.string.no_title), format.day(selected))) {}
-            sample.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
-            eventRowHeight = width to sample.measuredHeight
-        }
-        return eventRowHeight.second
-    }
+    private fun sampleRow(titleLines: Int) = EventRow(this, List(titleLines) { getString(R.string.today) }.joinToString("\n"), getString(R.string.all_day))
 
     private fun permissionBody() = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
@@ -271,7 +298,7 @@ class MainActivity : Activity() {
         val until = first.plusDays((MonthGrid.WEEKS * MonthGrid.DAYS_IN_WEEK).toLong())
         val occurrences = EventStore.of(this).occurrences(first, until, zone)
         grid.show(month, today, selected, (occurrences.flatMap { it.days(zone) } + tasks.map { it.due }).groupingBy { it }.eachCount())
-        dayLabel.text = format.day(selected)
+        dayLabel.wordings = listOf(format.day(selected), format.compactDay(selected))
         toToday.visibility = if (selected == today) View.INVISIBLE else View.VISIBLE
         val rows = Occurrence.onDay(occurrences, selected, zone).map(::row) + DueTask.onDay(tasks, selected).map(::row)
         empty.visibility = if (rows.isEmpty()) View.VISIBLE else View.GONE
@@ -310,27 +337,19 @@ class MainActivity : Activity() {
     }
 
     private fun row(occurrence: Occurrence): () -> View = {
-        row(twoLines(occurrence.title.ifBlank { getString(R.string.no_title) }, format.timeOn(occurrence, selected))) {
-            startActivity(EventActivity.intent(this, occurrence.eventId, occurrence.begin))
+        EventRow(this, occurrence.title.ifBlank { getString(R.string.no_title) }, format.timeOn(occurrence, selected)).apply {
+            setOnClickListener { startActivity(EventActivity.intent(this@MainActivity, occurrence.eventId, occurrence.begin)) }
         }
     }
 
     private fun row(task: DueTask): () -> View = {
-        val detail = listOfNotNull(getString(R.string.task), task.list, task.time?.let(format::time)).joinToString(TASK_DETAIL_SEPARATOR)
-        row(twoLines(task.title.ifBlank { getString(R.string.no_title) }, detail)) { openTask(task) }.apply {
+        val detail = listOfNotNull(getString(R.string.task), task.time?.let(format::time), task.list).joinToString(TASK_DETAIL_SEPARATOR)
+        EventRow(this, task.title.ifBlank { getString(R.string.no_title) }, detail).apply {
+            setOnClickListener { openTask(task) }
             icon = R.drawable.ic_check_box_outline
             iconPosition = InkButton.IconPosition.START
             iconSizeDp = TASK_BOX_DP
         }
-    }
-
-    private fun row(label: CharSequence, onClick: () -> Unit) = InkButton(this).apply {
-        text = label
-        isBordered = false
-        gravity = Gravity.START or Gravity.CENTER_VERTICAL
-        maxLines = MAX_LINES
-        ellipsize = TextUtils.TruncateAt.END
-        setOnClickListener { onClick() }
     }
 
     /** Ink Tasks may have been removed since the list was drawn. */
@@ -378,7 +397,8 @@ class MainActivity : Activity() {
         const val TASK_BOX_DP = 24f
         const val STATE_SELECTED = "selected"
         const val PADDING_DP = 16f
-        const val MIN_EVENTS = 3
-        const val MAX_LINES = 4
+        const val TODAY_PADDING_DP = 10f
+        const val MOST_EVENTS = 3
+        val MONTH_SCALES = listOf(1f, 0.85f, 0.75f, 0.65f)
     }
 }

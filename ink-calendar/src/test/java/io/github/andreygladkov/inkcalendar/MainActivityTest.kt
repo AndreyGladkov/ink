@@ -108,6 +108,59 @@ class MainActivityTest {
         assertTrue(days(activity).all { it.height >= it.shortestHeight })
     }
 
+    @Config(qualifiers = SMALL_QUALIFIERS)
+    @Test fun aSmallScreenLeavesOutTheEmptyWeekToShowTwoEvents() {
+        Fixtures.allow(application)
+        val activity = open()
+        buttons(activity).single { it.contentDescription == "Следующий месяц" }.performClick()
+        provider.instance(6, at(TODAY.plusDays(5), 11), at(TODAY.plusDays(5), 12), "Первое")
+        provider.instance(7, at(TODAY.plusDays(5), 13), at(TODAY.plusDays(5), 14), "Второе")
+        day(activity, "2026-12-01").performClick()
+        layOutSmall(activity)
+        assertEquals(5 * 7, days(activity).count { (it.parent as View).visibility == View.VISIBLE })
+        assertEquals(2, rows(activity).size)
+        assertTrue("1 / 1" in shown(activity), shown(activity).toString())
+    }
+
+    @Config(qualifiers = SMALL_QUALIFIERS)
+    @Test fun theLargestTextOnASmallScreenStillLeavesAWholeEventUnderAWholeMonth() {
+        Fixtures.allow(application)
+        application.inkPrefs().edit(commit = true) { putFloat(InkStyle.PREF_TEXT_SIZE_SP, 24f) }
+        val activity = open()
+        layOutSmall(activity)
+        val list = contentRoot(activity).find<InkPagedList>().single()
+        val row = buttons(activity).single { it.isShown && it.text.contains('\n') }
+        assertTrue(row.height in 1..list.height, "a row of ${row.height} in a list of ${list.height}")
+        assertTrue(days(activity).filter { it.isShown }.all { it.height >= it.shortestHeight })
+        assertTrue(days(activity).single { it.isToday }.isShown)
+    }
+
+    @Config(qualifiers = SMALL_QUALIFIERS)
+    @Test fun aDayTooLongForItsLineIsAbbreviatedRatherThanCut() {
+        Fixtures.allow(application)
+        val activity = open()
+        buttons(activity).single { it.contentDescription == "Следующий месяц" }.performClick()
+        shadowOf(Looper.getMainLooper()).idle()
+        day(activity, "2026-12-27").performClick()
+        shadowOf(Looper.getMainLooper()).idle()
+        assertTrue("Вс, 27 дек." in shown(activity), shown(activity).toString())
+    }
+
+    @Test fun aLongTitleIsCutButItsTimeAndListStay() {
+        Fixtures.allow(application)
+        val long = "Согласование итогового бюджета проекта на первый квартал с финансовым директором и юристами"
+        provider.instance(8, at(TODAY.plusDays(3), 9), at(TODAY.plusDays(3), 10), long)
+        FakeTasksProvider.install(application).task(long, "2026-11-29", list = "Работа", reminder = "2026-11-29T15:00")
+        val activity = open()
+        day(activity, "2026-11-29").performClick()
+        render(contentRoot(activity))
+        shadowOf(Looper.getMainLooper()).idle()
+        render(contentRoot(activity))
+        val rows = buttons(activity).filter { it.isShown && it.text.contains('\n') }
+        assertEquals(listOf("9:00–10:00", "Задача · 15:00 · Работа"), rows.map { it.text.toString().substringAfter('\n') })
+        assertTrue(rows.all { it.text.toString().substringBefore('\n').endsWith("…") && it.lineCount == 3 })
+    }
+
     @Test fun aTappedDayShowsItsEventsAndTodayBringsTheScreenBack() {
         Fixtures.allow(application)
         val activity = open()
@@ -213,7 +266,7 @@ class MainActivityTest {
         val activity = open()
         assertEquals(listOf("20", "26", "28"), days(activity).filter { it.marks > 0 && it.isShown }.map { it.text.toString() })
         day(activity, "2026-11-28").performClick()
-        assertEquals(listOf("Созвон\n11:00–12:00", "Отчёт\nЗадача · Работа · 15:00", "Купить молоко\nЗадача · Дом"), rows(activity))
+        assertEquals(listOf("Созвон\n11:00–12:00", "Отчёт\nЗадача · 15:00 · Работа", "Купить молоко\nЗадача · Дом"), rows(activity))
         assertTrue(buttons(activity).filter { it.text.startsWith("Отчёт") || it.text.startsWith("Купить") }.all { it.icon == R.drawable.ic_check_box_outline })
         assertPureBlackAndWhite(render(contentRoot(activity)))
         day(activity, "2026-11-20").performClick()
@@ -283,6 +336,11 @@ class MainActivityTest {
         listOf(MotionEvent.ACTION_DOWN to from, MotionEvent.ACTION_MOVE to (from + to) / 2, MotionEvent.ACTION_UP to to).forEach { (action, y) ->
             frame.dispatchTouchEvent(MotionEvent.obtain(time, time, action, 400f, y, 0))
         }
+    }
+
+    private fun layOutSmall(activity: Activity) = repeat(2) {
+        render(contentRoot(activity), SMALL_WIDTH, SMALL_HEIGHT)
+        shadowOf(Looper.getMainLooper()).idle()
     }
 
     private fun days(activity: Activity) = contentRoot(activity).find<DayCell>()

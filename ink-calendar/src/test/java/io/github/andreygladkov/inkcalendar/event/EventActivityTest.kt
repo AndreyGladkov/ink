@@ -3,6 +3,7 @@ package io.github.andreygladkov.inkcalendar.event
 import android.app.Activity
 import android.app.Application
 import android.provider.CalendarContract
+import android.os.Looper
 import android.view.View
 import androidx.test.core.app.ApplicationProvider
 import io.github.andreygladkov.ink.A9_QUALIFIERS
@@ -11,8 +12,10 @@ import io.github.andreygladkov.ink.contentRoot
 import io.github.andreygladkov.ink.find
 import io.github.andreygladkov.ink.findOnPages
 import io.github.andreygladkov.ink.firstOnPages
+import io.github.andreygladkov.ink.pages
 import io.github.andreygladkov.ink.render
 import io.github.andreygladkov.ink.ui.InkButton
+import io.github.andreygladkov.ink.ui.InkPagedList
 import io.github.andreygladkov.ink.ui.InkTextView
 import io.github.andreygladkov.inkcalendar.FakeCalendarProvider
 import io.github.andreygladkov.inkcalendar.Fixtures
@@ -68,6 +71,21 @@ class EventActivityTest {
         delete.performClick()
         assertEquals(listOf(8L), provider.deletedEvents)
         assertTrue(activity.isFinishing)
+    }
+
+    @Test fun longNotesGoOnAcrossPagesToTheirLastWord() {
+        val words = (1..900).map { "слово$it" }
+        provider.instance(10, at(TODAY, 18), at(TODAY, 19), "Созвон", notes = words.take(700).joinToString(" ") + "\n\n" + words.drop(700).joinToString("\n"))
+        val activity = open(10, at(TODAY, 18))
+        shadowOf(Looper.getMainLooper()).idle()
+        val list = contentRoot(activity).find<InkPagedList>().single()
+        val shown = contentRoot(activity).pages().flatMap { page ->
+            page.find<InkTextView>().filter { it.text.startsWith("слово") }.onEach { row ->
+                val bottom = IntArray(2).also(row::getLocationInWindow)[1] + row.height
+                assertTrue(bottom <= IntArray(2).also(list::getLocationInWindow)[1] + list.height, "«${row.text}» ends at $bottom")
+            }.flatMap { it.text.split(' ', '\n') }
+        }.toList()
+        assertEquals(words, shown)
     }
 
     @Test fun aReadOnlyEventCannotBeChangedHere() {
