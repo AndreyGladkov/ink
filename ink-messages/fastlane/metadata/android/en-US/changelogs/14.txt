@@ -1,0 +1,1 @@
+Call and the ⋯ menu of a conversation are now in the bottom row. Groups are named by their members. The found text is bold in search. The button to retry an unsent message is larger. A long message turns in parts and no longer jumps when the keyboard opens. An order number after № is no longer taken for a phone.

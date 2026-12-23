@@ -1,0 +1,1 @@
+A deletion is confirmed once, by the system or by the gallery itself. Albums count photos and videos separately. Pages can be turned while picking. A picture that cannot be read shows an icon. When a video fails part way its name stays, and the screen can go off.

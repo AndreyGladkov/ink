@@ -1,0 +1,1 @@
+The keys stay in place whatever you type. A long expression shows its end. In split screen the row with = is seen whole.
