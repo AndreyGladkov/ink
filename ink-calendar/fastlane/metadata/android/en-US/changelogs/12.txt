@@ -1,0 +1,1 @@
+On a small screen the month is more compact, so the events of the day under it are seen whole. Long titles no longer hide the time, and long notes turn page by page by lines. While a date or time is being picked the header says whether it is the start or the end, and ✕ closes only the open picker.

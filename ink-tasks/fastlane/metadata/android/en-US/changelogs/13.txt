@@ -1,0 +1,1 @@
+A task is ticked, moved and deleted from the bottom row. The reminder sits next to the due date. To move a task, tap the one it should go before. Long titles take two lines in the list, done tasks are sorted by date, and ✕ closes only the open picker.
