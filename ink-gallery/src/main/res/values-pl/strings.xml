@@ -12,6 +12,12 @@
         <item quantity="many">%d zdjęć</item>
         <item quantity="other">%d zdjęcia</item>
     </plurals>
+    <plurals name="video_count">
+        <item quantity="one">%d film</item>
+        <item quantity="few">%d filmy</item>
+        <item quantity="many">%d filmów</item>
+        <item quantity="other">%d filmu</item>
+    </plurals>
     <string name="access_needed">Ink Gallery potrzebuje dostępu do zdjęć i filmów, aby je pokazać</string>
     <string name="access_partial">Widoczne są tylko wybrane przez Ciebie zdjęcia i filmy</string>
 
@@ -22,9 +28,6 @@
     <string name="delete_confirm">Usunąć?</string>
     <string name="selected_count">Wybrano: %1$d</string>
     <string name="cancel">Anuluj</string>
-    <string name="delete_photo_question">Usunąć to zdjęcie?</string>
-    <string name="delete_video_question">Usunąć ten film?</string>
-    <string name="delete_picked_question">Usunąć wybrane: %1$d?</string>
     <string name="info_taken">Utworzono</string>
     <string name="info_resolution">Rozdzielczość</string>
     <string name="info_duration">Czas trwania</string>
@@ -43,7 +46,7 @@
     <string name="settings_viewer">Przeglądanie</string>
     <string name="settings_rotate_landscape">Obracaj szerokie zdjęcia na cały ekran</string>
     <string name="settings_deletion">Usuwanie</string>
-    <string name="manage_media_hint">Każde usunięcie trzeba jeszcze potwierdzić w oknie systemowym. Zezwól Ink Gallery na zarządzanie multimediami, aby usuwać jednym przyciskiem.</string>
+    <string name="manage_media_hint">System potwierdza każde usunięcie we własnym oknie. Zezwól Ink Gallery na zarządzanie multimediami, aby potwierdzać bezpośrednio w galerii.</string>
     <string name="manage_media_granted">Ink Gallery może zarządzać multimediami: zdjęcia są usuwane bez okna systemowego.</string>
     <string name="manage_media_open">Dostęp do zarządzania multimediami</string>
     <string name="settings_clear_for_photos">Tryb CLEAR podczas oglądania zdjęć</string>

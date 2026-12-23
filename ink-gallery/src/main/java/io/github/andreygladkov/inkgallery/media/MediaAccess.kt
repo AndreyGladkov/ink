@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
+import android.provider.MediaStore
 
 /**
  * Since Android 14 a person may let the app see only the photos and videos they pick, which is [PARTIAL]; so is
@@ -22,6 +23,9 @@ enum class MediaAccess {
         }
 
         private val full = permissions.filter { it != Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED }
+
+        /** With the "manage media" right the system deletes without asking in its own dialog. */
+        fun canManage(context: Context) = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && MediaStore.canManageMedia(context)
 
         fun of(context: Context): MediaAccess {
             val granted = permissions.filter { context.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }

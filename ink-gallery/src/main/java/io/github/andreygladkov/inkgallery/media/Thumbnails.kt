@@ -17,7 +17,7 @@ import kotlin.math.max
 object Thumbnails {
     private const val CACHE_BYTES = 32 * 1024 * 1024
     private val main = Handler(Looper.getMainLooper())
-    private val waiting = HashMap<String, MutableList<(Bitmap) -> Unit>>()
+    private val waiting = HashMap<String, MutableList<(Bitmap?) -> Unit>>()
     private val cache = object : LruCache<String, Bitmap>(CACHE_BYTES) {
         override fun sizeOf(key: String, value: Bitmap) = value.byteCount
     }
@@ -26,8 +26,8 @@ object Thumbnails {
 
     fun clear() = cache.evictAll()
 
-    /** Calls [onLoaded] on the main thread, unless the picture cannot be read. */
-    fun load(resolver: ContentResolver, photo: Item, widthPx: Int, heightPx: Int, onLoaded: (Bitmap) -> Unit = {}) {
+    /** Calls [onLoaded] on the main thread, with null when the picture cannot be read. */
+    fun load(resolver: ContentResolver, photo: Item, widthPx: Int, heightPx: Int, onLoaded: (Bitmap?) -> Unit = {}) {
         val key = key(photo, widthPx, heightPx)
         cache.get(key)?.let { return onLoaded(it) }
         val pending = waiting[key]
@@ -40,8 +40,7 @@ object Thumbnails {
             val cut = runCatching { cut(resolver, photo, widthPx, heightPx) }.getOrNull()
             main.post {
                 val callbacks = waiting.remove(key).orEmpty()
-                if (cut == null) return@post
-                cache.put(key, cut)
+                if (cut != null) cache.put(key, cut)
                 callbacks.forEach { it(cut) }
             }
         }

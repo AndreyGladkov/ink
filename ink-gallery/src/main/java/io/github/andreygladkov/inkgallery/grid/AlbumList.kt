@@ -27,8 +27,12 @@ class AlbumList(private val context: Context, private val onOpen: (Album) -> Uni
         view.replaceAdapter(rows, first)
     }
 
+    private fun counts(album: Album) = listOf(R.plurals.photo_count to album.photos, R.plurals.video_count to album.videos)
+        .filter { (_, count) -> count > 0 }
+        .joinToString { (label, count) -> context.resources.getQuantityString(label, count, count) }
+
     private fun row(album: Album) = InkButton(context).apply {
-        text = twoLines(album.name ?: context.getString(R.string.album_unnamed), context.resources.getQuantityString(R.plurals.photo_count, album.count, album.count))
+        text = twoLines(album.name ?: context.getString(R.string.album_unnamed), counts(album))
         isBordered = false
         gravity = Gravity.START or Gravity.CENTER_VERTICAL
         setOnClickListener { onOpen(album) }

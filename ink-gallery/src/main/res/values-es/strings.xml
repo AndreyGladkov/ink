@@ -11,6 +11,11 @@
         <item quantity="many">%d fotos</item>
         <item quantity="other">%d fotos</item>
     </plurals>
+    <plurals name="video_count">
+        <item quantity="one">%d vídeo</item>
+        <item quantity="many">%d vídeos</item>
+        <item quantity="other">%d vídeos</item>
+    </plurals>
     <string name="access_needed">Ink Gallery necesita acceso a tus fotos y vídeos para mostrarlos</string>
     <string name="access_partial">Solo se muestran las fotos y los vídeos seleccionados</string>
 
@@ -21,9 +26,6 @@
     <string name="delete_confirm">¿Eliminar?</string>
     <string name="selected_count">Seleccionados: %1$d</string>
     <string name="cancel">Cancelar</string>
-    <string name="delete_photo_question">¿Eliminar esta foto?</string>
-    <string name="delete_video_question">¿Eliminar este vídeo?</string>
-    <string name="delete_picked_question">¿Eliminar los %1$d seleccionados?</string>
     <string name="info_taken">Fecha</string>
     <string name="info_resolution">Resolución</string>
     <string name="info_duration">Duración</string>
@@ -42,7 +44,7 @@
     <string name="settings_viewer">Visualización</string>
     <string name="settings_rotate_landscape">Girar las fotos anchas para llenar la pantalla</string>
     <string name="settings_deletion">Eliminación</string>
-    <string name="manage_media_hint">Cada eliminación se confirma otra vez en un diálogo del sistema. Permite que Ink Gallery gestione archivos multimedia para eliminar solo con el botón.</string>
+    <string name="manage_media_hint">El sistema confirma cada eliminación en su propio diálogo. Permite que Ink Gallery gestione archivos multimedia para confirmar directamente en la galería.</string>
     <string name="manage_media_granted">Ink Gallery puede gestionar archivos multimedia: las fotos se eliminan sin diálogo del sistema.</string>
     <string name="manage_media_open">Acceso a gestión de multimedia</string>
     <string name="settings_clear_for_photos">Modo CLEAR al ver fotos</string>

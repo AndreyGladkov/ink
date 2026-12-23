@@ -12,6 +12,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import io.github.andreygladkov.ink.eink.InkStyle
+import io.github.andreygladkov.ink.eink.MonochromeIcons
 import io.github.andreygladkov.ink.eink.StemFit
 import io.github.andreygladkov.ink.ui.DottedDrawable
 import io.github.andreygladkov.ink.ui.InkPagedList
@@ -33,6 +34,7 @@ class PhotoGrid(private val context: Context, private val onOpen: (Item) -> Unit
     var photos: List<Item> = emptyList()
         private set
     var onSelectionChanged: (() -> Unit)? = null
+    var onPageShown: (() -> Unit)? = null
     private val selected = LinkedHashSet<Uri>()
 
     val isSelecting: Boolean get() = selected.isNotEmpty()
@@ -61,7 +63,10 @@ class PhotoGrid(private val context: Context, private val onOpen: (Item) -> Unit
 
     /** After the shown page is laid out, so its own thumbnails are asked for before the next page's. */
     init {
-        view.onPageShown = { view.post(::fetchNextPage) }
+        view.onPageShown = {
+            view.post(::fetchNextPage)
+            onPageShown?.invoke()
+        }
     }
 
     /**
@@ -134,6 +139,7 @@ class PhotoGrid(private val context: Context, private val onOpen: (Item) -> Unit
 
     private inner class ThumbnailCell(context: Context, private val photo: Item?) : View(context) {
         private var thumbnail: Bitmap? = null
+        private var isUnreadable = false
 
         init {
             setPadding(gapPx / 2, gapPx / 2, gapPx / 2, gapPx / 2)
@@ -159,6 +165,7 @@ class PhotoGrid(private val context: Context, private val onOpen: (Item) -> Unit
             if (thumbnail == null) Thumbnails.load(context.contentResolver, photo, size.width, size.height) { loaded ->
                 if (thumbnailSize((parent as View).width) != size) return@load
                 thumbnail = loaded
+                isUnreadable = loaded == null
                 invalidate()
             }
         }
@@ -167,8 +174,15 @@ class PhotoGrid(private val context: Context, private val onOpen: (Item) -> Unit
             thumbnail?.let { shown ->
                 canvas.drawBitmap(shown, (paddingLeft + (width - paddingLeft - paddingRight - shown.width) / 2).toFloat(), paddingTop.toFloat(), null)
             }
+            if (isUnreadable) drawUnreadable(canvas)
             if (photo?.isVideo == true) drawVideoMark(canvas, length(photo))
             if (photo != null && photo.uri in selected) drawPicked(canvas)
+        }
+
+        private fun drawUnreadable(canvas: Canvas) {
+            val size = (UNREADABLE_ICON_DP * resources.displayMetrics.density).roundToInt()
+            val icon = MonochromeIcons.bitmap(context, R.drawable.ic_broken_image, size, inkStyle.foreground)
+            canvas.drawBitmap(icon, ((width - size) / 2).toFloat(), ((height - size) / 2).toFloat(), null)
         }
 
         override fun isSelected() = photo != null && photo.uri in selected
@@ -227,6 +241,7 @@ class PhotoGrid(private val context: Context, private val onOpen: (Item) -> Unit
         private const val GAP_DP = 4f
         private const val MARK_PADDING_DP = 4f
         private const val PLAY_SIGN_SCALE = 0.8f
+        private const val UNREADABLE_ICON_DP = 40f
         private const val PICKED_FRAME_DP = 4f
         private const val PICKED_BOX_DP = 28f
     }

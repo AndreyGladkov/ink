@@ -68,4 +68,4 @@ data class Item(
     }
 }
 
-data class Album(val id: String, val name: String?, val count: Int)
+data class Album(val id: String, val name: String?, val photos: Int, val videos: Int)

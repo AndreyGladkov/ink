@@ -1,5 +1,7 @@
 package io.github.andreygladkov.inkgallery.video
 
+import org.robolectric.shadows.ShadowMediaPlayer
+import android.media.MediaPlayer
 import android.app.Activity
 import android.app.Application
 import android.content.Intent
@@ -16,6 +18,7 @@ import io.github.andreygladkov.ink.ui.InkTextView
 import io.github.andreygladkov.inkgallery.A9
 import io.github.andreygladkov.inkgallery.FakeMedia
 import io.github.andreygladkov.inkgallery.FakeMedia.Row
+import io.github.andreygladkov.inkgallery.allowManagingMedia
 import io.github.andreygladkov.inkgallery.drainBackground
 import io.github.andreygladkov.inkgallery.media.Item
 import io.github.andreygladkov.inkgallery.registerVideo
@@ -49,6 +52,7 @@ class VideoActivityTest {
 
     @Before fun library() {
         FakeMedia.install()
+        allowManagingMedia(context, false)
         FakeMedia.add(context, Row(7, "clip.mp4", "camera", "Camera", takenAt = 2_000, durationMs = 90_000))
         FakeMedia.add(context, Row(1, "photo.png", "camera", "Camera", takenAt = 1_000))
         registerVideo(context, clip.uri, 90_000)
@@ -182,7 +186,7 @@ class VideoActivityTest {
         assertEquals(listOf("TEMPORARY CLEAR", "TEMPORARY SPEED", "TEMPORARY CLEAR", "RESTORE"), A9.modeChanges(context))
     }
 
-    private fun Activity.action(label: String) = contentRoot(this).find<InkButton>().single { it.text.toString() == label }
+    private fun Activity.action(label: String) = contentRoot(this).find<InkButton>().first { it.text.toString() == label }
 
     @Test fun theVideoCanBeSharedLookedIntoAndDeletedFromThePlayer() {
         val activity = play().get()
@@ -198,13 +202,21 @@ class VideoActivityTest {
         assertEquals(io.github.andreygladkov.inkgallery.viewer.InfoActivity::class.java.name, shadowOf(activity).nextStartedActivity?.component?.className)
 
         activity.action("Удалить").performClick()
-        assertTrue(FakeMedia.deleteRequests.isEmpty())
-        activity.action("OK").performClick()
         assertEquals(listOf(clip.uri), FakeMedia.deleteRequests)
         activity.deliverResult(Actions.REQUEST_DELETE, Activity.RESULT_OK)
         assertTrue(activity.isFinishing)
         assertEquals(VideoActivity.RESULT_DELETED, shadowOf(activity).resultCode)
         assertEquals(clip.uri, shadowOf(activity).resultIntent.data)
+    }
+
+    @Test fun aVideoThatCannotBePlayedOffersOnlyItsNameAndActions() {
+        org.robolectric.shadows.ShadowMediaPlayer.addException(org.robolectric.shadows.util.DataSource.toDataSource(context, clip.uri), java.io.IOException("broken"))
+        val activity = Robolectric.buildActivity(VideoActivity::class.java, VideoActivity.intent(context, clip)).setup().get()
+        drainBackground()
+        activity.tapScreen()
+        val shown = contentRoot(activity).find<InkTextView>().filter { it.isShown }.map { it.text.toString() }
+        assertEquals(listOf("Это видео не воспроизвести", "clip.mp4", "Поделиться", "Сведения", "Удалить"), shown)
+        assertFalse(contentRoot(activity).find<ProgressLine>().single().isShown)
     }
 
     @Test fun aVideoFromOutsideTheLibraryCannotBeDeleted() {
@@ -229,5 +241,21 @@ class VideoActivityTest {
         val activity = Robolectric.buildActivity(VideoActivity::class.java, VideoActivity.intent(context, broken)).setup().get()
         shadowOf(Looper.getMainLooper()).idle()
         assertTrue(contentRoot(activity).find<InkTextView>().any { it.isShown && it.text.toString() == "Это видео не воспроизвести" })
+    }
+
+    @Test fun aVideoThatFailsPartWayKeepsItsNameAndLetsTheScreenGoOff() {
+        lateinit var player: ShadowMediaPlayer
+        ShadowMediaPlayer.setCreateListener { _, shadow -> player = shadow }
+        val activity = play().get()
+        activity.tapScreen()
+        elapse(2_000)
+        player.invokeErrorListener(MediaPlayer.MEDIA_ERROR_UNKNOWN, 0)
+        assertEquals("clip.mp4", activity.time())
+        elapse(3_000)
+        activity.tapScreen()
+        activity.tapScreen()
+        assertEquals("clip.mp4", activity.time())
+        assertFalse(activity.isPlaying)
+        assertTrue(activity.window.attributes.flags and WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON == 0)
     }
 }

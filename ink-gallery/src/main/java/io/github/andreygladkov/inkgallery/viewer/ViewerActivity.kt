@@ -75,7 +75,7 @@ class ViewerActivity : Activity(), ModeScreen {
             addView(actions.apply {
                 add(R.drawable.ic_share, R.string.share) { share() }
                 add(R.drawable.ic_info, R.string.info) { shownPhoto?.let { startActivity(InfoActivity.intent(this@ViewerActivity, it)) } }
-                deleteButton = addDelete({ getString(if (shownPhoto?.isVideo == true) R.string.delete_video_question else R.string.delete_photo_question) }, ::requestDelete)
+                deleteButton = addDelete(::requestDelete)
             })
         })
         controls = listOf(top, bottom)

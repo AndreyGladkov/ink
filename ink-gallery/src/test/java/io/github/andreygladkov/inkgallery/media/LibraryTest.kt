@@ -42,7 +42,7 @@ class LibraryTest {
         assertEquals(90_000L, clip.durationMs)
         assertEquals(FakeMedia.videoUri(5), clip.uri)
         assertFalse(items.single { it.name == "new.jpg" }.isVideo)
-        assertEquals(Album("camera", "Camera", 4), Library.albums(items).last())
+        assertEquals(Album("camera", "Camera", photos = 3, videos = 1), Library.albums(items).last())
         assertEquals(clip, Item.fromBundle(clip.toBundle()))
     }
 
@@ -59,7 +59,7 @@ class LibraryTest {
 
     @Test fun albumsComeInTheOrderOfTheirNewestPhoto() {
         val albums = Library.albums(Library.items(resolver))
-        assertEquals(listOf(Album("shots", "Screenshots", 1), Album("camera", "Camera", 3)), albums)
+        assertEquals(listOf(Album("shots", "Screenshots", photos = 1, videos = 0), Album("camera", "Camera", photos = 3, videos = 0)), albums)
     }
 
     @Test fun aTurnedPhotoReportsItsUprightSize() {
