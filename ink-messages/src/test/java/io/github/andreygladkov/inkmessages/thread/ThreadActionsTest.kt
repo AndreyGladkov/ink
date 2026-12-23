@@ -1,5 +1,6 @@
 package io.github.andreygladkov.inkmessages.thread
 
+import android.app.Application
 import android.content.ClipboardManager
 import android.content.Intent
 import android.os.Looper
@@ -11,7 +12,9 @@ import io.github.andreygladkov.ink.A9_QUALIFIERS
 import io.github.andreygladkov.ink.contentRoot
 import io.github.andreygladkov.ink.find
 import io.github.andreygladkov.ink.idleUntil
+import io.github.andreygladkov.ink.ui.InkActionMenu
 import io.github.andreygladkov.ink.ui.InkButton
+import io.github.andreygladkov.ink.ui.InkPagedList
 import io.github.andreygladkov.ink.ui.InkTextView
 import io.github.andreygladkov.inkmessages.TestData
 import io.github.andreygladkov.inkmessages.TestData.INBOX
@@ -61,6 +64,34 @@ class ThreadActionsTest {
         assertEquals(NUMBER, dial.data!!.schemeSpecificPart)
     }
 
+    @Test fun callStandsAtTheStartOfThePageRowAndTheMenuAtItsEnd() {
+        TestData.makeDefaultSmsApp()
+        val activity = open()
+        val call = button(activity, description = "Позвонить")
+        val title = title(activity)
+        assertTrue(call.isShown && menu(activity).isShown)
+        assertTrue(call.screenLeft() < menu(activity).screenLeft())
+        assertTrue(call.screenTop() > title.screenTop() + title.height)
+        select(activity, "Придёшь сегодня?")
+        assertFalse(call.isShown || menu(activity).isShown)
+        @Suppress("DEPRECATION") activity.onBackPressed()
+        assertTrue(call.isShown && menu(activity).isShown)
+    }
+
+    @Test fun aSenderWithoutANumberCannotBeCalled() {
+        thread = FakeTelephonyProvider.thread("Kaspi")
+        repeat(3) { FakeTelephonyProvider.sms(thread, "Код $it", now - it * 1000, INBOX) }
+        assertFalse(button(open(), description = "Позвонить").isShown)
+    }
+
+    @Test fun aShortConversationStartsAtTheTop() {
+        val activity = open()
+        val list = contentRoot(activity).find<InkPagedList>().single()
+        val rows = bubbleRows(activity)
+        assertTrue(rows.first().screenTop() - list.screenTop() < list.height / 4)
+        assertTrue(rows.last().screenTop() + rows.last().height < list.screenTop() + list.height / 2)
+    }
+
     @Test fun theNameOfASavedContactOpensItsCard() {
         FakePhoneLookupProvider.add(NUMBER, "Мама", starred = true)
         val activity = open()
@@ -83,8 +114,7 @@ class ThreadActionsTest {
         TestData.makeDefaultSmsApp()
         val activity = open()
         idleUntil { FakeTelephonyProvider.sms.all { it["read"] == 1 } }
-        button(activity, description = "Ещё").performClick()
-        button(activity, "Непрочитано").performClick()
+        menuItem(activity, "Непрочитано").performClick()
         idleUntil { row(question)["read"] == 0 }
         assertTrue(activity.isFinishing)
     }
@@ -92,25 +122,22 @@ class ThreadActionsTest {
     @Test fun blockingHidesTheConversationAndUnblockingIsOffered() {
         TestData.makeDefaultSmsApp()
         val activity = open()
-        button(activity, description = "Ещё").performClick()
-        button(activity, "Заблокировать").performClick()
+        menuItem(activity, "Заблокировать").performClick()
         idleUntil { FakeBlockedNumberProvider.numbers == listOf(NUMBER) }
         assertTrue(activity.isFinishing)
         val repository = ConversationRepository(TelephonyStore(context.contentResolver), ContactDirectory(context.contentResolver), Blocking(context)::isBlocked)
         assertTrue(repository.load().none { it.threadId == thread })
 
         val again = open()
-        button(again, description = "Ещё").performClick()
-        button(again, "Разблокировать").performClick()
+        menuItem(again, "Разблокировать").performClick()
         idleUntil { FakeBlockedNumberProvider.numbers.isEmpty() }
-        assertEquals("Заблокировать", button(again, "Заблокировать").text.toString())
+        assertTrue(menuItem(again, "Заблокировать").isEnabled)
     }
 
     @Test fun deletingTheConversationTakesASecondTap() {
         TestData.makeDefaultSmsApp()
         val activity = open()
-        button(activity, description = "Ещё").performClick()
-        val delete = button(activity, "Удалить переписку")
+        val delete = menuItem(activity, "Удалить переписку")
         delete.performClick()
         assertEquals("Точно удалить?", delete.text.toString())
         assertEquals(3, FakeTelephonyProvider.sms.size)
@@ -190,8 +217,7 @@ class ThreadActionsTest {
 
     @Test fun withoutTheSmsRoleOnlyCopyingIsPossible() {
         val activity = open()
-        button(activity, description = "Ещё").performClick()
-        assertTrue(listOf("Непрочитано", "Заблокировать", "Удалить переписку").none { button(activity, it).isEnabled })
+        assertFalse(menu(activity).isShown)
         select(activity, "Придёшь сегодня?")
         assertEquals(listOf(true, false, false), actionButtons(activity).map(View::isEnabled))
     }
@@ -208,6 +234,13 @@ class ThreadActionsTest {
 
     private fun bubbleRow(activity: ThreadActivity, text: String) =
         bubbleRows(activity).single { row -> row.find<BubbleView>().any { it.text.toString() == text } }
+
+    private fun menu(activity: ThreadActivity) = contentRoot(activity).find<InkActionMenu>().single()
+
+    private fun menuItem(activity: ThreadActivity, label: String): InkButton {
+        menu(activity).performClick()
+        return shadowOf(context as Application).latestPopupWindow.contentView.find<InkButton>().single { it.text.toString() == label }
+    }
 
     private fun button(activity: ThreadActivity, text: String? = null, description: String? = null): InkButton =
         contentRoot(activity).find<InkButton>().single { (text == null || it.text.toString() == text) && (description == null || it.contentDescription == description) }

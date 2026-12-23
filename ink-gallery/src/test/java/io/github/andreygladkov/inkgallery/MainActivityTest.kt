@@ -56,6 +56,7 @@ class MainActivityTest {
 
     @Before fun library() {
         FakeMedia.install()
+        allowManagingMedia(context, false)
         (1L..20L).forEach { id ->
             val album = if (id % 5 == 0L) "shots" to "Screenshots" else "camera" to "Camera"
             FakeMedia.add(context, Row(id, "photo$id.png", album.first, album.second, takenAt = id * 1000))
@@ -294,9 +295,6 @@ class MainActivityTest {
             androidx.core.content.IntentCompat.getParcelableArrayListExtra(send, Intent.EXTRA_STREAM, android.net.Uri::class.java))
 
         activity.barButton("Удалить").performClick()
-        assertTrue(contentRoot(activity).find<InkTextView>().any { it.isShown && it.text.toString() == "Удалить выбранные: 2?" })
-        assertTrue(FakeMedia.deleteRequests.isEmpty())
-        activity.barButton("OK").performClick()
         assertEquals(listOf(FakeMedia.uri(20), FakeMedia.uri(18)), FakeMedia.deleteRequests)
         FakeMedia.rows.removeAll { it.id == 20L || it.id == 18L }
         activity.deliverResult(Actions.REQUEST_DELETE, Activity.RESULT_OK)
@@ -307,13 +305,79 @@ class MainActivityTest {
 
     @Test fun anAlbumPicksAndDeletesToo() {
         shadowOf(context).grantPermissions(Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO)
-        val album = Robolectric.buildActivity(AlbumActivity::class.java, AlbumActivity.intent(context, io.github.andreygladkov.inkgallery.media.Album("shots", "Screenshots", 4))).setup().get()
+        val album = Robolectric.buildActivity(AlbumActivity::class.java, AlbumActivity.intent(context, io.github.andreygladkov.inkgallery.media.Album("shots", "Screenshots", photos = 4, videos = 0))).setup().get()
         idleUntil { album.cells().isNotEmpty() }
         album.longPress(album.cells()[0])
         assertEquals("Выбрано: 1", album.title())
         album.barButton("Удалить").performClick()
-        album.barButton("OK").performClick()
         assertEquals(listOf(FakeMedia.uri(20)), FakeMedia.deleteRequests)
+    }
+
+    @Test fun theGalleryAsksItselfOnlyWhenTheSystemWillNot() {
+        allowManagingMedia(context, true)
+        shadowOf(context).grantPermissions(Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO)
+        val activity = launch()
+        idleUntil { activity.cells().isNotEmpty() }
+        activity.longPress(activity.cells()[0])
+        activity.barButton("Удалить").performClick()
+        assertTrue(contentRoot(activity).find<InkTextView>().any { it.isShown && it.text.toString() == "Удалить?" })
+        assertTrue(FakeMedia.deleteRequests.isEmpty())
+        activity.barButton("Удалить").performClick()
+        assertEquals(listOf(FakeMedia.uri(20)), FakeMedia.deleteRequests)
+    }
+
+    @Test fun pagesAreTurnedByArrowsWhilePicking() {
+        shadowOf(context).grantPermissions(Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO)
+        val activity = launch()
+        idleUntil { activity.cells().isNotEmpty() }
+        activity.longPress(activity.cells()[0])
+        val pages = activity.grid().pageCount
+        fun number() = contentRoot(activity).find<InkTextView>().single { it.isShown && it.text.matches(Regex("\\d+ / \\d+")) }.text.toString()
+        assertEquals("1 / $pages", number())
+        activity.barButton("Следующая страница").performClick()
+        assertEquals("2 / $pages", number())
+        assertEquals("Выбрано: 1", activity.title())
+        activity.barButton("Предыдущая страница").performClick()
+        assertEquals("1 / $pages", number())
+        assertTrue(activity.cells()[0].isSelected)
+    }
+
+    @Test fun pickingInAnAlbumCoversNoPhotos() {
+        shadowOf(context).grantPermissions(Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO)
+        val album = Robolectric.buildActivity(AlbumActivity::class.java,
+            AlbumActivity.intent(context, io.github.andreygladkov.inkgallery.media.Album("camera", "Camera", photos = 16, videos = 0))).setup().get()
+        idleUntil { album.cells().isNotEmpty() }
+        val shown = album.cells()
+        album.longPress(shown[0])
+        render(contentRoot(album))
+        val gridBottom = IntArray(2).also(album.grid()::getLocationInWindow)[1] + album.grid().height
+        assertTrue(IntArray(2).also(album.barButton("Удалить")::getLocationInWindow)[1] >= gridBottom)
+        assertTrue(album.cells().zip(shown).all { (now, before) -> now === before }, "the page was laid out again")
+    }
+
+    @Test fun aFileThatCannotBeReadIsMarkedInTheGrid() {
+        FakeMedia.add(context, Row(21, "photo21.png", "camera", "Camera", takenAt = 21_000))
+        FakeMedia.files.getValue(21).writeText("not a picture")
+        shadowOf(context).grantPermissions(Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO)
+        val activity = launch()
+        idleUntil { activity.cells().isNotEmpty() }
+        drainBackground()
+        val cell = activity.cells().first()
+        val picture = render(cell, cell.width, cell.height)
+        val middle = (cell.width / 3 until cell.width * 2 / 3).flatMap { x -> (cell.height / 3 until cell.height * 2 / 3).map { picture.getPixel(x, it) } }
+        assertTrue(Color.BLACK in middle, "nothing drawn for a broken file")
+    }
+
+    @Test fun anAlbumCountsItsVideosApart() {
+        FakeMedia.add(context, Row(21, "clip.mp4", "shots", "Screenshots", takenAt = 21_000, durationMs = 90_000))
+        FakeMedia.add(context, Row(22, "only.mp4", "films", "Films", takenAt = 22_000, durationMs = 90_000))
+        shadowOf(context).grantPermissions(Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO)
+        val activity = launch()
+        idleUntil { activity.cells().isNotEmpty() }
+        activity.tab("Альбомы").performClick()
+        shadowOf(Looper.getMainLooper()).idle()
+        val rows = activity.grid().find<InkButton>().filter { it.text.contains("\n") }.map { it.text.toString() }
+        assertEquals(listOf("Films\n1 видео", "Screenshots\n4 фото, 1 видео", "Camera\n16 фото"), rows)
     }
 
     @Test fun anEmptyLibrarySaysSo() {

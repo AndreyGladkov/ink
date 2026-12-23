@@ -56,6 +56,7 @@ class VideoActivity : Activity(), ModeScreen {
     private lateinit var time: InkTextView
     private lateinit var progress: ProgressLine
     private lateinit var playPause: InkButton
+    private lateinit var playback: View
     private lateinit var unplayable: InkTextView
     private var isPrepared = false
     private var isReleased = false
@@ -73,6 +74,7 @@ class VideoActivity : Activity(), ModeScreen {
     private lateinit var delete: InkButton
     private val tick = object : Runnable {
         override fun run() {
+            if (!isPrepared) return
             showTime()
             if (isPlaying && controls.first().isVisible) main.postDelayed(this, TICK_MS)
         }
@@ -106,10 +108,9 @@ class VideoActivity : Activity(), ModeScreen {
         itemActions = listOf(
             actions.add(R.drawable.ic_share, R.string.share) { video?.let { Actions.share(this, listOf(it)) } },
             actions.add(R.drawable.ic_info, R.string.info) { video?.let { startActivity(InfoActivity.intent(this, it)) } },
-            actions.addDelete({ getString(R.string.delete_video_question) }) { video?.let { Actions.askToDelete(this, listOf(it)) } }.also { delete = it },
+            actions.addDelete { video?.let { Actions.askToDelete(this, listOf(it)) } }.also { delete = it },
         ).onEach { it.isVisible = false }
-        val top = Overlay.bar(this, InkHeader.of(this, time, null))
-        val bottom = Overlay.bar(this, LinearLayout(this).apply {
+        playback = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             addView(InkHeader.line(this@VideoActivity))
             addView(progress, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
@@ -118,6 +119,11 @@ class VideoActivity : Activity(), ModeScreen {
                 addButton(playPause)
                 addButton(Overlay.action(this@VideoActivity, 0, R.string.forward_10) { skip(SKIP_MS) })
             })
+        }
+        val top = Overlay.bar(this, InkHeader.of(this, time, null))
+        val bottom = Overlay.bar(this, LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(playback, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
             addView(InkHeader.line(this@VideoActivity))
             addView(actions, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
         })
@@ -150,6 +156,7 @@ class VideoActivity : Activity(), ModeScreen {
             runOnUiThread {
                 if (isDestroyed) return@runOnUiThread
                 video = found
+                if (unplayable.isVisible) showUnplayable()
                 itemActions.forEach { it.isVisible = it != delete || found.isInLibrary }
             }
         }
@@ -206,13 +213,23 @@ class VideoActivity : Activity(), ModeScreen {
             fitVideo()
         }
         player.setOnErrorListener { _, _, _ ->
-            unplayable.isVisible = true
+            showUnplayable()
             true
         }
         runCatching {
             player.setDataSource(this, requireNotNull(uri))
             player.prepareAsync()
-        }.onFailure { unplayable.isVisible = true }
+        }.onFailure { showUnplayable() }
+    }
+
+    /** Leaves the video's name and the actions, with nothing to play, pause or seek in. */
+    private fun showUnplayable() {
+        isPrepared = false
+        main.removeCallbacks(tick)
+        keepScreenOn(false)
+        unplayable.isVisible = true
+        playback.isVisible = false
+        time.text = video?.name.orEmpty()
     }
 
     private fun play() {
@@ -262,8 +279,9 @@ class VideoActivity : Activity(), ModeScreen {
     }
 
     /** Some videos opened from other apps have no known length; they show only the time played. */
-    private fun showTime(atMs: Int = seekingTo ?: player.currentPosition) {
+    private fun showTime(shownMs: Int? = null) {
         if (!isPrepared) return
+        val atMs = shownMs ?: seekingTo ?: player.currentPosition
         val duration = player.duration
         if (duration <= 0) {
             time.text = formatDuration(atMs.coerceAtLeast(0).toLong())

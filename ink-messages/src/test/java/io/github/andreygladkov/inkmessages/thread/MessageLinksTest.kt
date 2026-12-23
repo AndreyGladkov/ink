@@ -40,7 +40,17 @@ class MessageLinksTest {
         assertEquals(emptyList(), links("Номер счёта 40817810099910004312"))
     }
 
+    @Test fun anOrderNumberIsNotAPhone() {
+        assertEquals(emptyList(), links("Ваш заказ № 8015162342 прибыл"))
+        assertEquals(listOf("tel:88005553535"), links("Заказ №8015162342, справки 8 800 555-35-35"))
+    }
+
     @Test fun textWithoutLinksIsReturnedAsIs() {
         listOf("Привет", "Списание 15000.00 KZT").forEach { text -> assertSame(text, MessageLinks.of(text)) }
+    }
+
+    @Test fun aPhoneWrittenAsOneAfterTheNumberSignStaysALink() {
+        assertEquals(listOf("tel:88005553535"), links("Справки по тел. № 8 800 555-35-35"))
+        assertEquals(listOf("tel:+77011112233"), links("Тел. № +7 701 111 22 33"))
     }
 }

@@ -15,9 +15,13 @@ import androidx.core.content.edit
 import androidx.core.graphics.createBitmap
 import androidx.test.core.app.ApplicationProvider
 import io.github.andreygladkov.ink.A9_QUALIFIERS
+import io.github.andreygladkov.ink.SMALL_HEIGHT
+import io.github.andreygladkov.ink.SMALL_QUALIFIERS
+import io.github.andreygladkov.ink.SMALL_WIDTH
 import io.github.andreygladkov.ink.contentRoot
 import io.github.andreygladkov.ink.eink.A9Panel
 import io.github.andreygladkov.ink.eink.GreyDither
+import io.github.andreygladkov.ink.eink.InkStyle
 import io.github.andreygladkov.ink.find
 import io.github.andreygladkov.ink.idleUntil
 import io.github.andreygladkov.ink.inkPrefs
@@ -29,6 +33,7 @@ import io.github.andreygladkov.inkgallery.A9
 import io.github.andreygladkov.inkgallery.FakeMedia
 import io.github.andreygladkov.inkgallery.FakeMedia.Row
 import io.github.andreygladkov.inkgallery.FakeShared
+import io.github.andreygladkov.inkgallery.allowManagingMedia
 import io.github.andreygladkov.inkgallery.deliverResult
 import io.github.andreygladkov.inkgallery.drainBackground
 import io.github.andreygladkov.inkgallery.registerVideo
@@ -58,6 +63,7 @@ class ViewerActivityTest {
 
     @Before fun library() {
         FakeMedia.install()
+        allowManagingMedia(context, true)
         FakeMedia.add(context, Row(1, "first.png", "camera", "Camera", takenAt = 3_000))
         FakeMedia.add(context, Row(2, "second.png", "shots", "Screenshots", takenAt = 2_000))
         FakeMedia.add(context, Row(3, "third.png", "camera", "Camera", takenAt = 1_000))
@@ -72,7 +78,10 @@ class ViewerActivityTest {
 
     private fun Activity.counter() = contentRoot(this).find<InkTextView>().first { it.tag == "ink_header_title" }.text.toString()
 
-    private fun Activity.button(label: String) = contentRoot(this).find<InkButton>().single { it.text.toString() == label }
+    private fun Activity.button(label: String) = contentRoot(this).find<InkButton>().first { it.text.toString() == label }
+
+    /** The button of the delete question, which has the same label as the action that asks it. */
+    private fun Activity.answer(label: String) = contentRoot(this).find<InkButton>().single { it.isShown && it.text.toString() == label }
 
     private fun Activity.photoView() = contentRoot(this).find<PhotoView>().single()
 
@@ -285,18 +294,18 @@ class ViewerActivityTest {
 
     private fun Activity.shownTexts() = contentRoot(this).find<InkTextView>().filter { it.isShown }.map { it.text.toString() }
 
-    @Test fun deletingAsksInPlaceThenTheSystemAndMovesOn() {
+    @Test fun withTheManageMediaRightDeletingAsksInPlaceAndMovesOn() {
         val activity = open(2).get()
         activity.photoView().tap(activity.photoView().width * 0.5f)
         activity.button("Удалить").performClick()
-        assertTrue("Удалить фото?" in activity.shownTexts(), "shown: ${activity.shownTexts()}")
+        assertTrue("Удалить?" in activity.shownTexts(), "shown: ${activity.shownTexts()}")
         assertFalse(activity.button("Поделиться").isShown)
         activity.button("Отмена").performClick()
         assertTrue(FakeMedia.deleteRequests.isEmpty())
         assertTrue(activity.button("Поделиться").isShown)
 
         activity.button("Удалить").performClick()
-        activity.button("OK").performClick()
+        activity.answer("Удалить").performClick()
         assertEquals(listOf(FakeMedia.uri(2)), FakeMedia.deleteRequests)
         activity.deliverResult(Actions.REQUEST_DELETE, Activity.RESULT_OK)
         assertEquals("2 / 2", activity.counter())
@@ -304,11 +313,35 @@ class ViewerActivityTest {
         assertTrue(activity.button("Поделиться").isShown)
     }
 
+    @Test fun withoutTheManageMediaRightDeletingAsksOnlyTheSystem() {
+        allowManagingMedia(context, false)
+        val activity = open(2).get()
+        activity.photoView().tap(activity.photoView().width * 0.5f)
+        activity.button("Удалить").performClick()
+        assertEquals(listOf(FakeMedia.uri(2)), FakeMedia.deleteRequests)
+        assertTrue(activity.button("Поделиться").isShown)
+    }
+
+    @Test fun theDeleteQuestionIsWholeAtTheLargestTextOnASmallScreen() {
+        org.robolectric.RuntimeEnvironment.setQualifiers(SMALL_QUALIFIERS)
+        context.inkPrefs().edit(commit = true) { putFloat(InkStyle.PREF_TEXT_SIZE_SP, 24f) }
+        val activity = open(2).get()
+        activity.photoView().tap(activity.photoView().width * 0.5f)
+        activity.button("Удалить").performClick()
+        render(contentRoot(activity), SMALL_WIDTH, SMALL_HEIGHT)
+        val question = contentRoot(activity).find<InkTextView>().single { it.isShown && it.text.toString() == "Удалить?" }
+        listOf(question, activity.answer("Удалить"), activity.answer("Отмена")).forEach { text ->
+            assertEquals(1, text.lineCount, "${text.text}")
+            assertTrue(text.layout.getLineWidth(0) <= text.width - text.paddingLeft - text.paddingRight, "${text.text} is cut")
+        }
+        assertEquals(activity.button("Поделиться").textScale, activity.answer("Удалить").textScale, 0.11f)
+    }
+
     @Test fun theDeleteQuestionIsBlackOnWhiteWithALineBetweenItsAnswers() {
         val activity = open(2).get()
         activity.photoView().tap(activity.photoView().width * 0.5f)
         activity.button("Удалить").performClick()
-        val ok = activity.button("OK")
+        val ok = activity.answer("Удалить")
         val row = ok.parent as io.github.andreygladkov.ink.ui.InkButtonRow
         assertTrue((row.dividerDrawable as android.graphics.drawable.InsetDrawable).drawable is io.github.andreygladkov.ink.ui.VerticalLineDrawable)
         assertEquals(android.widget.LinearLayout.SHOW_DIVIDER_MIDDLE, row.showDividers)

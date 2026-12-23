@@ -14,11 +14,11 @@ import android.view.Gravity
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.widget.LinearLayout
-import io.github.andreygladkov.ink.eink.InkStyle
-import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkEditText
+import io.github.andreygladkov.ink.ui.InkHeader
 import io.github.andreygladkov.ink.ui.InkPagedList
 import io.github.andreygladkov.ink.ui.InkTextView
+import io.github.andreygladkov.ink.ui.InkTitledButton
 import io.github.andreygladkov.ink.ui.InkWindow
 import io.github.andreygladkov.ink.ui.twoLines
 import io.github.andreygladkov.inkmessages.Labels
@@ -60,18 +60,9 @@ class ComposeActivity : Activity() {
         }
         list = InkPagedList(this)
         val pageRow = list.detachFooter()
-        val padding = dp(PADDING_DP)
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            addView(InkTextView(this@ComposeActivity).apply {
-                setText(R.string.compose_to)
-                setPadding(padding, padding, padding, dp(LABEL_GAP_DP))
-            })
-            addView(recipient, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
-                setMargins(padding, 0, padding, padding)
-            })
-            addView(View(this@ComposeActivity).apply { setBackgroundColor(InkStyle.of(this@ComposeActivity).foreground) },
-                LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(InkStyle.LINE_DP).coerceAtLeast(1)))
+            addView(header())
             addView(list, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
             addView(pageRow, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         }
@@ -88,12 +79,20 @@ class ComposeActivity : Activity() {
         }
     }
 
+    private fun header() = InkHeader.of(this, LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        setPadding(0, dp(FIELD_GAP_DP), dp(PADDING_DP), dp(FIELD_GAP_DP))
+        addView(InkTextView(context).apply { setText(R.string.compose_to) })
+        addView(recipient, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(LABEL_GAP_DP) })
+    }, null)
+
     private fun showMatches() {
         val query = recipient.text.toString()
         val typed = PhoneBook.typedNumber(query)
         val matches = PhoneBook.search(phones, query)
-        val rows = listOfNotNull(typed?.let { Row(getString(R.string.compose_to_number, labels.address(it)), it) }) +
-            matches.map { Row(twoLines(it.name, "${it.type} ${labels.address(it.number)}"), it.number) }
+        val rows = listOfNotNull(typed?.let { Row(getString(R.string.compose_to_number, labels.address(it)), null, it) }) +
+            matches.map { Row(it.name, "${it.type} ${labels.address(it.number)}", it.number) }
         list.setAdapter(object : InkPagedList.Adapter {
             override val count = rows.size
             override fun itemId(position: Int) = rows[position].hashCode().toLong()
@@ -101,12 +100,11 @@ class ComposeActivity : Activity() {
         })
     }
 
-    private data class Row(val text: CharSequence, val address: String)
+    private data class Row(val title: String, val detail: String?, val address: String)
 
-    private fun row(row: Row) = InkButton(this).apply {
-        text = row.text
-        isBordered = false
-        gravity = Gravity.START or Gravity.CENTER_VERTICAL
+    private fun row(row: Row) = InkTitledButton(this, row.title, InkTitledButton.NAME_LINES) { title, oneLine ->
+        row.detail?.let { twoLines(title, oneLine(it)) } ?: title
+    }.apply {
         setPadding(paddingLeft, dp(InkPagedList.ROW_PADDING_DP), paddingRight, dp(InkPagedList.ROW_PADDING_DP))
         setOnClickListener { openThread(row.address) }
     }
@@ -126,7 +124,8 @@ class ComposeActivity : Activity() {
 
     companion object {
         private const val PADDING_DP = 12f
-        private const val LABEL_GAP_DP = 4f
+        private const val LABEL_GAP_DP = 8f
+        private const val FIELD_GAP_DP = 8f
         private val SCHEMES = setOf("sms", "smsto", "mms", "mmsto")
 
         fun recipientOf(intent: Intent?): String? {

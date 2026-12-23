@@ -12,6 +12,12 @@
         <item quantity="many">%d фото</item>
         <item quantity="other">%d фото</item>
     </plurals>
+    <plurals name="video_count">
+        <item quantity="one">%d видео</item>
+        <item quantity="few">%d видео</item>
+        <item quantity="many">%d видео</item>
+        <item quantity="other">%d видео</item>
+    </plurals>
     <string name="access_needed">Чтобы показать фото и видео, Ink Gallery нужен доступ к ним</string>
     <string name="access_partial">Видны только выбранные вами фото и видео</string>
 
@@ -22,9 +28,6 @@
     <string name="delete_confirm">Удалить?</string>
     <string name="selected_count">Выбрано: %1$d</string>
     <string name="cancel">Отмена</string>
-    <string name="delete_photo_question">Удалить фото?</string>
-    <string name="delete_video_question">Удалить видео?</string>
-    <string name="delete_picked_question">Удалить выбранные: %1$d?</string>
     <string name="info_taken">Снято</string>
     <string name="info_resolution">Разрешение</string>
     <string name="info_duration">Длительность</string>
@@ -43,7 +46,7 @@
     <string name="settings_viewer">Просмотр</string>
     <string name="settings_rotate_landscape">Поворачивать горизонтальные фото на весь экран</string>
     <string name="settings_deletion">Удаление</string>
-    <string name="manage_media_hint">Каждое удаление система ещё раз подтверждает своим диалогом. Разрешите Ink Gallery управлять медиафайлами, чтобы удалять одной кнопкой.</string>
+    <string name="manage_media_hint">Каждое удаление система подтверждает своим диалогом. Разрешите Ink Gallery управлять медиафайлами, чтобы подтверждать прямо в галерее.</string>
     <string name="manage_media_granted">Ink Gallery может управлять медиафайлами: фото удаляются без системного диалога.</string>
     <string name="manage_media_open">Доступ к управлению медиафайлами</string>
     <string name="settings_clear_for_photos">Режим CLEAR при просмотре фото</string>

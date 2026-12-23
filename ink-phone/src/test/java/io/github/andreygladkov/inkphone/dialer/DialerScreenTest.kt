@@ -1,6 +1,9 @@
 package io.github.andreygladkov.inkphone.dialer
 
+import android.text.style.RelativeSizeSpan
+import android.text.Spanned
 import android.Manifest
+import android.app.Activity
 import android.app.Application
 import android.app.role.RoleManager
 import android.content.Context
@@ -11,6 +14,7 @@ import android.os.SystemClock
 import android.provider.ContactsContract
 import android.view.MotionEvent
 import android.view.View
+import android.widget.FrameLayout
 import androidx.core.content.edit
 import androidx.test.core.app.ApplicationProvider
 import io.github.andreygladkov.ink.A9_QUALIFIERS
@@ -25,6 +29,7 @@ import io.github.andreygladkov.ink.idleUntil
 import io.github.andreygladkov.ink.inkPrefs
 import io.github.andreygladkov.ink.render
 import io.github.andreygladkov.ink.ui.InkButton
+import io.github.andreygladkov.ink.ui.InkPagedList
 import io.github.andreygladkov.ink.ui.InkTextView
 import io.github.andreygladkov.inkphone.MainActivity
 import io.github.andreygladkov.inkphone.Tab
@@ -95,6 +100,30 @@ class DialerScreenTest {
         assertEquals("+7 702 222 33 44", number(root))
     }
 
+    @Config(qualifiers = SMALL_QUALIFIERS)
+    @Test fun aSmallScreenKeepsRoomForASuggestionAndTheLettersOnTheKeys() {
+        Shadow.extract<ShadowRoleManager>(context.getSystemService(RoleManager::class.java)).addHeldRole(RoleManager.ROLE_DIALER)
+        val root = contentRoot(Robolectric.buildActivity(MainActivity::class.java).setup().get())
+        render(root, SMALL_WIDTH, SMALL_HEIGHT)
+        press(root, '4')
+        idleUntil { suggestions(root).isNotEmpty() }
+        val row = root.find<InkButton>().first { it.isShown && "\n+" in it.text.toString() }
+        val room = generateSequence(row as View) { it.parent as? View }.first { it is InkPagedList }
+        assertTrue(row.layout.height + row.totalPaddingTop + row.totalPaddingBottom <= room.height, "row ${row.layout.height}, room ${room.height}")
+        assertTrue("АБВГ" in key(root, '2').text.toString(), key(root, '2').text.toString())
+        assertPureBlackAndWhite(render(root, SMALL_WIDTH, SMALL_HEIGHT))
+    }
+
+    @Config(qualifiers = SMALL_QUALIFIERS)
+    @Test fun aSmallScreenKeepsTheButtonThatMakesTheAppDefault() {
+        val root = contentRoot(Robolectric.buildActivity(MainActivity::class.java).setup().get())
+        val systemBars = (72 * context.resources.displayMetrics.density).toInt()
+        render(root, SMALL_WIDTH, SMALL_HEIGHT - systemBars)
+        val button = root.find<InkButton>().single { it.isShown && it.text.toString() == "Сделать по умолчанию" }
+        val banner = button.parent as View
+        assertTrue(button.top >= 0 && button.bottom <= banner.height && button.height >= 48 * context.resources.displayMetrics.density, "button ${button.top}..${button.bottom} in ${banner.height}")
+    }
+
     @Test fun fourSuggestionsFitAboveKeypad() {
         Shadow.extract<ShadowRoleManager>(context.getSystemService(RoleManager::class.java)).addHeldRole(RoleManager.ROLE_DIALER)
         val root = contentRoot(Robolectric.buildActivity(MainActivity::class.java).setup().get())
@@ -151,6 +180,26 @@ class DialerScreenTest {
     fun englishSystemWithCyrillicContactShowsCyrillicOnKeys() {
         val root = contentRoot(Robolectric.buildActivity(MainActivity::class.java).setup().get())
         idleUntil { key(root, '2').text.toString() == "2\nABC АБВГ" }
+    }
+
+    @Test fun theKeysKeepTheirLettersAtEveryTextSize() {
+        InkStyle.TEXT_SIZES_SP.forEach { size ->
+            context.inkPrefs().edit { putFloat(InkStyle.PREF_TEXT_SIZE_SP, size) }
+            val root = contentRoot(Robolectric.buildActivity(MainActivity::class.java).setup().get())
+            render(root)
+            shadowOf(Looper.getMainLooper()).idle()
+            assertTrue("АБВГ" in key(root, '2').text.toString(), "text size $size: ${key(root, '2').text}")
+        }
+    }
+
+    @Config(qualifiers = SMALL_QUALIFIERS)
+    @Test fun lettersMoveBesideTheDigitOnAKeypadLaidOutShortFromTheStart() {
+        val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
+        val pad = DialPad(activity, object : DialPad.Listener {})
+        val height = (160 * context.resources.displayMetrics.density).toInt()
+        activity.setContentView(FrameLayout(activity).apply { addView(pad, FrameLayout.LayoutParams(SMALL_WIDTH, height)) })
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals("2 ABC АБВГ", key(pad, '2').text.toString())
     }
 
     @Test fun keypadKeysHaveBorders() {
@@ -217,4 +266,35 @@ class DialerScreenTest {
     private fun number(root: View) = root.find<InkTextView>().first { it.isSingleLine() }.text.toString()
 
     private fun InkTextView.isSingleLine() = maxLines == 1 && this !is InkButton
+
+    @Test fun theCallButtonStandsAtTheBottomUnderTheBanner() {
+        val root = contentRoot(Robolectric.buildActivity(MainActivity::class.java).setup().get())
+        render(root)
+        val screen = root.find<DialerScreen>().single()
+        val call = screen.find<InkButton>().single { it.text.toString() == "Вызов" }
+        assertEquals(screen.height - screen.paddingBottom, call.bottom)
+    }
+
+    @Config(qualifiers = SMALL_QUALIFIERS)
+    @Test fun cyrillicTurnedOnLaterLooksAsIfItWasThereFromTheStart() {
+        InkStyle.TEXT_SIZES_SP.forEach { size ->
+            context.inkPrefs().edit { putFloat(InkStyle.PREF_TEXT_SIZE_SP, size) }
+            for (heightDp in 140..240 step 20) {
+                fun pad(cyrillicAtFirst: Boolean) = Robolectric.buildActivity(Activity::class.java).setup().get().let { activity ->
+                    DialPad(activity, object : DialPad.Listener {}).apply {
+                        showsCyrillic = cyrillicAtFirst
+                        val height = (heightDp * resources.displayMetrics.density).toInt()
+                        activity.setContentView(FrameLayout(activity).also { it.addView(this, FrameLayout.LayoutParams(SMALL_WIDTH, height)) })
+                        shadowOf(Looper.getMainLooper()).idle()
+                        showsCyrillic = true
+                    }
+                }
+                fun look(pad: DialPad) = "0123456789".map { key ->
+                    val text = key(pad, key).text as Spanned
+                    text.toString() to text.getSpans(0, text.length, RelativeSizeSpan::class.java).map { it.sizeChange }
+                }
+                assertEquals(look(pad(true)), look(pad(false)), "$heightDp dp at $size")
+            }
+        }
+    }
 }

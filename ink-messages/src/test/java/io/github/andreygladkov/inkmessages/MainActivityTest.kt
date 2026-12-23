@@ -100,8 +100,9 @@ class MainActivityTest {
 
     @Test fun tabBadgesCountConversationsWithUnreadMessages() {
         val activity = open()
-        val badges = tabBar(activity).find<InkButton>().map { it.badge }
-        assertEquals(listOf("1", "1", null, "1"), badges)
+        val tabs = tabBar(activity).find<InkButton>()
+        assertEquals(listOf("1", "1", null, null), tabs.map { it.badge })
+        assertEquals("Все 1", tabs.last().text.toString())
     }
 
     @Test fun opensTheConfiguredCategory() {

@@ -11,12 +11,16 @@ import android.provider.ContactsContract.Data
 import android.widget.TextView
 import androidx.test.core.app.ApplicationProvider
 import io.github.andreygladkov.ink.A9_QUALIFIERS
+import io.github.andreygladkov.ink.SMALL_HEIGHT
+import io.github.andreygladkov.ink.SMALL_QUALIFIERS
+import io.github.andreygladkov.ink.SMALL_WIDTH
 import io.github.andreygladkov.ink.assertPureBlackAndWhite
 import io.github.andreygladkov.ink.contentRoot
 import io.github.andreygladkov.ink.find
 import io.github.andreygladkov.ink.idleUntil
 import io.github.andreygladkov.ink.render
 import io.github.andreygladkov.ink.ui.InkButton
+import io.github.andreygladkov.ink.ui.InkPagedList
 import io.github.andreygladkov.inkphone.contacts.FakeContactsProvider
 import org.junit.Before
 import org.junit.runner.RunWith
@@ -89,6 +93,10 @@ class VcardScreensTest {
         val root = openImport()
         root.find<InkButton>().single { it.contentDescription == "Импортировать" }.performClick()
         idleUntil { root.find<TextView>().any { it.text.toString() == "Импорт прерван ошибкой. Добавлено: 0, объединено: 0" } }
+        render(root)
+        val message = root.find<TextView>().single { it.text.startsWith("Импорт прерван") }
+        val side = (16 * context.resources.displayMetrics.density).toInt()
+        assertTrue(message.left >= side && message.right <= (message.parent as android.view.View).width - side, "${message.left}..${message.right}")
     }
 
     @Test fun exportScreenRendersBlackAndWhite() {
@@ -116,5 +124,17 @@ class VcardScreensTest {
     @Test fun contactCardIsReadForExport() {
         val cards = ContactCards(context.contentResolver).read(ContactCards.Scope.All)
         assertEquals(listOf("+7 927 505-75-04"), cards.single().phones.map { it.value })
+    }
+
+    @Config(qualifiers = SMALL_QUALIFIERS)
+    @Test fun onASmallScreenThePagesAfterTheChoicesHoldSeveralContacts() {
+        val many = (1..30).joinToString("\n") { "BEGIN:VCARD\nVERSION:3.0\nFN:Контакт $it\nTEL:+7900555${1000 + it}\nEND:VCARD" }
+        val intent = Intent(Intent.ACTION_VIEW, vcfFile(many), context, ImportActivity::class.java)
+        val root = contentRoot(Robolectric.buildActivity(ImportActivity::class.java, intent).setup().get())
+        idleUntil { root.find<InkPagedList>().isNotEmpty() }
+        render(root, SMALL_WIDTH, SMALL_HEIGHT)
+        shadowOf(android.os.Looper.getMainLooper()).idle()
+        val list = root.find<InkPagedList>().single()
+        assertTrue(list.positionsOf(1)!!.count() >= 4, "${list.positionsOf(0)}, ${list.positionsOf(1)}")
     }
 }

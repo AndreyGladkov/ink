@@ -1,6 +1,7 @@
 package io.github.andreygladkov.inkphone.call
 
 import android.view.KeyEvent
+import io.github.andreygladkov.ink.ui.PhoneNumbers
 
 enum class CallPhase { NEW, RINGING, DIALING, CONNECTING, SELECT_ACCOUNT, ACTIVE, HOLDING, DISCONNECTING, DISCONNECTED }
 
@@ -17,7 +18,7 @@ data class CallSnapshot(
     val isConference: Boolean = false,
     val canRespondViaText: Boolean = false,
 ) {
-    val title: String? get() = name ?: number
+    fun title(numbers: PhoneNumbers): String? = name ?: number?.let(numbers::display)
     val canReply: Boolean get() = canRespondViaText && number != null
 }
 

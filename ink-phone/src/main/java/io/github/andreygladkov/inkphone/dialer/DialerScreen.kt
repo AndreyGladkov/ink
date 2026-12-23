@@ -22,6 +22,8 @@ import io.github.andreygladkov.ink.inkPrefs
 import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkPagedList
 import io.github.andreygladkov.ink.ui.InkTextView
+import io.github.andreygladkov.ink.ui.InkTitledButton
+import io.github.andreygladkov.ink.ui.PhoneNumbers
 import io.github.andreygladkov.ink.ui.twoLines
 import io.github.andreygladkov.inkphone.R
 import io.github.andreygladkov.inkphone.TabScreen
@@ -40,6 +42,7 @@ class DialerScreen(private val activity: Activity) : LinearLayout(activity), Tab
     private val main = Handler(Looper.getMainLooper())
     private val density = resources.displayMetrics.density
     private val number = StringBuilder()
+    private val numbers = PhoneNumbers(activity)
     private var contacts: List<ContactEntry> = emptyList()
     private var tones: ToneGenerator? = null
 
@@ -60,6 +63,14 @@ class DialerScreen(private val activity: Activity) : LinearLayout(activity), Tab
             true
         }
     }
+    private val call = InkButton(activity).apply {
+        setText(R.string.call)
+        icon = R.drawable.ic_call
+        iconPosition = InkButton.IconPosition.START
+        iconSizeDp = CALL_ICON_DP
+        setOnClickListener { if (number.isNotEmpty()) CallLauncher.call(activity, number.toString()) }
+    }
+    private val oneSuggestion by lazy { suggestionRow("0", "0").apply { layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT) } }
     private val matches = InkPagedList(activity).apply { opensSettings(activity) }
     override val pageRow = matches.detachFooter()
     private val notice = InkTextView(activity).apply {
@@ -72,20 +83,22 @@ class DialerScreen(private val activity: Activity) : LinearLayout(activity), Tab
         addView(notice, FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
     }
     private val dialPad = DialPad(activity, keypadListener())
+    private val rationale = InkTextView(activity).apply {
+        setText(R.string.default_dialer_rationale)
+        textScale = InkStyle.SECONDARY_SCALE
+        gravity = Gravity.CENTER
+    }
+    private val makeDefault = InkButton(activity).apply {
+        setText(R.string.make_default)
+        setOnClickListener { CallLauncher.requestDefaultDialer(activity) }
+    }
     private val banner = LinearLayout(activity).apply {
         orientation = VERTICAL
         gravity = Gravity.CENTER
         val padding = dp(GAP_DP * 2)
         setPadding(padding, padding, padding, padding)
-        addView(InkTextView(activity).apply {
-            setText(R.string.default_dialer_rationale)
-            textScale = InkStyle.SECONDARY_SCALE
-            gravity = Gravity.CENTER
-        })
-        addView(InkButton(activity).apply {
-            setText(R.string.make_default)
-            setOnClickListener { CallLauncher.requestDefaultDialer(activity) }
-        }, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply {
+        addView(rationale)
+        addView(makeDefault, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply {
             gravity = Gravity.CENTER_HORIZONTAL
             topMargin = dp(GAP_DP)
         })
@@ -107,20 +120,18 @@ class DialerScreen(private val activity: Activity) : LinearLayout(activity), Tab
             addView(backspace)
         }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(GAP_DP) })
         addView(dialPad, LayoutParams(LayoutParams.MATCH_PARENT, dp(KEYPAD_HEIGHT_DP)))
-        addView(InkButton(activity).apply {
-            setText(R.string.call)
-            icon = R.drawable.ic_call
-            iconPosition = InkButton.IconPosition.START
-            iconSizeDp = CALL_ICON_DP
-            setOnClickListener { if (number.isNotEmpty()) CallLauncher.call(activity, number.toString()) }
-        }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply { topMargin = gap })
+        addView(call, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply { topMargin = gap })
         updateKeypadLetters()
         render()
     }
 
-    /** On a short screen the keypad gives up the height the call button would otherwise lose below the bottom edge. */
+    /** On a short screen the keypad gives up the height that a suggestion or the banner needs, and the banner its explanation. */
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val full = dp(KEYPAD_HEIGHT_DP)
+        val isShort = MeasureSpec.getMode(heightMeasureSpec) != MeasureSpec.UNSPECIFIED && MeasureSpec.getSize(heightMeasureSpec) < dp(SHORT_SCREEN_DP)
+        val buttonHeight = dp(if (isShort) SHORT_BUTTON_DP else InkButton.MIN_HEIGHT_DP)
+        listOf(call, backspace).filter { it.minHeight != buttonHeight }.forEach { it.minHeight = buttonHeight }
+        shortenBanner(false)
         dialPad.layoutParams.height = full
         super.onMeasure(widthMeasureSpec, heightMeasureSpec)
         if (MeasureSpec.getMode(heightMeasureSpec) == MeasureSpec.UNSPECIFIED) return
@@ -128,10 +139,30 @@ class DialerScreen(private val activity: Activity) : LinearLayout(activity), Tab
             val params = child.layoutParams as LayoutParams
             child.measuredHeight + params.topMargin + params.bottomMargin
         }
-        val overflow = used - MeasureSpec.getSize(heightMeasureSpec)
-        if (overflow <= 0) return
-        dialPad.layoutParams.height = (full - overflow).coerceAtLeast(dp(MIN_KEYPAD_HEIGHT_DP))
+        val flexible = if (banner.visibility == VISIBLE) banner else suggestions
+        val spare = MeasureSpec.getSize(heightMeasureSpec) - used + flexible.measuredHeight
+        val givesUp = full - dp(MIN_KEYPAD_HEIGHT_DP)
+        val content = if (flexible === banner) banner else oneSuggestion
+        if (flexible === banner && heightOf(banner) - spare > givesUp) shortenBanner(true)
+        val shortage = heightOf(content) - spare
+        // Measuring the banner on its own leaves it at the height of its content, so it has to be laid out again.
+        if (shortage <= 0 && flexible !== banner) return
+        dialPad.layoutParams.height = full - shortage.coerceIn(0, givesUp)
         super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+    }
+
+    private fun shortenBanner(isShort: Boolean) {
+        rationale.visibility = if (isShort) GONE else VISIBLE
+        makeDefault.minHeight = dp(if (isShort) SHORT_BUTTON_DP else InkButton.MIN_HEIGHT_DP)
+        (makeDefault.layoutParams as LayoutParams).topMargin = if (isShort) 0 else dp(GAP_DP)
+        val vertical = if (isShort) 0 else dp(GAP_DP * 2)
+        banner.setPadding(banner.paddingLeft, vertical, banner.paddingRight, vertical.coerceAtLeast(dp(GAP_DP / 2)))
+    }
+
+    private fun heightOf(view: View): Int {
+        val room = (measuredWidth - paddingLeft - paddingRight).coerceAtLeast(0)
+        view.measure(MeasureSpec.makeMeasureSpec(room, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED))
+        return view.measuredHeight
     }
 
     override fun onAttachedToWindow() {
@@ -236,18 +267,17 @@ class DialerScreen(private val activity: Activity) : LinearLayout(activity), Tab
         matches.setAdapter(object : InkPagedList.Adapter {
             override val count = found.size
             override fun itemId(position: Int) = position.toLong()
-            override fun createView(position: Int): View = suggestionRow(found[position])
+            override fun createView(position: Int): View = suggestionRow(found[position].entry.displayName, found[position].number)
         })
     }
 
-    private fun suggestionRow(suggestion: Suggestion) = InkButton(activity).apply {
-        text = twoLines(suggestion.entry.displayName, suggestion.number)
-        isBordered = false
-        gravity = Gravity.START or Gravity.CENTER_VERTICAL
+    private fun suggestionRow(name: String, phone: String) = InkTitledButton(activity, name, MAX_NAME_LINES) { title, oneLine ->
+        twoLines(title, oneLine(numbers.display(phone)))
+    }.apply {
         minHeight = 0
         val vertical = dp(SUGGESTION_PADDING_DP)
         setPadding(paddingLeft, vertical, paddingRight, vertical)
-        setOnClickListener { setNumber(suggestion.number) }
+        setOnClickListener { setNumber(phone) }
     }
 
     private fun playTone(key: Char) {
@@ -279,7 +309,10 @@ class DialerScreen(private val activity: Activity) : LinearLayout(activity), Tab
 
         private const val GAP_DP = 8f
         private const val KEYPAD_HEIGHT_DP = 240f
-        private const val MIN_KEYPAD_HEIGHT_DP = 160f
+        private const val MIN_KEYPAD_HEIGHT_DP = 156f
+        private const val SHORT_SCREEN_DP = 480f
+        private const val SHORT_BUTTON_DP = 48f
+        private const val MAX_NAME_LINES = 1
         private const val CALL_ICON_DP = 24f
         private const val SUGGESTION_PADDING_DP = 8f
         private const val MAX_SUGGESTIONS = 100

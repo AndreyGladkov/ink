@@ -29,7 +29,9 @@ import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkButtonRow
 import io.github.andreygladkov.ink.ui.InkEditText
 import io.github.andreygladkov.ink.ui.InkTextView
+import io.github.andreygladkov.ink.ui.InkTitleView
 import io.github.andreygladkov.ink.ui.InkWindow
+import io.github.andreygladkov.ink.ui.PhoneNumbers
 import io.github.andreygladkov.inkphone.R
 import io.github.andreygladkov.inkphone.dialer.DialPad
 import io.github.andreygladkov.inkphone.hasPermission
@@ -40,8 +42,9 @@ private enum class Reply { NONE, CHOOSE, WRITE }
 class CallActivity : Activity() {
     private val main = Handler(Looper.getMainLooper())
     private val density get() = resources.displayMetrics.density
+    private val numbers by lazy { PhoneNumbers(this) }
     private lateinit var status: InkTextView
-    private lateinit var title: InkTextView
+    private lateinit var title: InkTitleView
     private lateinit var subtitle: InkTextView
     private lateinit var info: InkTextView
     private lateinit var controls: LinearLayout
@@ -86,7 +89,7 @@ class CallActivity : Activity() {
         setTurnScreenOn(true)
         val padding = dp(PADDING_DP)
         status = InkTextView(this).apply { textScale = InkStyle.SECONDARY_SCALE }
-        title = InkTextView(this).apply {
+        title = InkTitleView(this, MAX_TITLE_LINES).apply {
             textScale = InkStyle.DISPLAY_SCALE
             isBold = true
         }
@@ -128,6 +131,7 @@ class CallActivity : Activity() {
         answerIfAsked()
         CallManager.addListener(listener)
         render()
+        CallNotifications.onCallScreenShown(this)
     }
 
     override fun onResume() {
@@ -141,6 +145,8 @@ class CallActivity : Activity() {
         main.removeCallbacks(tick)
         setProximity(false)
         watchPocket(false)
+        if (getSystemService(PowerManager::class.java).isInteractive) CallNotifications.onCallScreenHidden(this)
+        else CallNotifications.onScreenOff(this)
     }
 
     override fun dispatchTouchEvent(event: MotionEvent): Boolean =
@@ -172,6 +178,7 @@ class CallActivity : Activity() {
     override fun onDestroy() {
         super.onDestroy()
         main.removeCallbacks(finishAfterEnd)
+        CallNotifications.onCallScreenHidden(this)
     }
 
     private fun render() {
@@ -199,14 +206,14 @@ class CallActivity : Activity() {
             CallScreenModel.Idle -> getString(R.string.call_ended) to null
         }
         status.text = statusText
-        title.text = call?.title ?: getString(R.string.call_unknown)
-        subtitle.text = call?.number?.takeIf { call.name != null }.orEmpty()
+        title.title = call?.title(numbers) ?: getString(R.string.call_unknown)
+        subtitle.text = call?.number?.takeIf { call.name != null }?.let(numbers::display).orEmpty()
         subtitle.visibility = if (subtitle.text.isEmpty()) View.GONE else View.VISIBLE
         info.text = when (model) {
-            is CallScreenModel.Waiting -> getString(R.string.call_waiting_current, model.current.title ?: getString(R.string.call_unknown))
+            is CallScreenModel.Waiting -> getString(R.string.call_waiting_current, model.current.title(numbers) ?: getString(R.string.call_unknown))
             is CallScreenModel.InCall -> when {
                 keypadOpen -> dtmf.toString()
-                model.held != null -> getString(R.string.call_held_line, model.held.title ?: getString(R.string.call_unknown))
+                model.held != null -> getString(R.string.call_held_line, model.held.title(numbers) ?: getString(R.string.call_unknown))
                 else -> ""
             }
             else -> ""
@@ -413,6 +420,7 @@ class CallActivity : Activity() {
 
     companion object {
         private const val REQUEST_PHONE_STATE = 44
+        private const val MAX_TITLE_LINES = 2
         private const val PADDING_DP = 16f
         private const val SPACE_ABOVE_HEADER = 1f
         private const val SPACE_BELOW_HEADER = 2f

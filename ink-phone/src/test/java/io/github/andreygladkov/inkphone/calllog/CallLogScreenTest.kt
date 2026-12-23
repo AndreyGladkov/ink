@@ -61,7 +61,7 @@ class CallLogScreenTest {
         idleUntil { rows(list).isNotEmpty() }
         val rows = rows(list)
         assertTrue(rows[0].startsWith("Мама (2)\nпропущ."), rows.toString())
-        assertTrue(rows[1].startsWith("+77020000000\nисх"), rows.toString())
+        assertTrue(rows[1].startsWith("+7 702 000 0000\nисх"), rows.toString())
         assertTrue(rows[2].startsWith("Неизвестный номер\nвх"), rows.toString())
         val density = context.resources.displayMetrics.density
         listOf("SMS", "Вызов").forEach { action ->
@@ -77,13 +77,16 @@ class CallLogScreenTest {
         val root = openCallLog()
         val list = root.find<InkPagedList>().single { it.isShown }
         idleUntil { rows(list).isNotEmpty() }
-        val all = root.find<InkButton>().single { it.text.toString() == "Все" }
-        val missed = root.find<InkButton>().single { it.text.toString() == "Пропущенные" }
-        assertTrue(all.isBordered && !missed.isBordered)
-        assertTrue(all.isFillRounded && missed.isFillRounded)
+        val all = shownButtons(root).single { it.contentDescription == "Все" }
+        val missed = shownButtons(root).single { it.contentDescription == "Пропущенные" }
+        assertTrue(all.isSelected && !missed.isSelected)
         missed.performClick()
         assertEquals(1, rows(list).size)
-        assertTrue(missed.isBordered && !missed.isSelected && !all.isBordered)
+        assertTrue(missed.isSelected && !all.isSelected)
+        assertPureBlackAndWhite(render(root))
+        all.performClick()
+        assertEquals(3, rows(list).size)
+        assertTrue(all.isSelected && !missed.isSelected)
     }
 
     @Test fun openingLogMarksMissedCallsReadAndClearsBadge() {
@@ -94,7 +97,8 @@ class CallLogScreenTest {
         idleUntil { logTab.badge == "2" && contentRoot(activity).find<InkPagedList>().any { rows(it).isNotEmpty() } }
         assertTrue(FakeCallLogProvider.calls.count { it[Calls.NEW] == 1 } == 2, "prepared log must not mark calls read")
         tabs.select(Tab.CALL_LOG)
-        idleUntil { logTab.badge == null }
+        idleUntil { FakeCallLogProvider.calls.none { it[Calls.NEW] == 1 } && logTab.text.toString() == "Журнал" }
+        assertEquals(null, logTab.badge)
         assertTrue(FakeCallLogProvider.calls.none { it[Calls.NEW] == 1 })
     }
 
@@ -122,8 +126,9 @@ class CallLogScreenTest {
         row(list, "Мама (2)").performLongClick()
         assertEquals("Выбрано: 1", shownTexts(root).single { it.startsWith("Выбрано") })
         assertTrue(shownButtons(root).none { it.contentDescription == "SMS" || it.contentDescription == "Вызов" })
-        assertTrue(shownButtons(root).none { it.text.toString() == "Все" })
-        assertEquals(listOf(true, false, false), listOf("Мама", "+77020000000", "Неизвестный номер").map { box(root, it).icon == R.drawable.ic_check_box })
+        assertTrue(shownButtons(root).none { it.contentDescription == "Все" })
+        assertEquals(listOf(true, false, false), listOf("Мама", "+7 702 000 0000", "Неизвестный номер").map { box(root, it).icon == R.drawable.ic_check_box })
+        assertFalse(root.find<InkTabBar<Tab>>().single().isShown)
         assertPureBlackAndWhite(render(root))
         val delete = shownButtons(root).single { it.contentDescription == "Удалить" }
         delete.performClick()
@@ -131,15 +136,15 @@ class CallLogScreenTest {
         assertTrue(delete.isSelected)
         assertEquals("Выбрано: 1", shownTexts(root).single { it.startsWith("Выбрано") })
         assertEquals(4, FakeCallLogProvider.calls.size)
-        row(list, "+77020000000").performClick()
+        row(list, "+7 702 000 0000").performClick()
         assertEquals("Выбрано: 2", shownTexts(root).single { it.startsWith("Выбрано") })
-        row(list, "+77020000000").performClick()
+        row(list, "+7 702 000 0000").performClick()
         delete.performClick()
         delete.performClick()
         assertEquals(2, rows(list).size)
         idleUntil { FakeCallLogProvider.calls.size == 2 }
         assertEquals(listOf(3L, 4L), FakeCallLogProvider.calls.map { it[Calls._ID] })
-        assertTrue(shownButtons(root).any { it.text.toString() == "Все" })
+        assertTrue(shownButtons(root).any { it.contentDescription == "Все" })
         assertTrue(shownButtons(root).any { it.contentDescription == "Вызов" })
     }
 
@@ -160,7 +165,7 @@ class CallLogScreenTest {
         delete.performClick()
         delete.performClick()
         idleUntil { FakeCallLogProvider.calls.isEmpty() && shownTexts(root).contains("Звонков нет") }
-        assertTrue(shownButtons(root).any { it.text.toString() == "Все" })
+        assertTrue(shownButtons(root).any { it.contentDescription == "Все" })
     }
 
     @Test fun whilePickingATapOnARowPicksItInsteadOfOpeningTheContact() {
@@ -169,12 +174,12 @@ class CallLogScreenTest {
         val list = root.find<InkPagedList>().single { it.isShown }
         idleUntil { rows(list).isNotEmpty() }
         row(list, "Мама (2)").performLongClick()
-        row(list, "+77020000000").performClick()
+        row(list, "+7 702 000 0000").performClick()
         row(list, "Неизвестный номер").performClick()
         row(list, "Мама (2)").performClick()
         assertEquals(null, shadowOf(activity).nextStartedActivity)
         assertEquals("Выбрано: 2", shownTexts(root).single { it.startsWith("Выбрано") })
-        assertEquals(listOf(false, true, true), listOf("Мама", "+77020000000", "Неизвестный номер").map { box(root, it).icon == R.drawable.ic_check_box })
+        assertEquals(listOf(false, true, true), listOf("Мама", "+7 702 000 0000", "Неизвестный номер").map { box(root, it).icon == R.drawable.ic_check_box })
     }
 
     @Test fun backAndAnotherTabEndPickingWithoutDeleting() {
@@ -185,12 +190,12 @@ class CallLogScreenTest {
         row(list, "Мама (2)").performLongClick()
         @Suppress("DEPRECATION") activity.onBackPressed()
         assertFalse(activity.isFinishing)
-        assertTrue(shownButtons(root).any { it.text.toString() == "Все" })
+        assertTrue(shownButtons(root).any { it.contentDescription == "Все" })
         row(list, "Мама (2)").performLongClick()
         val tabs = root.find<InkTabBar<Tab>>().single()
         tabs.select(Tab.CONTACTS)
         tabs.select(Tab.CALL_LOG)
-        assertTrue(shownButtons(root).any { it.text.toString() == "Все" })
+        assertTrue(shownButtons(root).any { it.contentDescription == "Все" })
         assertTrue(shownTexts(root).none { it.startsWith("Выбрано") })
         assertEquals(4, FakeCallLogProvider.calls.size)
     }
@@ -226,4 +231,10 @@ class CallLogScreenTest {
 
     private fun rows(list: InkPagedList) = list.find<InkButton>().map { it.text.toString() }.filter { "\n" in it }
 
+    @Test fun startingOnTheLogMarksMissedCallsRead() {
+        context.inkPrefs().edit { putString("last_tab", Tab.CALL_LOG.name) }
+        Robolectric.buildActivity(MainActivity::class.java).setup()
+        idleUntil { FakeCallLogProvider.calls.none { it[Calls.NEW] == 1 } }
+        assertTrue(FakeCallLogProvider.calls.none { it[Calls.NEW] == 1 })
+    }
 }

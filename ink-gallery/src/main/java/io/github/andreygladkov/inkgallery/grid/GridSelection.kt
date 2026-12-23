@@ -1,6 +1,7 @@
 package io.github.andreygladkov.inkgallery.grid
 
 import android.app.Activity
+import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
@@ -15,25 +16,28 @@ import io.github.andreygladkov.inkgallery.viewer.ActionPanel
 import io.github.andreygladkov.inkgallery.viewer.Actions
 
 /**
- * Picking items of [grid]: over [header] how many are picked and Cancel, or without one just above the actions, and
- * at the bottom Share and Delete for all of them, the same row as under a photo. Back cancels too, and a deletion the system confirms ends the picking and
- * calls [onDeleted]. Everything shown for picking is laid over what it replaces, and what is hidden keeps its room,
- * so the grid keeps its size and its pages do not shift when picking starts.
+ * Picking items of [grid]: over [header], or without one just above the actions, how many are picked, the pages and
+ * Cancel, and over [footer] Share and Delete for all of them, the same row as under a photo. Back cancels too, and a
+ * deletion the system confirms ends the picking and calls [onDeleted]. Everything shown for picking is laid over what
+ * it replaces, and what is hidden keeps its room, so the grid keeps its size and its pages do not shift when picking
+ * starts.
  */
 class GridSelection(
     private val activity: Activity,
     private val grid: PhotoGrid,
     private val header: View?,
-    private val footer: View?,
+    private val footer: View,
     private val onDeleted: () -> Unit,
 ) {
-    private val title = InkHeader.title(activity, "")
+    private val title = InkHeader.title(activity, "").apply { fittedScale = 1f }
+    private val pages = PageTurner(activity, grid.view)
     private val back = BackToStart(activity) { grid.clearSelection() }
     private val pageColor = InkStyle.of(activity).background
 
     private val bar: View = InkHeader.of(
         activity, title,
         InkHeader.button(activity, R.drawable.ic_close, activity.getString(R.string.cancel)) { grid.clearSelection() },
+        pages,
     ).apply {
         setBackgroundColor(pageColor)
         isInvisible = true
@@ -41,9 +45,7 @@ class GridSelection(
 
     private val actions = ActionPanel(activity).apply {
         add(R.drawable.ic_share, R.string.share) { Actions.share(activity, grid.selection) }
-        addDelete({ activity.getString(R.string.delete_picked_question, grid.selection.size) }) {
-            Actions.askToDelete(activity, grid.selection)
-        }
+        addDelete { Actions.askToDelete(activity, grid.selection) }
     }
 
     private val actionsWithLine: View = LinearLayout(activity).apply {
@@ -63,14 +65,15 @@ class GridSelection(
         }
     }
 
-    /** The footer with the actions laid over it, or without a footer the actions alone, to lay over the grid's bottom. */
-    val bottom: View = if (footer == null) actionsWithLine else FrameLayout(activity).apply {
-        addView(footer, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+    /** The footer with the actions laid over it, as tall as the taller of the two. */
+    val bottom: View = FrameLayout(activity).apply {
+        addView(footer, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, Gravity.CENTER_VERTICAL))
         addView(actionsWithLine, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
     }
 
     init {
         grid.onSelectionChanged = ::show
+        grid.onPageShown = pages::update
     }
 
     /** True when the press only ended the picking. */
@@ -92,7 +95,7 @@ class GridSelection(
         bar.isInvisible = !picking
         header?.isInvisible = picking
         actionsWithLine.isInvisible = !picking
-        footer?.isInvisible = picking
+        footer.isInvisible = picking
         title.text = activity.getString(R.string.selected_count, grid.selection.size)
         actions.cancelQuestion()
     }

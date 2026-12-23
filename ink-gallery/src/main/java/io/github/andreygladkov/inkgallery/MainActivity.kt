@@ -167,19 +167,18 @@ class MainActivity : Activity() {
      * were asked for; once asking is refused for good, the button leads to the app's system settings instead.
      */
     private fun partialAccess() = LinearLayout(this).apply {
-        orientation = LinearLayout.HORIZONTAL
-        gravity = Gravity.CENTER_VERTICAL
+        orientation = LinearLayout.VERTICAL
         val padding = dp(PADDING_DP)
-        setPadding(padding, 0, 0, 0)
         addView(InkTextView(this@MainActivity).apply {
             setText(R.string.access_partial)
             textScale = InkStyle.SECONDARY_SCALE
-        }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+            setPadding(padding, 0, padding, 0)
+        })
         allowMore = InkButton(this@MainActivity).apply {
-            textScale = InkStyle.SECONDARY_SCALE
             isBordered = false
+            setPadding(padding, 0, padding, 0)
         }
-        addView(allowMore)
+        addView(allowMore, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
         visibility = View.GONE
         partialAccess = this
     }

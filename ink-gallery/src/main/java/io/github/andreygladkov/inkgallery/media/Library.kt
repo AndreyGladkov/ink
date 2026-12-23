@@ -41,7 +41,10 @@ object Library {
      * folder the library knows has no album to open, so it is only among all of them.
      */
     fun albums(items: List<Item>): List<Album> =
-        items.filter { it.albumId != null }.groupBy { it.albumId!! }.map { (id, inAlbum) -> Album(id, inAlbum.first().albumName, inAlbum.size) }
+        items.filter { it.albumId != null }.groupBy { it.albumId!! }.map { (id, inAlbum) ->
+            val videos = inAlbum.count { it.isVideo }
+            Album(id, inAlbum.first().albumName, photos = inAlbum.size - videos, videos = videos)
+        }
 
     /**
      * What another app asked to open: found in the library when it is one of its items. It keeps the address it came

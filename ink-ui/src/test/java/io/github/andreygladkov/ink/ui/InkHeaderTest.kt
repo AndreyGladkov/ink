@@ -3,6 +3,7 @@ package io.github.andreygladkov.ink.ui
 import android.app.Activity
 import android.content.Context
 import android.graphics.Color
+import android.view.View
 import androidx.test.core.app.ApplicationProvider
 import io.github.andreygladkov.ink.A9_QUALIFIERS
 import io.github.andreygladkov.ink.assertPureBlackAndWhite
@@ -56,5 +57,11 @@ class InkHeaderTest {
         back.isAway = false
         assertFalse(back.onBackPressed())
         assertEquals(1, returns)
+    }
+
+    @Test fun aLongTitleStopsShortOfTheRightEdgeUnlessButtonsFollowIt() {
+        fun titleOf(header: View) = header.find<InkTextView>().first { it !is InkButton }
+        assertTrue(titleOf(InkHeader.of(context, "Избранное", null)).paddingRight > 0)
+        assertEquals(0, titleOf(InkHeader.of(context, "Избранное", null, InkHeader.settings(context) {})).paddingRight)
     }
 }

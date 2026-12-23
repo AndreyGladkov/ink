@@ -10,6 +10,10 @@
         <item quantity="one">%d Foto</item>
         <item quantity="other">%d Fotos</item>
     </plurals>
+    <plurals name="video_count">
+        <item quantity="one">%d Video</item>
+        <item quantity="other">%d Videos</item>
+    </plurals>
     <string name="access_needed">Ink Gallery braucht Zugriff auf Fotos und Videos, um sie anzuzeigen</string>
     <string name="access_partial">Nur die ausgewählten Fotos und Videos werden angezeigt</string>
 
@@ -20,9 +24,6 @@
     <string name="delete_confirm">Löschen?</string>
     <string name="selected_count">Ausgewählt: %1$d</string>
     <string name="cancel">Abbrechen</string>
-    <string name="delete_photo_question">Dieses Foto löschen?</string>
-    <string name="delete_video_question">Dieses Video löschen?</string>
-    <string name="delete_picked_question">%1$d ausgewählte löschen?</string>
     <string name="info_taken">Aufgenommen</string>
     <string name="info_resolution">Auflösung</string>
     <string name="info_duration">Länge</string>
@@ -41,7 +42,7 @@
     <string name="settings_viewer">Ansicht</string>
     <string name="settings_rotate_landscape">Breite Fotos drehen, um den Bildschirm zu füllen</string>
     <string name="settings_deletion">Löschen</string>
-    <string name="manage_media_hint">Jedes Löschen wird noch einmal in einem Systemdialog bestätigt. Ink Gallery erlauben, Medien zu verwalten, um nur mit der Schaltfläche zu löschen.</string>
+    <string name="manage_media_hint">Das System fragt vor jedem Löschen in einem eigenen Dialog nach. Ink Gallery erlauben, Medien zu verwalten, um direkt in der Galerie zu bestätigen.</string>
     <string name="manage_media_granted">Ink Gallery darf Medien verwalten: Fotos werden ohne Systemdialog gelöscht.</string>
     <string name="manage_media_open">Zugriff auf Medienverwaltung</string>
     <string name="settings_clear_for_photos">CLEAR-Modus beim Ansehen von Fotos</string>

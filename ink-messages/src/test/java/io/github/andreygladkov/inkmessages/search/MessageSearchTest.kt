@@ -48,7 +48,12 @@ class MessageSearchTest {
 
     @Test fun snippetStartsAtAWordBeforeALateMatch() {
         val text = "Сегодня вечером в восемь соберёмся у бабушки на даче, не забудь привезти сыр и хлеб"
-        assertEquals("…даче, не забудь привезти сыр и хлеб", MessageSearch.snippet(text, MessageSearch.normalize(text).indexOf("сыр")))
+        assertEquals("…забудь привезти сыр и хлеб", MessageSearch.snippet(text, MessageSearch.normalize(text).indexOf("сыр")))
+    }
+
+    @Test fun theMatchIsFoundInItsSnippetWhateverItsCaseAndYo() {
+        assertEquals(1..3, MessageSearch.matchIn("…Ещё молоко", " еще "))
+        assertEquals(null, MessageSearch.matchIn("…Ещё молоко", "сыр"))
     }
 
     @Test fun snippetKeepsAnEarlyMatchFromTheStartOnOneLine() {
@@ -60,4 +65,20 @@ class MessageSearchTest {
 
     private fun message(id: Long, threadId: Long, date: Long, text: String) =
         Message(id = id, isMms = false, threadId = threadId, date = date, text = text, isOutgoing = false, isUnread = false)
+
+    @Test fun lettersThatFoldIntoSeveralKeepTheMatchInPlace() {
+        val greeting = message(5, 1, 500, "Viele Grüße")
+        val found = MessageSearch(listOf(mom), listOf(greeting)) { "" }.find("grüße").messages.single()
+        assertEquals("Viele Grüße", found.snippet)
+        assertEquals(6..10, MessageSearch.matchIn(found.snippet, "grüße"))
+        assertEquals(9..9, MessageSearch.matchIn("Viele Grüße", "s"))
+        assertEquals(4..6, MessageSearch.matchIn("한국어 сыр", "сыр"))
+        assertEquals(0..1, MessageSearch.matchIn("е\u0308ж", "е"))
+    }
+
+    @Test fun lettersThatFoldIntoSeveralDoNotMoveTheSnippet() {
+        val text = "ß".repeat(20) + " не забудь привезти сыр и хлеб"
+        val found = MessageSearch(listOf(mom), listOf(message(5, 1, 500, text))) { "" }.find("сыр").messages.single()
+        assertEquals("…забудь привезти сыр и хлеб", found.snippet)
+    }
 }

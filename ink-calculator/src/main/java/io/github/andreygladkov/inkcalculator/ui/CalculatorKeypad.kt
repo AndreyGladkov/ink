@@ -80,7 +80,7 @@ class CalculatorKeypad(context: Context, private val decimalSeparator: Char, pri
     private companion object {
         const val GAP_DP = 6f
         const val KEY_HEIGHT_DP = 64f
-        const val MIN_KEY_HEIGHT_DP = 34f
+        const val MIN_KEY_HEIGHT_DP = 46f
         // Roboto draws operator signs and the decimal separator small next to digits; this brings them to the digits' size.
         const val SIGN_SCALE = 1.7f
         val ROWS = listOf(

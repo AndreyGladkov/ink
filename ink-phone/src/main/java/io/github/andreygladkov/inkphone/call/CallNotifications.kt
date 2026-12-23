@@ -7,6 +7,7 @@ import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import io.github.andreygladkov.ink.ui.PhoneNumbers
 import io.github.andreygladkov.inkphone.MainActivity
 import io.github.andreygladkov.inkphone.R
 import io.github.andreygladkov.inkphone.Tab
@@ -23,6 +24,35 @@ object CallNotifications {
     private const val ACTION_SPEAKER = "io.github.andreygladkov.inkphone.SPEAKER"
     private const val EXTRA_CALL_ID = "call_id"
 
+    /** While the call screen shows the call itself, a heads-up notification would only cover the caller's name on it. */
+    val isCallScreenShown get() = shownScreen != null
+    private var shownScreen: Any? = null
+    private var isScreenOff = false
+
+    fun onCallScreenShown(screen: Context) {
+        val wasShown = isCallScreenShown
+        shownScreen = screen
+        isScreenOff = false
+        if (!wasShown) update(screen)
+    }
+
+    /** A call screen that closes after another one has opened must not take that one's place away. */
+    fun onCallScreenHidden(screen: Context) {
+        if (shownScreen !== screen) return
+        shownScreen = null
+        update(screen)
+    }
+
+    /** Turning the screen off stops the call screen too, and a full-screen notification would turn it back on. */
+    fun onScreenOff(screen: Context) {
+        if (shownScreen === screen) isScreenOff = true
+    }
+
+    /** The call screen left under a dark screen shows an older call, so a new one has to be announced. */
+    fun onCallAdded() {
+        if (isScreenOff) shownScreen = null
+    }
+
     fun createChannels(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java)
         manager.createNotificationChannels(listOf(
@@ -36,26 +66,32 @@ object CallNotifications {
 
     fun update(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java)
+        val notification = notification(context, CallManager.model())
+        if (notification == null) manager.cancel(ID_CALL) else manager.notify(ID_CALL, notification)
+    }
+
+    internal fun notification(context: Context, model: CallScreenModel): Notification? {
+        val numbers = PhoneNumbers(context)
         val unknown = context.getString(R.string.call_unknown)
         val screen = PendingIntent.getActivity(context, 0, CallActivity.intent(context), PendingIntent.FLAG_IMMUTABLE)
-        val notification = when (val model = CallManager.model()) {
+        return when (model) {
             is CallScreenModel.Incoming, is CallScreenModel.Waiting -> {
                 val call = (model as? CallScreenModel.Incoming)?.call ?: (model as CallScreenModel.Waiting).incoming
-                Notification.Builder(context, CHANNEL_INCOMING)
+                Notification.Builder(context, if (isCallScreenShown) CHANNEL_ONGOING else CHANNEL_INCOMING)
                     .setSmallIcon(R.drawable.ic_call)
-                    .setContentTitle(call.title ?: unknown)
+                    .setContentTitle(call.title(numbers) ?: unknown)
                     .setContentText(context.getString(R.string.call_incoming))
                     .setCategory(Notification.CATEGORY_CALL)
                     .setOngoing(true)
                     .setContentIntent(screen)
-                    .setFullScreenIntent(screen, true)
+                    .apply { if (!isCallScreenShown) setFullScreenIntent(screen, true) }
                     .addAction(action(context, ACTION_DECLINE, call.id, R.string.call_decline))
                     .addAction(Notification.Action.Builder(null, context.getString(R.string.call_answer), answerIntent(context, call.id)).build())
                     .build()
             }
             is CallScreenModel.InCall -> Notification.Builder(context, CHANNEL_ONGOING)
                 .setSmallIcon(R.drawable.ic_call)
-                .setContentTitle(model.primary.title ?: unknown)
+                .setContentTitle(model.primary.title(numbers) ?: unknown)
                 .setContentText(context.getString(R.string.call_active))
                 .setCategory(Notification.CATEGORY_CALL)
                 .setOngoing(true)
@@ -66,7 +102,6 @@ object CallNotifications {
                 .build()
             else -> null
         }
-        if (notification == null) manager.cancel(ID_CALL) else manager.notify(ID_CALL, notification)
     }
 
     fun showMissed(context: Context, count: Int, number: String?, callBack: PendingIntent?) {
@@ -78,7 +113,7 @@ object CallNotifications {
         val log = PendingIntent.getActivity(
             context, 1, MainActivity.intent(context, Tab.CALL_LOG), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        val name = number?.let { ContactLookup.find(context, it)?.name ?: it }
+        val name = number?.let { ContactLookup.find(context, it)?.name ?: PhoneNumbers(context).display(it) }
         val builder = Notification.Builder(context, CHANNEL_MISSED)
             .setSmallIcon(R.drawable.ic_call)
             .setContentTitle(if (count == 1) context.getString(R.string.missed_call) else context.getString(R.string.missed_calls, count))

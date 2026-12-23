@@ -13,6 +13,7 @@ import io.github.andreygladkov.ink.haptics.HapticChannel
 import io.github.andreygladkov.ink.haptics.Haptics
 import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkTextView
+import io.github.andreygladkov.ink.ui.InkTitleView
 import io.github.andreygladkov.ink.ui.iconButton
 import kotlin.math.roundToInt
 
@@ -22,7 +23,7 @@ class ConversationRow(context: Context) : LinearLayout(context) {
     private val density = resources.displayMetrics.density
     private val plate = Paint().apply { isAntiAlias = false }
 
-    val title = InkTextView(context).apply {
+    val title = InkTitleView(context, maxTitleLines = 1).apply {
         maxLines = 1
         ellipsize = TextUtils.TruncateAt.END
     }

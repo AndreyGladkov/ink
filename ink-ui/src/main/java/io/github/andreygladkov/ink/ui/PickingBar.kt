@@ -49,7 +49,9 @@ class PickingBar(
         }
     }
 
+    /** Another bar may lie over the same view, so one that stays hidden must not bring that view back. */
     override fun setVisibility(visibility: Int) {
+        if (visibility == this.visibility) return
         super.setVisibility(visibility)
         covers?.visibility = if (visibility == VISIBLE) INVISIBLE else VISIBLE
     }

@@ -35,6 +35,8 @@ object StemFit {
     private const val REFERENCE_PX = 1000f
     private const val STEM_ROW = 0.3f
     private const val UNSUPPORTED = "-"
+    private const val AXIS_PROBE_LIGHT = 400
+    private const val AXIS_PROBE_BOLD = 700
     private val REFERENCES = listOf("l", "п", "н", "т")
 
     private data class Key(val textSizePx: Float, val weight: Int)
@@ -49,7 +51,17 @@ object StemFit {
     fun typeface(textSizePx: Float, weight: Int): Typeface =
         synchronized(this) { typefaces.getOrPut(Key(textSizePx, weight)) { fit(textSizePx, weight) } }
 
+    /**
+     * Android 11 ships a static Roboto, for which setFontVariationSettings still reports success and changes nothing,
+     * so bold text would come out in the regular weight.
+     */
+    private val hasWeightAxis by lazy {
+        val light = stemsPerPx(AXIS_PROBE_LIGHT)
+        light != null && light.isNotEmpty() && !light.contentEquals(stemsPerPx(AXIS_PROBE_BOLD))
+    }
+
     private fun fit(textSizePx: Float, wanted: Int): Typeface {
+        if (!hasWeightAxis) return Typeface.create(Typeface.DEFAULT, wanted, false)
         var best: Int? = null
         var bestError = Float.MAX_VALUE
         for (offset in 0..FIT_RANGE step FIT_STEP) {

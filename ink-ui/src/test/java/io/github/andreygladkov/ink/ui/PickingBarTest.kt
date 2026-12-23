@@ -1,5 +1,6 @@
 package io.github.andreygladkov.ink.ui
 
+import android.view.View
 import android.content.Context
 import android.graphics.Color
 import androidx.test.core.app.ApplicationProvider
@@ -92,5 +93,19 @@ class PickingBarTest {
         bar.show(picked = 1, allPicked = false)
         button("Отмена").performClick()
         assertEquals(listOf("cancel"), events)
+    }
+
+    @Test fun aBarThatStaysHiddenLeavesTheTabsUnderAnotherBarHidden() {
+        val tabs = View(context)
+        val other = PickingBar(context, {}, {}, {}, {})
+        listOf(bar, other).forEach {
+            it.visibility = View.INVISIBLE
+            it.covers = tabs
+        }
+        other.visibility = View.VISIBLE
+        bar.visibility = View.INVISIBLE
+        assertEquals(View.INVISIBLE, tabs.visibility)
+        other.visibility = View.INVISIBLE
+        assertEquals(View.VISIBLE, tabs.visibility)
     }
 }
