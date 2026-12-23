@@ -19,6 +19,7 @@ import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkPagedList
 import io.github.andreygladkov.ink.ui.InkTextView
 import io.github.andreygladkov.inkcalculator.calc.CalculatorStore
+import io.github.andreygladkov.inkcalculator.calc.Entry
 import io.github.andreygladkov.inkcalculator.calc.TapeLine
 import io.github.andreygladkov.inkcalculator.settings.SettingsActivity
 import io.github.andreygladkov.inkcalculator.ui.FitTextView
@@ -56,7 +57,7 @@ class CalculatorScreenTest {
     }
 
     @Config(qualifiers = SMALL_QUALIFIERS)
-    @Test fun onASmallScreenThreeHistoryLinesStayOverTheKeysAndEveryKeyRowAboveTheSettings() {
+    @Test fun onASmallScreenHistoryStaysOverTheKeysAndEveryKeyRowAboveTheSettings() {
         (1..5).forEach { store.remember(TapeLine("$it+$it", "${it * 2}")) }
         val activity = open()
         val root = contentRoot(activity)
@@ -65,8 +66,43 @@ class CalculatorScreenTest {
         val equals = key(activity, "=")
         val settings = root.find<InkButton>().single { it.contentDescription == "Настройки" }
         assertTrue(top(equals) + equals.height <= top(settings), "= ends at ${top(equals) + equals.height}, settings start at ${top(settings)}")
-        assertTrue(tape(activity).size >= 3, "${tape(activity).size} history lines shown")
+        val lines = root.find<InkPagedList>().single()
+        assertTrue(lines.height >= 36 * root.resources.displayMetrics.density, "${lines.height} px of history")
         assertPureBlackAndWhite(render(root, SMALL_WIDTH, SMALL_HEIGHT))
+    }
+
+    @Config(qualifiers = SMALL_QUALIFIERS)
+    @Test fun theKeysKeepTheirPlaceWhateverIsTyped() {
+        InkStyle.TEXT_SIZES_SP.forEach { size ->
+            context.inkPrefs().edit().putFloat(InkStyle.PREF_TEXT_SIZE_SP, size).commit()
+            store.entry = Entry()
+            val activity = open()
+            val root = contentRoot(activity)
+            fun places(): List<List<Int>> {
+                render(root, SMALL_WIDTH, SMALL_HEIGHT)
+                return listOf("C", "7", "1", "=").map { label -> key(activity, label).let { listOf(IntArray(2).also(it::getLocationInWindow)[1], it.height) } }
+            }
+            val empty = places()
+            press(activity, "5", "÷", "0", "=")
+            assertEquals(empty, places(), "with an error at $size")
+            press(activity, "C")
+            repeat(6) { press(activity, *"1234567".map(Char::toString).toTypedArray(), "+") }
+            press(activity, "9")
+            assertEquals(empty, places(), "with a long expression at $size")
+            assertTrue(expression(activity).text.endsWith("1\u00A0234\u00A0567 + 9"), "${expression(activity).text} at $size")
+            assertTrue(expression(activity).text.matches(Regex("(…?\\d.*)")), "${expression(activity).text} at $size")
+            press(activity, "=")
+            assertEquals(empty, places(), "with a result at $size")
+            val equals = key(activity, "=")
+            val settings = root.find<InkButton>().single { it.contentDescription == "Настройки" }
+            assertTrue(IntArray(2).also(equals::getLocationInWindow)[1] + equals.height <= IntArray(2).also(settings::getLocationInWindow)[1], "= is cut at $size")
+        }
+    }
+
+    @Test fun anOperatorTypedLastEndsAtTheEdge() {
+        val activity = open()
+        press(activity, "2", "5", "0", "×")
+        assertEquals("250 ×", expression(activity).text.toString())
     }
 
     @Test fun theEqualsKeyIsFilled() {
@@ -210,5 +246,33 @@ class CalculatorScreenTest {
         render(contentRoot(activity))
         shadowOf(Looper.getMainLooper()).idle()
         return contentRoot(activity).find<InkPagedList>().single().find<InkButton>().filter { it.visibility == View.VISIBLE }
+    }
+
+    @Config(qualifiers = SMALL_QUALIFIERS)
+    @Test fun aLongSumOfOneDigitNumbersKeepsTheKeysInPlaceAndShowsItsEnd() {
+        val activity = open()
+        val root = contentRoot(activity)
+        fun place(): Int {
+            render(root, SMALL_WIDTH, SMALL_HEIGHT)
+            return IntArray(2).also(key(activity, "=")::getLocationInWindow)[1]
+        }
+        val empty = place()
+        repeat(29) { press(activity, "1", "+") }
+        press(activity, "9")
+        assertEquals(empty, place())
+        assertTrue(expression(activity).text.matches(Regex("…1 \\+ .*1 \\+ 9")), expression(activity).text.toString())
+    }
+
+    @Test fun inHalfOfTheScreenTheLastKeyRowStaysAboveThePageRow() {
+        val activity = open()
+        val root = contentRoot(activity)
+        val density = root.resources.displayMetrics.density
+        for (heightDp in listOf(350, 380, 420)) {
+            render(root, height = (heightDp * density).toInt())
+            fun top(view: View) = IntArray(2).also(view::getLocationInWindow)[1]
+            val equals = key(activity, "=")
+            val settings = root.find<InkButton>().single { it.contentDescription == "Настройки" }
+            assertTrue(top(equals) + equals.height <= top(settings), "at $heightDp dp = ends at ${top(equals) + equals.height}, settings start at ${top(settings)}")
+        }
     }
 }

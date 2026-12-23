@@ -6,6 +6,7 @@ import android.content.ClipboardManager
 import android.os.Build
 import android.text.TextUtils
 import android.view.Gravity
+import android.view.View
 import android.widget.LinearLayout
 import android.widget.Toast
 import io.github.andreygladkov.ink.eink.InkStyle
@@ -28,6 +29,7 @@ class CalculatorScreen(private val activity: Activity) : LinearLayout(activity) 
     private val format = DisplayFormat.of(resources.configuration.locales[0])
     private var entry = store.entry
     private var message: Int? = null
+    private var fittedTo: Pair<Int, Int>? = null
 
     /** The newest lines at the bottom, over the keypad; the page row below the keypad turns to older ones. */
     val tape = InkPagedList(activity, anchorEnd = true, dividers = false)
@@ -48,29 +50,49 @@ class CalculatorScreen(private val activity: Activity) : LinearLayout(activity) 
         val padding = dp(PADDING_DP)
         setPadding(padding, 0, padding, padding)
         addView(tape, LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f))
-        addView(expression, wide())
+        addView(expression, wide().apply { topMargin = dp(GAP_DP) })
         addView(preview, wide())
         addView(keypad, wide().apply { topMargin = dp(GAP_DP) })
         showTape()
         show()
     }
 
-    /** On a short screen the keys give up height until the history above them holds a few whole lines. */
+    /**
+     * The keys must not move under the fingers, so their height is set by the screen and the text size alone. They
+     * shrink below their usual least height only where the last row would not fit, as in split screen. The
+     * expression then gets the room over them, but for a line of history unless that leaves it a single line.
+     */
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        keypad.keyHeight = keypad.fullKeyHeight
-        super.onMeasure(widthMeasureSpec, heightMeasureSpec)
-        if (MeasureSpec.getMode(heightMeasureSpec) == MeasureSpec.UNSPECIFIED) return
-        repeat(MAX_FITS) {
-            val overflow = untaped() + MIN_TAPE_LINES * dp(TAPE_LINE_DP) - MeasureSpec.getSize(heightMeasureSpec)
-            if (overflow <= 0 || keypad.keyHeight == keypad.minKeyHeight) return
-            keypad.keyHeight = (keypad.keyHeight - (overflow + keypad.rowCount - 1) / keypad.rowCount).coerceAtLeast(keypad.minKeyHeight)
-            super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+        if (MeasureSpec.getMode(heightMeasureSpec) != MeasureSpec.UNSPECIFIED) {
+            val width = MeasureSpec.getSize(widthMeasureSpec) - paddingLeft - paddingRight
+            fitRows(width, MeasureSpec.getSize(heightMeasureSpec) - paddingTop - paddingBottom - 2 * dp(GAP_DP))
         }
+        super.onMeasure(widthMeasureSpec, heightMeasureSpec)
     }
 
-    private fun untaped() = paddingTop + paddingBottom + (0 until childCount).map(::getChildAt).filter { it !== tape }.sumOf { child ->
-        val params = child.layoutParams as LayoutParams
-        child.measuredHeight + params.topMargin + params.bottomMargin
+    private fun fitRows(width: Int, height: Int) {
+        if (fittedTo != width to height) {
+            fittedTo = width to height
+            keypad.keyHeight = keypad.fullKeyHeight
+            val missing = heightOf(keypad, width) + shortEntryHeight(width) - height
+            val withHistory = keyHeightWithout(missing + TAPE_LINES * dp(TAPE_LINE_DP)).coerceAtLeast(keypad.minKeyHeight)
+            keypad.keyHeight = minOf(withHistory, keyHeightWithout(missing))
+        }
+        val room = height - heightOf(keypad, width) - heightOf(preview, width)
+        val twoLines = 2 * heightOf(FitTextView(activity, EXPRESSION_SCALES.takeLast(1)).apply { content = "0" }, width)
+        expression.roomPx = maxOf(room - dp(TAPE_LINE_DP), minOf(room, twoLines))
+    }
+
+    private fun keyHeightWithout(missing: Int) =
+        (keypad.fullKeyHeight - (missing.coerceAtLeast(0) + keypad.rowCount - 1) / keypad.rowCount).coerceAtLeast(0)
+
+    private fun shortEntryHeight(width: Int) = listOf(EXPRESSION_SCALES, PREVIEW_SCALES).sumOf { scales ->
+        heightOf(FitTextView(activity, scales).apply { content = "0" }, width)
+    }
+
+    private fun heightOf(view: View, width: Int): Int {
+        view.measure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED))
+        return view.measuredHeight
     }
 
     private fun press(key: Key) {
@@ -102,10 +124,10 @@ class CalculatorScreen(private val activity: Activity) : LinearLayout(activity) 
     }
 
     private fun show() {
-        expression.text = format.expression(entry.text).ifEmpty { "0" }
+        expression.content = format.expression(entry.text).trimEnd().ifEmpty { "0" }
         val message = message
         val value = (entry.evaluate() as? Outcome.Value)?.takeIf { entry.isCalculation && !entry.isResult }
-        preview.text = when {
+        preview.content = when {
             message != null -> activity.getString(message)
             value != null -> "= ${format.number(Arithmetic.shown(value.number))}"
             else -> ""
@@ -152,8 +174,7 @@ class CalculatorScreen(private val activity: Activity) : LinearLayout(activity) 
     private fun dp(value: Float) = (value * resources.displayMetrics.density).roundToInt()
 
     private companion object {
-        const val MAX_FITS = 3
-        const val MIN_TAPE_LINES = 3
+        const val TAPE_LINES = 2
         val EXPRESSION_SCALES = listOf(2.5f, 2f, 1.6f, 1.3f)
         val PREVIEW_SCALES = listOf(InkStyle.DISPLAY_SCALE, InkStyle.TITLE_SCALE, 1f)
         const val PADDING_DP = 16f
