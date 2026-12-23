@@ -83,4 +83,22 @@ class InkTabBarTest {
         assertTrue(buttons.sumOf { it.width } <= A9_WIDTH - bar.paddingLeft - bar.paddingRight, "${buttons.map { it.width }}")
         buttons.forEach { assertTrue(it.layout.getLineWidth(0) <= it.width - it.totalPaddingLeft - it.totalPaddingRight, it.text.toString()) }
     }
+
+    @Test fun theNamedTabCarriesItsCountInTheNameAndTheOthersInABadge() {
+        val bar = bar(showLabels = false)
+        Tab.entries.forEach { bar.setBadge(it, 8) }
+        assertEquals(listOf("", "Настройки 8", ""), bar.find<InkButton>().map { it.text.toString() })
+        assertEquals(listOf("8", null, "8"), bar.find<InkButton>().map { it.badge })
+        bar.select(Tab.NEXT)
+        assertEquals(listOf("8", "8", null), bar.find<InkButton>().map { it.badge })
+        bar.setBadge(Tab.NEXT, 0)
+        assertEquals("Следующая страница", bar.find<InkButton>().last().text.toString())
+    }
+
+    @Test fun aChosenTabWithoutANameKeepsItsBadge() {
+        context.inkPrefs().edit(commit = true) { putBoolean(InkTabBar.PREF_CHOSEN_NAME, false) }
+        val bar = bar(showLabels = false)
+        bar.setBadge(Tab.SETTINGS, 8)
+        assertEquals(listOf(null, "8", null), bar.find<InkButton>().map { it.badge })
+    }
 }

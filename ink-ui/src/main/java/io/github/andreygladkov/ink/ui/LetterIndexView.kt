@@ -48,17 +48,21 @@ class LetterIndexView(context: Context, private val onPick: (String) -> Unit) : 
         return (0 until count).map { i -> letters.subList(i * letters.size / count, (i + 1) * letters.size / count) }
     }
 
+    /** Few letters stand together at the top instead of stretching over the whole height. */
+    private fun usedHeight(slotCount: Int) = minOf(height, slotCount * (MAX_SLOT_DP * density).roundToInt())
+
     override fun onDraw(canvas: Canvas) {
         fill.color = style.foreground
         val slots = slots(height)
         if (slots.isEmpty()) return
-        val slotHeight = height / slots.size
+        val used = usedHeight(slots.size)
+        val slotHeight = used / slots.size
         text.textSize = minOf(style.textSizeSp * density * InkStyle.SECONDARY_SCALE, slotHeight * MAX_TEXT_TO_SLOT)
         text.typeface = StemFit.typeface(text.textSize, style.weight)
         val centerX = width / 2f
         slots.forEachIndexed { i, slot ->
-            val top = i * height / slots.size
-            val bottom = (i + 1) * height / slots.size
+            val top = i * used / slots.size
+            val bottom = (i + 1) * used / slots.size
             val isCurrent = current in slot
             if (isCurrent) canvas.drawRect(0f, top.toFloat(), width.toFloat(), bottom.toFloat(), fill)
             text.color = if (isCurrent) style.background else style.foreground
@@ -73,8 +77,10 @@ class LetterIndexView(context: Context, private val onPick: (String) -> Unit) : 
             MotionEvent.ACTION_DOWN -> haptics.perform(HapticChannel.BUTTONS)
             MotionEvent.ACTION_UP -> {
                 val slots = slots(height)
-                if (slots.isNotEmpty()) {
-                    val index = (event.y * slots.size / height).toInt().coerceIn(0, slots.lastIndex)
+                val used = usedHeight(slots.size)
+                val isBelowLetters = used < height && event.y >= used
+                if (slots.isNotEmpty() && !isBelowLetters) {
+                    val index = (event.y * slots.size / used).toInt().coerceIn(0, slots.lastIndex)
                     onPick(slots[index].first())
                 }
             }
@@ -85,6 +91,7 @@ class LetterIndexView(context: Context, private val onPick: (String) -> Unit) : 
     companion object {
         private const val WIDTH_DP = 48f
         private const val MIN_SLOT_DP = 24f
+        private const val MAX_SLOT_DP = 48f
         private const val MAX_TEXT_TO_SLOT = 0.8f
         const val OTHER = "#"
 

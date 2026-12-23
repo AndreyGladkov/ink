@@ -38,6 +38,7 @@ class InkTabBar<T : InkTab>(
     private val outline = FloatingOutline(context)
     private val buttons = tabs.associateWith { tab -> if (floating) word(tab) else cell(tab) }
 
+    private val counts = HashMap<T, Int>()
     private var fittedForWidth = -1
 
     var selected: T? = null
@@ -79,10 +80,6 @@ class InkTabBar<T : InkTab>(
             icon = tab.icon
             contentDescription = context.getString(tab.title)
         }
-        if (showLabels) {
-            val side = (FLOATING_WORD_PADDING_DP * resources.displayMetrics.density).roundToInt()
-            setPadding(side, 0, side, 0)
-        }
         setOnClickListener { select(tab, afterRedraw = true) }
     }
 
@@ -94,10 +91,23 @@ class InkTabBar<T : InkTab>(
     fun savedSelection(savedInstanceState: Bundle?): T? = savedInstanceState?.getInt(STATE_SELECTED, -1)?.let(tabs::getOrNull)
 
     fun setBadge(tab: T, count: Int) {
+        counts[tab] = count
+        showCount(tab)
+    }
+
+    /** A named tab carries its count in the name, where a badge would cover the first letters. */
+    private fun showCount(tab: T) {
         val button = buttons.getValue(tab)
-        if (!floating || !showLabels) return run { button.badge = count.takeIf { it > 0 }?.toString() }
+        val count = counts[tab] ?: 0
+        val isNamed = floating && (showLabels || namesChosen && tab == selected)
+        button.badge = if (count > 0 && !isNamed) count.toString() else null
+        if (!floating) return
         val title = context.getString(tab.title)
-        val text = if (count > 0) "$title $count" else title
+        val text = when {
+            !isNamed -> ""
+            count > 0 -> "$title $count"
+            else -> title
+        }
         if (button.text.toString() == text) return
         button.text = text
         fittedForWidth = -1
@@ -117,7 +127,7 @@ class InkTabBar<T : InkTab>(
         selected = tab
         onSelectionChanged?.invoke()
         buttons.forEach { (t, button) -> button.isSelected = t == tab }
-        if (floating && !showLabels && namesChosen) buttons.forEach { (t, button) -> button.text = if (t == tab) context.getString(t.title) else null }
+        if (floating) tabs.forEach(::showCount)
         // The animation callback runs before this frame's traversal and the post after it, so the new
         // selection reaches the panel before the tab's content is built.
         if (afterRedraw) postOnAnimation { post { if (selected == tab) onSelect(tab) } } else onSelect(tab)
@@ -141,8 +151,15 @@ class InkTabBar<T : InkTab>(
     private fun fitWords(rowWidthPx: Int) {
         if (rowWidthPx <= 0 || rowWidthPx == fittedForWidth) return
         fittedForWidth = rowWidthPx
-        val scale = fittedRowScale(buttons.values, rowWidthPx, InkStyle.SECONDARY_SCALE)
+        val scale = scaleOfWords(rowWidthPx, FLOATING_WORD_PADDING_DP).takeIf { it >= InkStyle.SECONDARY_SCALE }
+            ?: scaleOfWords(rowWidthPx, TIGHT_WORD_PADDING_DP)
         buttons.values.forEach { it.textScale = scale }
+    }
+
+    private fun scaleOfWords(rowWidthPx: Int, paddingDp: Float): Float {
+        val side = (paddingDp * resources.displayMetrics.density).roundToInt()
+        buttons.values.forEach { it.setPadding(side, 0, side, 0) }
+        return fittedRowScale(buttons.values, rowWidthPx, InkStyle.SECONDARY_SCALE)
     }
 
     override fun onDraw(canvas: Canvas) {
@@ -160,5 +177,6 @@ class InkTabBar<T : InkTab>(
         private const val TAB_PADDING_DP = 8f
         private const val TAB_ICON_DP = 24f
         private const val FLOATING_WORD_PADDING_DP = 14f
+        private const val TIGHT_WORD_PADDING_DP = 6f
     }
 }

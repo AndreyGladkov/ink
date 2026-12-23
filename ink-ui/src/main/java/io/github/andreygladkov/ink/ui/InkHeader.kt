@@ -15,6 +15,7 @@ object InkHeader {
     private const val BUTTON_PADDING_DP = 10f
     private const val ICON_DP = 24f
     private const val TITLE_PADDING_DP = 16f
+    private const val TITLE_GAP_DP = 4f
     private const val TITLE_TAG = "ink_header_title"
 
     fun of(context: Context, title: String, onBack: (() -> Unit)?, vararg actions: View): LinearLayout =
@@ -28,6 +29,10 @@ object InkHeader {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             if (leading != null) addView(fit(leading)) else setPadding((TITLE_PADDING_DP * density).roundToInt(), 0, 0, 0)
+            if (center is InkTextView) {
+                val vertical = (TITLE_GAP_DP * density).roundToInt()
+                center.setPadding(0, vertical, if (trailing.isEmpty()) (TITLE_PADDING_DP * density).roundToInt() else 0, vertical)
+            }
             addView(center, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
             trailing.forEach { addView(fit(it)) }
             minimumHeight = (MIN_HEIGHT_DP * density).roundToInt()

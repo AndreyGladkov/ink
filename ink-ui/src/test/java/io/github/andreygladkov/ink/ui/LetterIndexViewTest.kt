@@ -2,6 +2,7 @@ package io.github.andreygladkov.ink.ui
 
 import android.content.Context
 import android.graphics.Color
+import android.view.MotionEvent
 import androidx.test.core.app.ApplicationProvider
 import io.github.andreygladkov.ink.A9_QUALIFIERS
 import io.github.andreygladkov.ink.assertPureBlackAndWhite
@@ -44,8 +45,25 @@ class LetterIndexViewTest {
             letters = listOf("А", "Б", "В")
             current = "Б"
         }
-        val bitmap = render(index, width = (48 * density).toInt(), height = 600)
-        assertTrue(bitmap.getPixel(0, 300) == Color.BLACK && bitmap.getPixel(bitmap.width - 1, 300) == Color.BLACK)
-        assertTrue(bitmap.getPixel(0, 100) == Color.WHITE)
+        val bitmap = render(index, width = (48 * density).toInt(), height = 300)
+        assertTrue(bitmap.getPixel(0, 150) == Color.BLACK && bitmap.getPixel(bitmap.width - 1, 150) == Color.BLACK)
+        assertTrue(bitmap.getPixel(0, 50) == Color.WHITE)
+    }
+
+    @Test fun fewLettersStandTogetherAtTheTopAndTheRoomBelowThemPicksNothing() {
+        val picked = mutableListOf<String>()
+        val index = LetterIndexView(context) { picked += it }.apply {
+            setBackgroundColor(Color.WHITE)
+            letters = listOf("А", "Б")
+            current = "А"
+        }
+        val bitmap = render(index, width = (48 * density).toInt(), height = 1200)
+        val slot = (48 * density).toInt()
+        assertEquals(Color.BLACK, bitmap.getPixel(0, slot / 2))
+        assertTrue((slot + 1 until bitmap.height).all { bitmap.getPixel(0, it) == Color.WHITE })
+        fun touch(y: Float) = index.dispatchTouchEvent(MotionEvent.obtain(0, 0, MotionEvent.ACTION_UP, 5f, y, 0))
+        touch(slot * 1.5f)
+        touch(1000f)
+        assertEquals(listOf("Б"), picked)
     }
 }

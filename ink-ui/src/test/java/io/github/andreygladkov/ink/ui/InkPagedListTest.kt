@@ -458,4 +458,90 @@ class InkPagedListTest {
     }
 
     private fun shown(list: InkPagedList) = list.find<TextView>().filter { it.text.startsWith("item") }.map { it.text.toString() }
+
+    @Test fun aRowTallerThanThePageIsTurnedInPartsBeforeTheNextRow() {
+        val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
+        val list = InkPagedList(activity, anchorEnd = true, dividers = false, alignEnd = false)
+        activity.setContentView(FrameLayout(activity).apply { addView(list, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, 600)) })
+        list.setAdapter(object : InkPagedList.Adapter {
+            override val count = 2
+            override fun itemId(position: Int) = position.toLong()
+            override fun createView(position: Int): View = TextView(activity).apply {
+                text = "item $position"
+                height = if (position == 1) 800 else 100
+            }
+        }, position = 1)
+        shadowOf(Looper.getMainLooper()).idle()
+        fun row() = list.find<TextView>().single { it.text.startsWith("item") }
+        fun turn(description: String) = list.find<InkButton>().single { it.contentDescription == description }.performClick()
+        assertEquals("item 1", row().text.toString())
+        assertEquals(800, row().height)
+        assertEquals(0, row().translationY.roundToInt())
+        turn("Следующая страница")
+        val hidden = 800 - (row().parent as View).height
+        assertEquals(-hidden.toFloat(), row().translationY)
+        turn("Предыдущая страница")
+        assertEquals(0, row().translationY.roundToInt())
+        turn("Предыдущая страница")
+        assertEquals("item 0", row().text.toString())
+        turn("Следующая страница")
+        assertEquals("item 1", row().text.toString())
+        assertEquals(0, row().translationY.roundToInt())
+    }
+
+    private fun chatWithATallRow(activity: Activity, list: InkPagedList, listHeight: Int): FrameLayout {
+        val frame = FrameLayout(activity).apply { addView(list, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, listHeight)) }
+        activity.setContentView(frame)
+        list.setAdapter(tallLast(activity), position = 1)
+        shadowOf(Looper.getMainLooper()).idle()
+        return frame
+    }
+
+    private fun tallLast(activity: Activity) = object : InkPagedList.Adapter {
+        override val count = 2
+        override fun itemId(position: Int) = position.toLong()
+        override fun createView(position: Int): View = TextView(activity).apply {
+            text = "item $position"
+            height = if (position == 1) 1500 else 100
+        }
+    }
+
+    private fun InkPagedList.shownRow() = find<TextView>().single { it.text.startsWith("item") }
+
+    private fun InkPagedList.resize(to: Int) {
+        layoutParams = layoutParams.apply { height = to }
+        shadowOf(Looper.getMainLooper()).idle()
+    }
+
+    private fun InkPagedList.press(description: String) = find<InkButton>().single { it.contentDescription == description }.performClick()
+
+    @Test fun aRowTallerThanThePageStaysWhereItIsReadWhenTheListChangesHeight() {
+        val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
+        val list = InkPagedList(activity, anchorEnd = true, dividers = false)
+        chatWithATallRow(activity, list, 600)
+        list.resize(500)
+        assertEquals(0, list.shownRow().translationY.roundToInt())
+        list.press("Следующая страница")
+        val turned = list.shownRow().translationY
+        assertTrue(turned < 0)
+        list.resize(450)
+        assertEquals(turned, list.shownRow().translationY)
+        repeat(5) { list.press("Следующая страница") }
+        list.resize(400)
+        assertEquals(-(1500f - (list.shownRow().parent as View).height), list.shownRow().translationY)
+    }
+
+    @Test fun aTurnedRowStaysTurnedWhenTheListIsLoadedAgainButNotWhenAnotherRowIsShown() {
+        val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
+        val list = InkPagedList(activity, anchorEnd = true, dividers = false)
+        chatWithATallRow(activity, list, 600)
+        list.press("Следующая страница")
+        val turned = list.shownRow().translationY
+        list.setAdapter(tallLast(activity), position = 1, keepsTurn = true)
+        assertEquals(turned, list.shownRow().translationY)
+        list.setAdapter(tallLast(activity), position = 0, keepsTurn = true)
+        assertEquals("item 0", list.shownRow().text.toString())
+        list.setAdapter(tallLast(activity), position = 1, keepsTurn = true)
+        assertEquals(0, list.shownRow().translationY.roundToInt())
+    }
 }

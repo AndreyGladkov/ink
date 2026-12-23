@@ -27,6 +27,7 @@ import kotlin.math.roundToInt
 
 /**
  * With [anchorEnd] the list opens on its last, full page and the up button leads to earlier items, like a chat.
+ * Its pages stand on the bottom edge; without [alignEnd] they start at the top and the room left over is below them.
  * Without [insetDividers] the dotted lines run from edge to edge, as between the rows of a grid.
  */
 class InkPagedList(
@@ -34,6 +35,7 @@ class InkPagedList(
     private val anchorEnd: Boolean = false,
     private val dividers: Boolean = true,
     insetDividers: Boolean = true,
+    private val alignEnd: Boolean = anchorEnd,
 ) : LinearLayout(context) {
     interface Adapter {
         val count: Int
@@ -97,6 +99,14 @@ class InkPagedList(
 
     var page = 0
         private set
+
+    /** How much of a row taller than the page does not fit on it, and how much of that is turned past the top. */
+    private var overflowPx = 0
+    private var turnedPx = 0
+    private var overflowingId: Long? = null
+
+    /** Where to show the same row again: a chat read to the end of its row stays there when the page gets shorter. */
+    private val placeInRow get() = if (anchorEnd && turnedPx == overflowPx) Int.MAX_VALUE else turnedPx
 
     /** Takes the page buttons and number out of the row while its ends hold the actions of a passing mode, such as a selection. */
     var isPagerHidden = false
@@ -298,7 +308,8 @@ class InkPagedList(
         addView(it, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
     }
 
-    fun setAdapter(adapter: Adapter, position: Int = 0) {
+    /** With [keepsTurn] a row taller than its page stays turned as far as it was when it is the one shown again. */
+    fun setAdapter(adapter: Adapter, position: Int = 0, keepsTurn: Boolean = false) {
         this.adapter = adapter
         pendingPosition = position
         scrollList?.let { list ->
@@ -308,14 +319,16 @@ class InkPagedList(
             return
         }
         heights.clear()
-        if (repaginate()) showPageOf(pendingPosition)
+        val isSameRow = keepsTurn && position in 0 until adapter.count && adapter.itemId(position) == overflowingId
+        val turned = if (isSameRow) placeInRow else 0
+        if (repaginate()) showPageOf(pendingPosition, turned)
     }
 
-    /** Like [setAdapter], but a scrolling list also keeps how far the row at [position] is scrolled past the top. */
+    /** Like [setAdapter], but keeps how far the row at [position] is turned or, in a scrolling list, scrolled past the top. */
     fun replaceAdapter(adapter: Adapter, position: Int) {
         val list = scrollList
         val top = list?.getChildAt(0)?.top
-        setAdapter(adapter, position)
+        setAdapter(adapter, position, keepsTurn = true)
         if (list != null && top != null) list.setSelectionFromTop(position, top)
     }
 
@@ -330,8 +343,12 @@ class InkPagedList(
 
     fun showPageOf(position: Int) {
         scrollList?.let { return it.setSelection(position) }
+        showPageOf(position, turned = 0)
+    }
+
+    private fun showPageOf(position: Int, turned: Int) {
         val current = breaker ?: return
-        showPage(current.pageOf(position))
+        showPage(current.pageOf(position), turned)
     }
 
     fun showPageStartingAt(position: Int) {
@@ -339,13 +356,34 @@ class InkPagedList(
         if (repaginate(forcedStart = position)) showPageOf(position)
     }
 
+    /** Turns [step] pages forward, or back when negative, as the page buttons do. */
+    fun turnPage(step: Int) = flip(page + step)
+
     private fun flip(index: Int) {
+        val current = breaker ?: return
+        val isUp = (index > page) == anchorEnd
+        if (turnWithinRow(isUp)) return A9Panel.onPageFlipped(context)
+        current.end(index.coerceAtLeast(0))
+        if (index !in 0 until current.knownPages) return
         val before = page
-        showPage(index)
+        showPage(index, turned = if (isUp) Int.MAX_VALUE else 0)
         if (page != before) A9Panel.onPageFlipped(context)
     }
 
-    fun showPage(index: Int) {
+    private fun turnWithinRow(isUp: Boolean): Boolean {
+        val step = (pageView.height - (ROW_OVERLAP_DP * resources.displayMetrics.density).roundToInt()).coerceAtLeast(1)
+        val turned = (turnedPx + if (isUp) -step else step).coerceIn(0, overflowPx)
+        if (turned == turnedPx) return false
+        turnedPx = turned
+        pageView.getChildAt(0).translationY = -turned.toFloat()
+        updateFooter()
+        return true
+    }
+
+    /** A row taller than the page is shown from its top and turned in parts. */
+    fun showPage(index: Int) = showPage(index, turned = 0)
+
+    private fun showPage(index: Int, turned: Int) {
         val adapter = adapter ?: return
         val current = breaker ?: return
         current.end(index.coerceAtLeast(0))
@@ -355,6 +393,10 @@ class InkPagedList(
         pendingPosition = if (anchorEnd) (current.end(page) - 1).coerceAtLeast(start) else start
         pageView.removeAllViews()
         val positions = start until current.end(page)
+        overflowPx = if (rowsFillPages || positions.count() != 1) 0 else (rowHeight(adapter, start, pageView.width) - pageView.height).coerceAtLeast(0)
+        turnedPx = turned.coerceAtMost(overflowPx)
+        overflowingId = if (overflowPx > 0) adapter.itemId(start) else null
+        pageView.gravity = if (alignEnd && overflowPx == 0) Gravity.BOTTOM else Gravity.TOP
         val stretching = positions.filter(adapter::stretches).toSet()
         val spread = adapter.spreads && !anchorEnd && !rowsFillPages && (current.end(page) < adapter.count && !current.endsEarly(page) || stretching.isNotEmpty() && page == 0)
         val leavesRoom = adapter.spreads && !spread && !anchorEnd && !rowsFillPages && stretching.isEmpty()
@@ -363,6 +405,7 @@ class InkPagedList(
         for ((index, position) in positions.withIndex()) {
             val row = adapter.createView(position)
             when {
+                overflowPx > 0 -> pageView.addView(row.apply { translationY = -turnedPx.toFloat() }, LayoutParams(LayoutParams.MATCH_PARENT, pageView.height + overflowPx))
                 spread && (stretching.isEmpty() || position in stretching) -> pageView.addView(spreadRow(row), LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT, 1f))
                 extra > 0 -> pageView.addView(spreadRow(row).apply { minimumHeight = heightsShown[index] + extra }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
                 else -> pageView.addView(row, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
@@ -403,8 +446,8 @@ class InkPagedList(
         val count = adapter?.count ?: 0
         val hasFirst = page > 0
         val hasLast = page < current.knownPages - 1
-        prev.visibility = pagerVisibility(if (anchorEnd) hasLast else hasFirst)
-        next.visibility = pagerVisibility(if (anchorEnd) hasFirst else hasLast)
+        prev.visibility = pagerVisibility(turnedPx > 0 || if (anchorEnd) hasLast else hasFirst)
+        next.visibility = pagerVisibility(turnedPx < overflowPx || if (anchorEnd) hasFirst else hasLast)
         startSlot.invalidate()
         endSlot.invalidate()
         label.text = when {
@@ -461,7 +504,7 @@ class InkPagedList(
         selector = ColorDrawable(Color.TRANSPARENT)
         isVerticalScrollBarEnabled = false
         overScrollMode = OVER_SCROLL_NEVER
-        isStackFromBottom = anchorEnd
+        isStackFromBottom = alignEnd
         setOnScrollListener(object : AbsListView.OnScrollListener {
             private var lastFirst = -1
 
@@ -498,7 +541,7 @@ class InkPagedList(
 
         init {
             orientation = VERTICAL
-            if (anchorEnd) gravity = Gravity.BOTTOM
+            if (alignEnd) gravity = Gravity.BOTTOM
             if (dividers) {
                 showDividers = SHOW_DIVIDER_MIDDLE
                 dividerDrawable = divider(context)
@@ -516,7 +559,7 @@ class InkPagedList(
             isStale = keepTop
             post {
                 isStale = false
-                if (repaginate(forcedStart = pendingPosition.takeIf { keepTop })) showPageOf(pendingPosition) else invalidate()
+                if (repaginate(forcedStart = pendingPosition.takeIf { keepTop })) showPageOf(pendingPosition, turned = if (keepTop) placeInRow else 0) else invalidate()
             }
         }
 
@@ -559,6 +602,7 @@ class InkPagedList(
         const val PREF_NUMBER_ICON = "page_number_icon"
         const val ROW_PADDING_DP = 8f
         private const val REACH_DP = 24f
+        private const val ROW_OVERLAP_DP = 24f
         private const val NUMBER_ICON_DP = 16f
         private const val NUMBER_PADDING_DP = 6f
         private const val NUMBER_SIDE_PADDING_DP = 16f
