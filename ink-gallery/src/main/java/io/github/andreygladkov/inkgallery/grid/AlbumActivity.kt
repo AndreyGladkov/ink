@@ -38,6 +38,11 @@ class AlbumActivity : Activity() {
         reload()
     }
 
+    override fun onResume() {
+        super.onResume()
+        selection.onResume()
+    }
+
     @SuppressLint("GestureBackNavigation")
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {

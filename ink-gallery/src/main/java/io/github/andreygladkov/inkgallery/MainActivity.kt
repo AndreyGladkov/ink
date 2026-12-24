@@ -89,6 +89,7 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         if (SharedSettings.look(this) != look) recreate()
+        selection.onResume()
     }
 
     override fun onStart() {

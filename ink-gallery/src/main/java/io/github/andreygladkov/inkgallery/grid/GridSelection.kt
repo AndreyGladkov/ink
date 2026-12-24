@@ -55,6 +55,11 @@ class GridSelection(
         grid.onSelectionChanged = ::show
     }
 
+    /** The "manage media" right may have been given or taken in the settings while the picking went on. */
+    fun onResume() {
+        menu.actions = actions()
+    }
+
     /** True when the press only ended the picking. */
     fun onBackPressed() = back.onBackPressed()
 

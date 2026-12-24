@@ -318,6 +318,21 @@ class MainActivityTest {
         assertEquals(listOf(FakeMedia.uri(20)), FakeMedia.deleteRequests)
     }
 
+    @Test fun theRightToManageMediaGivenWhilePickingMakesTheGalleryAsk() {
+        shadowOf(context).grantPermissions(Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO)
+        val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+        val activity = controller.get()
+        idleUntil { activity.cells().isNotEmpty() }
+        activity.longPress(activity.cells()[0])
+        controller.pause()
+        allowManagingMedia(context, true)
+        controller.resume()
+        val delete = contentRoot(activity).menuItem("Удалить")
+        delete.performClick()
+        assertEquals("Удалить?", delete.text.toString())
+        assertTrue(FakeMedia.deleteRequests.isEmpty())
+    }
+
     @Test fun theGalleryAsksItselfOnlyWhenTheSystemWillNot() {
         allowManagingMedia(context, true)
         shadowOf(context).grantPermissions(Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO)
