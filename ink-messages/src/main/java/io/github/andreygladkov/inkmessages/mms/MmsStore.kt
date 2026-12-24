@@ -55,8 +55,13 @@ class MmsStore(private val context: Context) {
         }
     }
 
+    /** A failure is news even when the announcement of the message has been dismissed. */
     fun markFailed(notification: Uri, status: Int = PduHeaders.RETRIEVE_STATUS_ERROR_TRANSIENT_FAILURE) {
-        resolver.update(notification, ContentValues().apply { put(Mms.RETRIEVE_STATUS, status) }, null, null)
+        val values = ContentValues().apply {
+            put(Mms.RETRIEVE_STATUS, status)
+            put(Mms.SEEN, 0)
+        }
+        resolver.update(notification, values, null, null)
     }
 
     fun clearFailure(notification: Uri) {

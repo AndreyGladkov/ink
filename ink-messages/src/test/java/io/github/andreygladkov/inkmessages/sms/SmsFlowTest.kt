@@ -17,6 +17,7 @@ import io.github.andreygladkov.inkmessages.TestData
 import io.github.andreygladkov.inkmessages.TestData.context
 import io.github.andreygladkov.inkmessages.data.FakePhoneLookupProvider
 import io.github.andreygladkov.inkmessages.data.FakeTelephonyProvider
+import io.github.andreygladkov.inkmessages.mms.MmsResultReceiver
 import io.github.andreygladkov.inkmessages.notify.MessageNotifications
 import io.github.andreygladkov.inkmessages.notify.NotificationActions
 import org.junit.Before
@@ -108,6 +109,28 @@ class SmsFlowTest {
         idleUntil { notifications.allNotifications.isNotEmpty() }
         assertEquals(listOf("hellohello"), texts(notifications.allNotifications.single()))
         assertEquals(listOf<Any?>(0, 0), FakeTelephonyProvider.sms.map { it["read"] })
+    }
+
+    @Test fun dismissingCoversTheOlderMessagesThereWasNoRoomFor() {
+        val thread = FakeTelephonyProvider.thread("27838890001")
+        repeat(10) { FakeTelephonyProvider.sms(thread, "old$it", it + 1L, TextBasedSmsColumns.MESSAGE_TYPE_INBOX, read = false) }
+        deliver(HELLO_PDU)
+        idleUntil { notifications.allNotifications.isNotEmpty() }
+        val notification = notifications.allNotifications.single()
+        assertEquals(8, texts(notification).size)
+        notification.deleteIntent.send()
+        shadowOf(android.os.Looper.getMainLooper()).idle()
+        idleUntil { FakeTelephonyProvider.sms.all { it["seen"] == 1 } }
+    }
+
+    @Test fun aFailedDownloadIsAnnouncedAfterItsMessageWasDismissed() {
+        val thread = FakeTelephonyProvider.thread("27838890001")
+        val id = FakeTelephonyProvider.pendingMms(thread, dateSeconds = 1, sizeBytes = 10_000)
+        ThreadState.updateSeen(context, emptyList(), listOf(id))
+        val toNotify = MmsResultReceiver.downloaded(context, id, pdu = null, automatic = true)
+        assertEquals(thread, toNotify)
+        MessageNotifications.onReceived(context, thread) {}
+        idleUntil { notifications.allNotifications.isNotEmpty() }
     }
 
     private fun texts(notification: Notification) =
