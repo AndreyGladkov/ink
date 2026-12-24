@@ -53,10 +53,10 @@ class SearchActivityTest {
         val activity = Robolectric.buildActivity(SearchActivity::class.java).setup().get()
         type(activity, "кин")
         idleUntil { rows(activity).isNotEmpty() }
-        assertEquals(listOf("Кино ›", "Группа крови\nКино", "Группа крови\nКино · Группа крови", "Закрой за мной дверь\nКино · Группа крови"), rows(activity))
+        assertEquals(listOf("Кино\u00A0›", "Группа крови\nКино", "Группа крови\nКино · Группа крови", "Закрой за мной дверь\nКино · Группа крови"), rows(activity))
         assertPureBlackAndWhite(render(contentRoot(activity)))
 
-        row(activity, "Кино ›").performClick()
+        row(activity, "Кино\u00A0›").performClick()
         assertEquals(ShelfActivity::class.java.name, shadowOf(activity).nextStartedActivity.component?.className)
     }
 
@@ -70,6 +70,12 @@ class SearchActivityTest {
         assertEquals(1, player.index)
         assertTrue(player.playing)
         assertEquals(PlayerActivity::class.java.name, shadowOf(activity).nextStartedActivity.component?.className)
+    }
+
+    @Test fun anEmptyFieldSaysWhatCanBeSearched() {
+        tagged()
+        val activity = Robolectric.buildActivity(SearchActivity::class.java).setup().get()
+        idleUntil { contentRoot(activity).find<InkTextView>().any { it.isShown && it.text.toString() == "Исполнитель, альбом или трек" } }
     }
 
     @Test fun nothingFoundIsSaid() {

@@ -13,6 +13,7 @@ import io.github.andreygladkov.ink.idleUntil
 import io.github.andreygladkov.ink.render
 import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkTextView
+import io.github.andreygladkov.ink.windowLeft
 import io.github.andreygladkov.inkmusic.TestMusic
 import io.github.andreygladkov.inkmusic.TestPlayer
 import io.github.andreygladkov.inkmusic.library.Catalog
@@ -20,6 +21,10 @@ import io.github.andreygladkov.inkmusic.library.Libraries
 import io.github.andreygladkov.inkmusic.library.MusicFolder
 import io.github.andreygladkov.inkmusic.library.TagIndex
 import io.github.andreygladkov.inkmusic.library.Tags
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -29,10 +34,6 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -53,16 +54,16 @@ class ShelfActivityTest {
         val activity = open(ShelfActivity.folderIntent(context, "Rock"))
         idleUntil { rows(activity).isNotEmpty() }
         assertEquals("Rock", header(activity))
-        assertEquals(listOf("Live ›", "01 a", "02 b"), rows(activity))
+        assertEquals(listOf("Live\u00A0›", "01 a", "02 b"), rows(activity))
         assertPureBlackAndWhite(render(contentRoot(activity)))
 
-        assertTrue(contentRoot(activity).find<InkButton>().none { it.isShown && it.text.toString() in setOf("Играть", "Перемешать") })
-        headerButton(activity, "Играть").performClick()
+        assertTrue(pageButton(activity, "Играть").windowLeft() < pageButton(activity, "Перемешать").windowLeft())
+        pageButton(activity, "Играть").performClick()
         assertEquals(listOf("Rock/Live/x.mp3", "Rock/01 a.mp3", "Rock/02 b.mp3"), player.items.map { it.mediaId })
         assertTrue(player.playing)
         assertFalse(player.shuffle)
 
-        headerButton(activity, "Перемешать").performClick()
+        pageButton(activity, "Перемешать").performClick()
         assertTrue(player.shuffle)
     }
 
@@ -119,7 +120,7 @@ class ShelfActivityTest {
         assertEquals(listOf("Группа крови", "Звезда по имени Солнце"), rows(activity))
         assertPureBlackAndWhite(render(contentRoot(activity)))
 
-        headerButton(activity, "Играть").performClick()
+        pageButton(activity, "Играть").performClick()
         assertEquals(listOf("Kino/1988/01.mp3", "Kino/1988/02.mp3", "Kino/1989/01.mp3"), player.items.map { it.mediaId })
         assertEquals("Группа крови", player.items.first().mediaMetadata.title)
     }
@@ -167,5 +168,5 @@ class ShelfActivityTest {
 
     private fun row(activity: Activity, text: String) = contentRoot(activity).find<InkButton>().first { it.isShown && it.text.toString() == text }
 
-    private fun headerButton(activity: Activity, description: String) = contentRoot(activity).find<InkButton>().first { it.isShown && it.contentDescription == description }
+    private fun pageButton(activity: Activity, description: String) = contentRoot(activity).find<InkButton>().first { it.isShown && it.contentDescription == description }
 }

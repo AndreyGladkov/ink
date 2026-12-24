@@ -16,13 +16,14 @@ import io.github.andreygladkov.ink.files.DocumentTree
 import io.github.andreygladkov.ink.inkPrefs
 import io.github.andreygladkov.ink.shared.SharedSettings
 import io.github.andreygladkov.ink.ui.BackToStart
+import io.github.andreygladkov.ink.ui.InkAction
+import io.github.andreygladkov.ink.ui.InkActionMenu
 import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkPagedList
 import io.github.andreygladkov.ink.ui.InkTabBar
 import io.github.andreygladkov.ink.ui.InkTabRow
 import io.github.andreygladkov.ink.ui.InkTextView
 import io.github.andreygladkov.ink.ui.InkWindow
-import io.github.andreygladkov.ink.ui.iconButton
 import io.github.andreygladkov.inkmusic.books.BooksView
 import io.github.andreygladkov.inkmusic.browse.NowPlayingBar
 import io.github.andreygladkov.inkmusic.browse.Shelf
@@ -44,7 +45,7 @@ class MainActivity : Activity() {
     private val link = PlayerLink(this) { bar.show(it) }
     private val onTags: () -> Unit = { shown?.let { (tree, library) -> show(tree, library) } }
     private lateinit var pageRows: Map<Tab, View>
-    private val reindexButtons = mutableListOf<InkButton>()
+    private val menus by lazy { Tab.entries.associateWith { InkActionMenu(this) } }
     private lateinit var tabBar: InkTabBar<Tab>
     private lateinit var lists: FrameLayout
     private lateinit var shelf: ShelfView
@@ -69,10 +70,10 @@ class MainActivity : Activity() {
         bar = NowPlayingBar(this, link)
         tabBar = InkTabBar(this, Tab.entries, inkPrefs().getBoolean(InkTabBar.PREF_LABELS, InkTabBar.LABELS_BY_DEFAULT), ::selectTab, floating = true)
         pageRows = mapOf(
-            Tab.FOLDERS to pageRow(shelf.pages, withSearch = true),
-            Tab.ARTISTS to pageRow(artists.pages, withSearch = true),
-            Tab.ALBUMS to pageRow(albums.pages, withSearch = true),
-            Tab.BOOKS to pageRow(books.pages, withSearch = false),
+            Tab.FOLDERS to pageRow(shelf.pages, Tab.FOLDERS),
+            Tab.ARTISTS to pageRow(artists.pages, Tab.ARTISTS),
+            Tab.ALBUMS to pageRow(albums.pages, Tab.ALBUMS),
+            Tab.BOOKS to pageRow(books.pages, Tab.BOOKS),
         )
         lists = FrameLayout(this).apply {
             addView(shelf.view)
@@ -147,7 +148,7 @@ class MainActivity : Activity() {
         }
     }
 
-    /** The icon stays inverted while the folders are walked, which can take minutes for a large library. */
+    /** The button of the actions stays inverted while the folders are walked, which can take minutes for a large library. */
     private fun reindex() {
         val tree = MusicFolder(this).tree ?: return
         if (Libraries.music.isReindexing || Libraries.books.isReindexing) return
@@ -165,21 +166,28 @@ class MainActivity : Activity() {
     }
 
     private fun showReindexing() {
-        reindexButtons.forEach { it.isSelected = Libraries.music.isReindexing || Libraries.books.isReindexing }
+        menus.values.forEach { it.isBusy = Libraries.music.isReindexing || Libraries.books.isReindexing }
     }
 
     private fun show(tree: DocumentTree, library: Library) {
         val isNew = shown?.second !== library
         shown = tree to library
         val context = Shelf.Context(this, link, tree, Catalog.of(library, TagIndex.music.tags))
-        if (isNew || TagIndex.music.progress == null) shelf.show(Shelf.folder(context, ""), context)
+        if (isNew || TagIndex.music.progress == null) showFolders(context)
         artists.show { Shelf.artists(context).entries }
         albums.show { Shelf.albums(context).entries }
         tabBar.selected?.let(::showTab)
     }
 
+    private fun showFolders(context: Shelf.Context) {
+        shelf.show(Shelf.folder(context, ""), context)
+        menus.getValue(Tab.FOLDERS).actions = actionsOf(Tab.FOLDERS)
+    }
+
     private fun showMessage(@StringRes text: Int, canChoose: Boolean) {
         shown = null
+        shelf.clear()
+        menus.getValue(Tab.FOLDERS).actions = actionsOf(Tab.FOLDERS)
         messageText.setText(text)
         chooseFolder.visibility = if (canChoose) View.VISIBLE else View.GONE
         tabBar.selected?.let(::showTab)
@@ -193,6 +201,8 @@ class MainActivity : Activity() {
     private fun showTab(tab: Tab) {
         backToStart.isAway = tab != startTab
         val isMusic = tab != Tab.BOOKS
+        val folder = MusicFolder(this, if (isMusic) MusicFolder.Kind.MUSIC else MusicFolder.Kind.BOOKS)
+        menus.getValue(tab).visibility = if (folder.tree != null) View.VISIBLE else View.INVISIBLE
         books.view.visibility = if (isMusic) View.INVISIBLE else View.VISIBLE
         message.visibility = if (isMusic && shown == null) View.VISIBLE else View.GONE
         lists.visibility = if (isMusic && shown != null) View.VISIBLE else View.INVISIBLE
@@ -202,17 +212,18 @@ class MainActivity : Activity() {
         pageRows.forEach { (t, row) -> row.visibility = if (t == tab) View.VISIBLE else View.INVISIBLE }
     }
 
-    /** Reindexing at the row's start, search at its end, and settings on its page number, for one tab's list. */
-    private fun pageRow(pages: InkPagedList, withSearch: Boolean): View = pages.run {
-        addFooterView(iconButton(this@MainActivity, R.drawable.ic_refresh, getString(R.string.reindex)).apply {
-            setOnClickListener { reindex() }
-            reindexButtons += this
-        }, atStart = true)
-        if (withSearch) addFooterView(iconButton(this@MainActivity, R.drawable.ic_search, getString(R.string.search)).apply {
-            setOnClickListener { if (shown != null) startActivity(SearchActivity.intent(this@MainActivity)) }
-        })
+    /** What a tab's list can do besides its main action at the row's end, and settings on its page number. */
+    private fun pageRow(pages: InkPagedList, tab: Tab): View = pages.run {
+        addFooterView(menus.getValue(tab).apply { actions = actionsOf(tab) })
         setPageNumberAction(InkR.drawable.ic_settings, getString(InkR.string.settings)) { startActivity(SettingsActivity.intent(this@MainActivity)) }
         detachFooter()
+    }
+
+    private fun actionsOf(tab: Tab): List<InkAction> {
+        val reindex = InkAction(R.drawable.ic_refresh, getString(R.string.reindex), onClick = ::reindex)
+        if (tab == Tab.BOOKS) return listOf(reindex)
+        val search = InkAction(R.drawable.ic_search, getString(R.string.search)) { if (shown != null) startActivity(SearchActivity.intent(this)) }
+        return listOfNotNull(shelf.shuffle.takeIf { tab == Tab.FOLDERS }, search, reindex)
     }
 
     private fun message() = LinearLayout(this).apply {

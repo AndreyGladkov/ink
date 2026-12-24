@@ -6,12 +6,14 @@ import android.content.Intent
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.text.TextUtils
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.Space
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.core.view.isVisible
@@ -19,11 +21,13 @@ import androidx.media3.common.C
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import io.github.andreygladkov.ink.eink.InkStyle
+import io.github.andreygladkov.ink.ui.InkAction
+import io.github.andreygladkov.ink.ui.InkActionMenu
 import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkButtonRow
-import io.github.andreygladkov.ink.ui.InkHeader
 import io.github.andreygladkov.ink.ui.InkTextView
 import io.github.andreygladkov.ink.ui.InkWindow
+import io.github.andreygladkov.ink.ui.iconButton
 import io.github.andreygladkov.inkmusic.R
 import io.github.andreygladkov.inkmusic.sound.EqualizerActivity
 import io.github.andreygladkov.inkmusic.sound.Sound
@@ -52,20 +56,15 @@ class PlayerActivity : Activity() {
     private lateinit var musicControls: View
     private lateinit var bookControls: View
     private lateinit var toggles: List<InkButton>
-    private lateinit var shuffle: InkButton
-    private lateinit var repeat: InkButton
-    private lateinit var equalizer: InkButton
+    private val sound by lazy { InkActionMenu(this) }
     private lateinit var speed: InkButton
     private lateinit var sleep: InkButton
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val padding = dp(PADDING_DP)
-        cover = ImageView(this).apply {
-            scaleType = ImageView.ScaleType.CENTER
-            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-            visibility = View.GONE
-        }
+        val isShort = resources.configuration.screenHeightDp < SHORT_SCREEN_DP
+        cover = CoverView(this, dp(MIN_COVER_DP), dp(COVER_DP)) { sizePx -> coverLoader.fit(sizePx) }.apply { visibility = View.GONE }
         coverLoader = CoverLoader(this, dp(COVER_DP)) { bitmap ->
             cover.setImageBitmap(bitmap)
             cover.visibility = if (bitmap == null) View.GONE else View.VISIBLE
@@ -79,9 +78,14 @@ class PlayerActivity : Activity() {
             textScale = InkStyle.TITLE_SCALE
             isBold = true
             gravity = Gravity.CENTER
-            maxLines = TITLE_LINES
+            maxLines = if (isShort) SHORT_TITLE_LINES else TITLE_LINES
+            ellipsize = TextUtils.TruncateAt.END
         }
-        detail = InkTextView(this).apply { gravity = Gravity.CENTER }
+        detail = InkTextView(this).apply {
+            gravity = Gravity.CENTER
+            maxLines = if (isShort) SHORT_DETAIL_LINES else DETAIL_LINES
+            ellipsize = TextUtils.TruncateAt.END
+        }
         chapter = InkTextView(this).apply {
             textScale = InkStyle.SECONDARY_SCALE
             gravity = Gravity.CENTER
@@ -101,15 +105,6 @@ class PlayerActivity : Activity() {
             visibility = View.GONE
         }
         toggles = List(2) { control(R.drawable.ic_play, R.string.play) { link.player?.let(Queue::togglePlay) } }
-        shuffle = InkHeader.button(this, R.drawable.ic_shuffle, getString(R.string.shuffle)) {
-            link.player?.let { it.shuffleModeEnabled = !it.shuffleModeEnabled }
-        }
-        repeat = InkHeader.button(this, R.drawable.ic_repeat, getString(R.string.repeat_off)) {
-            link.player?.let { it.repeatMode = nextRepeat(it.repeatMode) }
-        }
-        equalizer = InkHeader.button(this, R.drawable.ic_equalizer, getString(R.string.equalizer)) {
-            startActivity(EqualizerActivity.intent(this))
-        }
         speed = InkButton(this).apply { setOnClickListener { link.player?.let { it.setPlaybackSpeed(nextSpeed(it.playbackParameters.speed)) } } }
         sleep = InkButton(this).apply {
             setOnClickListener {
@@ -139,19 +134,26 @@ class PlayerActivity : Activity() {
         }
         InkWindow.setContent(this, LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            addView(InkHeader.of(this@PlayerActivity, "", null, shuffle, repeat, equalizer,
-                InkHeader.button(this@PlayerActivity, R.drawable.ic_queue, getString(R.string.queue)) { startActivity(QueueActivity.intent(this@PlayerActivity)) }))
             addView(LinearLayout(this@PlayerActivity).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
                 setPadding(padding, padding, padding, padding)
-                addView(cover, LinearLayout.LayoutParams(MATCH_PARENT, dp(COVER_DP)).apply { bottomMargin = padding })
+                addView(cover, LinearLayout.LayoutParams(MATCH_PARENT, dp(COVER_DP), 1f).apply { bottomMargin = padding })
                 listOf(title, detail, chapter).forEach { addView(it, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT)) }
                 addView(progress, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
                 listOf(position, problem, nothing).forEach { addView(it, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT)) }
             }, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
             addView(controls, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+            addView(pageRow(), LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
         })
+    }
+
+    private fun pageRow() = LinearLayout(this).apply {
+        addView(iconButton(context, R.drawable.ic_queue, getString(R.string.queue)).apply {
+            setOnClickListener { startActivity(QueueActivity.intent(this@PlayerActivity)) }
+        })
+        addView(Space(context), LinearLayout.LayoutParams(0, 0, 1f))
+        addView(sound)
     }
 
     override fun onStart() {
@@ -169,7 +171,7 @@ class PlayerActivity : Activity() {
     private fun show(player: Player) {
         val hasQueue = player.mediaItemCount > 0
         nothing.visibility = if (hasQueue) View.GONE else View.VISIBLE
-        listOf(title, detail, progress, position, controls, shuffle, repeat, equalizer).forEach { it.visibility = if (hasQueue) View.VISIBLE else View.GONE }
+        listOf(title, detail, progress, position, controls, sound).forEach { it.visibility = if (hasQueue) View.VISIBLE else View.GONE }
         if (!hasQueue) {
             problem.visibility = View.GONE
             chapter.visibility = View.GONE
@@ -192,7 +194,7 @@ class PlayerActivity : Activity() {
             toggle.contentDescription = getString(if (isOn) R.string.pause else R.string.play)
         }
         val isBook = Queue.isBook(player)
-        listOf(musicControls, shuffle, repeat, equalizer).forEach { it.visibility = if (isBook) View.GONE else View.VISIBLE }
+        listOf(musicControls, sound).forEach { it.visibility = if (isBook) View.GONE else View.VISIBLE }
         bookControls.visibility = if (isBook) View.VISIBLE else View.GONE
         chapter.visibility = if (isBook && player.mediaItemCount > 1) View.VISIBLE else View.GONE
         if (isBook) showBook(player) else showMusic(player)
@@ -208,11 +210,15 @@ class PlayerActivity : Activity() {
     }
 
     private fun showMusic(player: Player) {
-        shuffle.isSelected = player.shuffleModeEnabled
-        repeat.icon = if (player.repeatMode == Player.REPEAT_MODE_ONE) R.drawable.ic_repeat_one else R.drawable.ic_repeat
-        repeat.contentDescription = getString(REPEAT_LABELS.getValue(player.repeatMode))
-        repeat.isSelected = player.repeatMode != Player.REPEAT_MODE_OFF
-        equalizer.isSelected = Sound.of(this).isOn
+        val repeatIcon = if (player.repeatMode == Player.REPEAT_MODE_ONE) R.drawable.ic_repeat_one else R.drawable.ic_repeat
+        sound.actions = listOf(
+            InkAction(R.drawable.ic_shuffle, getString(R.string.shuffle)) { link.player?.let { it.shuffleModeEnabled = !it.shuffleModeEnabled } }
+                .apply { isOn = player.shuffleModeEnabled },
+            InkAction(repeatIcon, getString(REPEAT_LABELS.getValue(player.repeatMode))) { link.player?.let { it.repeatMode = nextRepeat(it.repeatMode) } }
+                .apply { isOn = player.repeatMode != Player.REPEAT_MODE_OFF },
+            InkAction(R.drawable.ic_equalizer, getString(R.string.equalizer)) { startActivity(EqualizerActivity.intent(this)) }
+                .apply { isOn = Sound.of(this@PlayerActivity).isOn },
+        )
     }
 
     private fun showBook(player: Player) {
@@ -297,9 +303,14 @@ class PlayerActivity : Activity() {
         private const val JUMP_MS = 30_000L
         private val SPEEDS = listOf(1f, 1.25f, 1.5f, 1.75f, 2f)
         private const val COVER_DP = 160f
+        private const val MIN_COVER_DP = 40f
         private const val PADDING_DP = 16f
         private const val CONTROL_ICON_DP = 36f
         private const val TITLE_LINES = 4
+        private const val DETAIL_LINES = 4
+        private const val SHORT_SCREEN_DP = 600
+        private const val SHORT_TITLE_LINES = 2
+        private const val SHORT_DETAIL_LINES = 2
         private val REPEAT_LABELS = mapOf(
             Player.REPEAT_MODE_OFF to R.string.repeat_off,
             Player.REPEAT_MODE_ALL to R.string.repeat_all,

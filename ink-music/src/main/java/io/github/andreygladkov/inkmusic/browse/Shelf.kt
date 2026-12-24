@@ -101,12 +101,13 @@ class Shelf(val title: String, val entries: List<EntryList.Entry>, val tracks: L
             val label = SpannableStringBuilder()
             if (!after) label.append(ICON).append(' ')
             label.append(name)
-            if (after) label.append(' ').append(ICON)
+            if (after) label.append(NO_BREAK_SPACE).append(ICON)
             val at = if (after) label.length - 1 else 0
             label.setSpan(IconSpan(activity, icon), at, at + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             return label
         }
 
         private const val ICON = '›'
+        private const val NO_BREAK_SPACE = '\u00A0'
     }
 }

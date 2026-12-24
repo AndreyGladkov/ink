@@ -9,12 +9,16 @@ import io.github.andreygladkov.ink.assertPureBlackAndWhite
 import io.github.andreygladkov.ink.contentRoot
 import io.github.andreygladkov.ink.find
 import io.github.andreygladkov.ink.idleUntil
+import io.github.andreygladkov.ink.menuButton
+import io.github.andreygladkov.ink.menuItem
+import io.github.andreygladkov.ink.openMenu
 import io.github.andreygladkov.ink.render
 import io.github.andreygladkov.ink.selectedTab
 import io.github.andreygladkov.ink.tabBar
 import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkTabBar
 import io.github.andreygladkov.ink.ui.InkTextView
+import io.github.andreygladkov.ink.windowLeft
 import io.github.andreygladkov.inkmusic.browse.ShelfActivity
 import io.github.andreygladkov.inkmusic.library.Libraries
 import io.github.andreygladkov.inkmusic.library.TagIndex
@@ -22,6 +26,10 @@ import io.github.andreygladkov.inkmusic.library.Tags
 import io.github.andreygladkov.inkmusic.play.PlayerActivity
 import io.github.andreygladkov.inkmusic.search.SearchActivity
 import io.github.andreygladkov.inkmusic.settings.SettingsActivity
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -32,10 +40,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -55,6 +59,7 @@ class MainActivityTest {
         val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
         assertTrue("Выберите папку с музыкой, чтобы её слушать." in visibleTexts(activity))
         assertPureBlackAndWhite(render(contentRoot(activity)))
+        assertEquals(emptySet(), pageRowActions(activity))
 
         button(activity, "Выбрать папку…").performClick()
         val asked = shadowOf(activity).nextStartedActivityForResult
@@ -63,7 +68,13 @@ class MainActivityTest {
 
         idleUntil { "Song" in rows(activity) }
         assertEquals("Папки", selectedTab(activity))
+        assertEquals(setOf("Играть", "Действия"), pageRowActions(activity))
+        tab(activity, "Книги").performClick()
+        idleUntil { selectedTab(activity) == "Книги" && pageRowActions(activity).isEmpty() }
     }
+
+    private fun pageRowActions(activity: Activity) = contentRoot(activity).find<InkButton>().filter { it.isShown }
+        .mapNotNull { it.contentDescription?.toString() }.filter { it in setOf("Играть", "Действия", "Перечитать библиотеку") }.toSet()
 
     @Test fun foldersComeFirstThenPlaylistsThenTracks() {
         val music = TestMusic(temp.root)
@@ -71,16 +82,16 @@ class MainActivityTest {
         music.choose(context)
         val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
         idleUntil { rows(activity).isNotEmpty() }
-        assertEquals(listOf("Jazz ›", "Rock ›", "› Mix", "02 Two", "10 Ten"), rows(activity))
+        assertEquals(listOf("Jazz\u00A0›", "Rock\u00A0›", "› Mix", "02 Two", "10 Ten"), rows(activity))
         assertPureBlackAndWhite(render(contentRoot(activity)))
 
-        row(activity, "Rock ›").performClick()
+        row(activity, "Rock\u00A0›").performClick()
         assertEquals(ShelfActivity::class.java.name, shadowOf(activity).nextStartedActivity.component?.className)
         row(activity, "› Mix").performClick()
         assertEquals(ShelfActivity::class.java.name, shadowOf(activity).nextStartedActivity.component?.className)
     }
 
-    @Test fun rowsAndThePlayAndShuffleButtonsAreShorterThanAPlainButton() {
+    @Test fun rowsAreShorterThanAPlainButton() {
         val music = TestMusic(temp.root)
         listOf("Rock/a.mp3", "02 Two.mp3").forEach { music.write(it) }
         music.choose(context)
@@ -88,8 +99,7 @@ class MainActivityTest {
         idleUntil { rows(activity).isNotEmpty() }
         render(contentRoot(activity))
         val plain = (InkButton.MIN_HEIGHT_DP * activity.resources.displayMetrics.density).toInt()
-        val shorter = listOf(button(activity, "Играть"), button(activity, "Перемешать"), row(activity, "02 Two"))
-        assertTrue(shorter.all { it.height in 1 until plain }, shorter.map { it.height }.toString())
+        assertTrue(row(activity, "02 Two").height in 1 until plain)
     }
 
     @Test fun playQueuesTheWholeFolderInItsOrderAndShuffleShufflesIt() {
@@ -99,13 +109,13 @@ class MainActivityTest {
         val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
         idleUntil { rows(activity).isNotEmpty() }
 
-        button(activity, "Играть").performClick()
+        contentRoot(activity).menuButton("Играть").performClick()
         assertEquals(listOf("Jazz/b.flac", "Rock/a.mp3", "02 Two.mp3"), player.items.map { it.mediaId })
         assertTrue(player.playing)
         assertFalse(player.shuffle)
         assertEquals(PlayerActivity::class.java.name, shadowOf(activity).nextStartedActivity.component?.className)
 
-        button(activity, "Перемешать").performClick()
+        contentRoot(activity).menuItem("Перемешать").performClick()
         assertTrue(player.shuffle)
         assertEquals(3, player.items.size)
     }
@@ -167,9 +177,9 @@ class MainActivityTest {
 
         tab(activity, "Исполнители").performClick()
         idleUntil { selectedTab(activity) == "Исполнители" }
-        assertEquals(listOf("Кино ›"), rows(activity))
+        assertEquals(listOf("Кино\u00A0›"), rows(activity))
         assertPureBlackAndWhite(render(contentRoot(activity)))
-        row(activity, "Кино ›").performClick()
+        row(activity, "Кино\u00A0›").performClick()
         assertEquals(ShelfActivity::class.java.name, shadowOf(activity).nextStartedActivity.component?.className)
 
         tab(activity, "Альбомы").performClick()
@@ -180,7 +190,7 @@ class MainActivityTest {
         idleUntil { selectedTab(again) == "Альбомы" }
     }
 
-    @Test fun thePageRowHoldsReindexingSettingsAndSearchUnderTheTabs() {
+    @Test fun thePageRowHoldsPlaySettingsAndTheOtherActionsUnderTheTabs() {
         val music = TestMusic(temp.root)
         music.write("Song.mp3")
         music.choose(context)
@@ -188,22 +198,36 @@ class MainActivityTest {
         idleUntil { rows(activity).isNotEmpty() }
         val root = contentRoot(activity)
         render(root)
-        val shown = listOf("Перечитать библиотеку", "Настройки", "Поиск").map { name -> root.find<InkButton>().single { it.isShown && it.contentDescription == name } }
-        val left = shown.map { IntArray(2).also(it::getLocationInWindow)[0] }
+        val shown = listOf("Играть", "Настройки", "Действия").map(root::menuButton)
+        val left = shown.map { it.windowLeft() }
         assertEquals(left.sorted(), left)
         val tabs = root.find<InkTabBar<*>>().single()
         assertTrue(shown.all { IntArray(2).also(it::getLocationInWindow)[1] > IntArray(2).also(tabs::getLocationInWindow)[1] })
+        assertEquals(listOf("Перемешать", "Поиск", "Перечитать библиотеку"), root.openMenu().map { it.text.toString() })
         shown[1].performClick()
         assertEquals(SettingsActivity::class.java.name, shadowOf(activity).nextStartedActivity.component?.className)
     }
 
-    @Test fun theSearchButtonOpensSearch() {
+    @Test fun onlyTheFoldersPlayFromTheirPageRow() {
         val music = TestMusic(temp.root)
         music.write("Song.mp3")
         music.choose(context)
         val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
         idleUntil { rows(activity).isNotEmpty() }
-        contentRoot(activity).find<InkButton>().first { it.contentDescription == "Поиск" }.performClick()
+        tab(activity, "Альбомы").performClick()
+        idleUntil { selectedTab(activity) == "Альбомы" }
+        val root = contentRoot(activity)
+        assertTrue(root.find<InkButton>().none { it.isShown && it.contentDescription == "Играть" })
+        assertEquals(listOf("Поиск", "Перечитать библиотеку"), root.openMenu().map { it.text.toString() })
+    }
+
+    @Test fun theSearchActionOpensSearch() {
+        val music = TestMusic(temp.root)
+        music.write("Song.mp3")
+        music.choose(context)
+        val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        idleUntil { rows(activity).isNotEmpty() }
+        contentRoot(activity).menuItem("Поиск").performClick()
         assertEquals(SearchActivity::class.java.name, shadowOf(activity).nextStartedActivity.component?.className)
     }
 
@@ -220,12 +244,12 @@ class MainActivityTest {
         idleUntil { rows(activity).isNotEmpty() && !Libraries.music.isWalking }
         assertEquals(listOf("a"), rows(activity))
 
-        val reindex = contentRoot(activity).find<InkButton>().first { it.contentDescription == "Перечитать библиотеку" }
-        reindex.performClick()
-        assertTrue(reindex.isSelected)
+        val menu = contentRoot(activity).menuButton("Действия")
+        contentRoot(activity).menuItem("Перечитать библиотеку").performClick()
+        assertTrue(menu.isSelected)
         idleUntil { !Libraries.music.isWalking && !TagIndex.music.isUpdating }
         assertEquals(listOf("a", "b"), rows(activity))
-        assertFalse(reindex.isSelected)
+        assertFalse(menu.isSelected)
     }
 
     private fun tab(activity: Activity, label: String) = tabBar(activity).find<InkButton>().single { (it.contentDescription ?: it.text).toString() == label }
