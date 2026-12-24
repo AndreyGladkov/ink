@@ -13,9 +13,10 @@ class ContactsRepository(private val resolver: ContentResolver) {
 
     fun loadSummaries(): List<ContactSummary> {
         val numbers = HashMap<Long, MutableList<String>>()
-        query(Phone.CONTENT_URI, arrayOf(Phone.CONTACT_ID, Phone.NUMBER)) { cursor ->
+        query(Phone.CONTENT_URI, arrayOf(Phone.CONTACT_ID, Phone.NUMBER, Phone.IS_SUPER_PRIMARY)) { cursor ->
             val number = cursor.getString(1) ?: return@query
-            numbers.getOrPut(cursor.getLong(0)) { ArrayList() }.add(number)
+            val ofContact = numbers.getOrPut(cursor.getLong(0)) { ArrayList() }
+            if (cursor.getInt(2) != 0) ofContact.add(0, number) else ofContact.add(number)
         }
         val accounts = loadAccounts(null)
         val contacts = ArrayList<ContactSummary>()
