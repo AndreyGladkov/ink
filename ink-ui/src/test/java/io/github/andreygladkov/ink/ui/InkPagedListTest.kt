@@ -136,7 +136,7 @@ class InkPagedListTest {
 
     @Test fun aPageMadeForMoreRoomIsNotDrawnUntilItIsRebuiltWithWholeRows() {
         val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
-        val list = InkPagedList(activity, dividers = false)
+        val list = InkPagedList(activity)
         val frame = FrameLayout(activity).apply { addView(list, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, 1050)) }
         activity.setContentView(frame)
         list.setAdapter(rows(activity))

@@ -89,6 +89,12 @@ class PickingBarTest {
         assertEquals(listOf("all", "none"), events)
     }
 
+    @Test fun deleteIsAtTheStartAndCancelAtTheEnd() {
+        bar.show(picked = 1, allPicked = false)
+        render(bar, height = 200)
+        assertTrue(button("Удалить").left < button("Выбрать все").left && button("Выбрать все").left < button("Отмена").left)
+    }
+
     @Test fun theCrossCancels() {
         bar.show(picked = 1, allPicked = false)
         button("Отмена").performClick()

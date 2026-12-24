@@ -86,6 +86,28 @@ class InkActionMenuTest {
         assertEquals(listOf("Move", "Delete"), labels())
     }
 
+    @Test fun aModeThatIsOnIsInvertedInTheBlock() {
+        menu.actions = listOf(move, InkAction(0, "Shuffle") { ran += "shuffle" }.apply { isOn = true })
+        menu.performClick()
+        assertEquals(listOf(false, true), rows().map { it.isSelected })
+    }
+
+    @Test fun theButtonStaysInvertedWhileWhatItStartedGoesOn() {
+        menu.actions = listOf(move, delete)
+        menu.performClick()
+        menu.isBusy = true
+        popup()!!.dismiss()
+        assertTrue(menu.isSelected)
+        menu.isBusy = false
+        assertFalse(menu.isSelected)
+    }
+
+    @Test fun theAnswersToOneQuestionOpenFromItsOwnIcon() {
+        val question = InkActionMenu(activity, R.drawable.ic_delete, "Delete").apply { actions = listOf(move, move) }
+        assertEquals(R.drawable.ic_delete, question.icon)
+        assertEquals("Delete", question.contentDescription)
+    }
+
     @Test fun theBlockIsPureBlackAndWhite() {
         menu.actions = listOf(move, delete)
         menu.performClick()
