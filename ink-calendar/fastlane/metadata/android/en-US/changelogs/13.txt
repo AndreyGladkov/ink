@@ -1,0 +1,1 @@
+Today and the deletion of an event are now in the bottom row. For a repeating event the choice between only this one and all of them opens next to the button.

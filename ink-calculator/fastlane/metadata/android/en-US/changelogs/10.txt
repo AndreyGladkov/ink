@@ -1,0 +1,1 @@
+On a small screen with large text the line of history over the expression is no longer cut: it is seen whole, or hidden when there is no room for it.

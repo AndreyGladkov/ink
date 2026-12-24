@@ -1,0 +1,1 @@
+The actions on picked photos are now in the bottom row: Share at the left, Delete and Cancel under ⋯. When a video cannot be played, the message no longer lies over its frame.
