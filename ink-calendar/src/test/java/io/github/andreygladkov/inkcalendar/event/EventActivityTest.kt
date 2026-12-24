@@ -2,8 +2,8 @@ package io.github.andreygladkov.inkcalendar.event
 
 import android.app.Activity
 import android.app.Application
-import android.provider.CalendarContract
 import android.os.Looper
+import android.provider.CalendarContract
 import android.view.View
 import androidx.test.core.app.ApplicationProvider
 import io.github.andreygladkov.ink.A9_QUALIFIERS
@@ -12,15 +12,22 @@ import io.github.andreygladkov.ink.contentRoot
 import io.github.andreygladkov.ink.find
 import io.github.andreygladkov.ink.findOnPages
 import io.github.andreygladkov.ink.firstOnPages
+import io.github.andreygladkov.ink.menuButton
+import io.github.andreygladkov.ink.menuItem
+import io.github.andreygladkov.ink.openMenu
 import io.github.andreygladkov.ink.pages
 import io.github.andreygladkov.ink.render
 import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkPagedList
 import io.github.andreygladkov.ink.ui.InkTextView
+import io.github.andreygladkov.ink.windowLeft
 import io.github.andreygladkov.inkcalendar.FakeCalendarProvider
 import io.github.andreygladkov.inkcalendar.Fixtures
 import io.github.andreygladkov.inkcalendar.Fixtures.TODAY
 import io.github.andreygladkov.inkcalendar.Fixtures.at
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import org.junit.After
 import org.junit.Before
 import org.junit.runner.RunWith
@@ -29,9 +36,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -55,7 +59,7 @@ class EventActivityTest {
     @Test fun theCardShowsWhenWhereAndWhatRemindsOfTheEvent() {
         val activity = open(5, at(TODAY, 14))
         assertEquals(listOf("Врач", "Четверг, 26 ноября", "14:00–15:00", "Каждый месяц", "Календарь", "Личный", "Место", "Поликлиника №2",
-            "Заметки", "Взять полис", "Напоминания", "За 1 час", "За 1 день", "Удалить"), texts(activity))
+            "Заметки", "Взять полис", "Напоминания", "За 1 час", "За 1 день"), texts(activity))
         assertPureBlackAndWhite(render(contentRoot(activity)))
     }
 
@@ -65,8 +69,7 @@ class EventActivityTest {
         tap(activity, "Изменить")
         val asked = shadowOf(activity).nextStartedActivityForResult
         assertEquals(EditActivity::class.java.name, asked.intent.component?.className)
-        val delete = contentRoot(activity).firstOnPages<InkButton> { it.text.toString() == "Удалить" }
-        delete.performClick()
+        val delete = contentRoot(activity).menuItem("Удалить?", "Удалить")
         assertEquals(emptyList(), provider.deletedEvents)
         delete.performClick()
         assertEquals(listOf(8L), provider.deletedEvents)
@@ -92,28 +95,24 @@ class EventActivityTest {
         provider.calendar(2, "Праздники", accessLevel = CalendarContract.Calendars.CAL_ACCESS_READ)
         provider.instance(9, at(TODAY, 18), at(TODAY, 19), "Новый год", calendarId = 2)
         val activity = open(9, at(TODAY, 18))
-        assertTrue(texts(activity).none { it == "Удалить" })
-        assertTrue(contentRoot(activity).find<InkButton>().none { it.contentDescription == "Изменить" && it.visibility == View.VISIBLE })
+        assertTrue(contentRoot(activity).find<InkButton>().none { it.contentDescription in setOf("Изменить", "Удалить") && it.visibility == View.VISIBLE })
     }
 
     @Test fun aRepeatingEventIsEditedForThisOccurrenceOrTheWholeSeries() {
         val activity = open(5, at(TODAY, 14))
-        assertTrue(texts(activity).none { it == "Только это событие" || it == "Все повторы" })
-        tap(activity, "Изменить")
-        assertEquals(listOf("Изменить", "Только это событие", "Все повторы"), texts(activity).take(3))
-        assertPureBlackAndWhite(render(contentRoot(activity)))
-        tap(activity, "Только это событие")
+        val root = contentRoot(activity)
+        render(root)
+        assertTrue(root.menuButton("Изменить").windowLeft() < root.menuButton("Удалить").windowLeft())
+        assertEquals(listOf("Только это событие", "Все повторы"), root.openMenu("Изменить").map { it.text.toString() })
+        root.menuItem("Только это событие", "Изменить").performClick()
         assertEquals(true, shadowOf(activity).nextStartedActivityForResult.intent.getBooleanExtra("only_this", false))
-        tap(activity, "Изменить")
-        tap(activity, "Все повторы")
+        root.menuItem("Все повторы", "Изменить").performClick()
         assertEquals(false, shadowOf(activity).nextStartedActivityForResult.intent.getBooleanExtra("only_this", true))
     }
 
     @Test fun deletingOneOccurrenceCancelsItAndLeavesTheSeries() {
         val activity = open(5, at(TODAY, 14))
-        tap(activity, "Удалить")
-        assertEquals(listOf("Удалить", "Только это событие", "Все повторы"), texts(activity).takeLast(3))
-        tap(activity, "Только это событие")
+        contentRoot(activity).menuItem("Только это событие", "Удалить").performClick()
         val cancelled = provider.events.values.single()
         assertEquals(listOf<Any?>(5L, at(TODAY, 14), CalendarContract.Events.STATUS_CANCELED),
             listOf(CalendarContract.Events.ORIGINAL_ID, CalendarContract.Events.ORIGINAL_INSTANCE_TIME, CalendarContract.Events.STATUS).map(cancelled::get))
@@ -124,9 +123,7 @@ class EventActivityTest {
     @Test fun anOccurrenceChangedOnItsOwnIsCancelledSoItsSeriesDoesNotBringItBack() {
         provider.instance(12, at(TODAY, 18), at(TODAY, 19), "Врач позже", originalId = 5)
         val activity = open(12, at(TODAY, 18))
-        val delete = contentRoot(activity).firstOnPages<InkButton> { it.text.toString() == "Удалить" }
-        delete.performClick()
-        delete.performClick()
+        contentRoot(activity).menuItem("Удалить?", "Удалить").performClick()
         assertEquals(CalendarContract.Events.STATUS_CANCELED, provider.events.getValue(12).getAsInteger(CalendarContract.Events.STATUS))
         assertEquals(emptyList(), provider.deletedEvents)
         assertTrue(activity.isFinishing)
@@ -134,8 +131,7 @@ class EventActivityTest {
 
     @Test fun deletingTheWholeSeriesDeletesTheEvent() {
         val activity = open(5, at(TODAY, 14))
-        tap(activity, "Удалить")
-        tap(activity, "Все повторы")
+        contentRoot(activity).menuItem("Все повторы", "Удалить").performClick()
         assertEquals(listOf(5L), provider.deletedEvents)
         assertTrue(activity.isFinishing)
     }

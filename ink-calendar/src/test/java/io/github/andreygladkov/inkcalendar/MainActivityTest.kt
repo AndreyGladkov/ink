@@ -25,6 +25,7 @@ import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkFloatingBar
 import io.github.andreygladkov.ink.ui.InkPagedList
 import io.github.andreygladkov.ink.ui.InkTextView
+import io.github.andreygladkov.ink.windowLeft
 import io.github.andreygladkov.inkcalendar.Fixtures.TODAY
 import io.github.andreygladkov.inkcalendar.Fixtures.at
 import io.github.andreygladkov.inkcalendar.Fixtures.utcDay
@@ -33,7 +34,14 @@ import io.github.andreygladkov.inkcalendar.event.EventActivity
 import io.github.andreygladkov.inkcalendar.settings.SettingsActivity
 import io.github.andreygladkov.inkcalendar.tasks.FakeTasksProvider
 import io.github.andreygladkov.inkcalendar.tasks.InkTasks
+import io.github.andreygladkov.inkcalendar.ui.FittedLabel
 import io.github.andreygladkov.inkcalendar.ui.SwipeFrame
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotSame
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import org.junit.After
 import org.junit.Before
 import org.junit.runner.RunWith
@@ -42,12 +50,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertNotSame
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -84,7 +86,7 @@ class MainActivityTest {
         assertEquals(listOf("26"), days(activity).filter { it.isToday && it.isSelected }.map { it.text.toString() })
         assertEquals(listOf("26" to 3, "28" to 1), days(activity).filter { it.marks > 0 && it.isShown }.map { it.text.toString() to it.marks })
         assertEquals(listOf("День рождения\nВесь день", "Стендап\n9:00–10:30", "Ужин\n19:00–20:00"), rows(activity))
-        assertFalse(button(activity, "Сегодня").isShown)
+        assertFalse(today(activity).isShown)
         assertPureBlackAndWhite(render(contentRoot(activity)))
     }
 
@@ -135,15 +137,12 @@ class MainActivityTest {
         assertTrue(days(activity).single { it.isToday }.isShown)
     }
 
-    @Config(qualifiers = SMALL_QUALIFIERS)
     @Test fun aDayTooLongForItsLineIsAbbreviatedRatherThanCut() {
         Fixtures.allow(application)
-        val activity = open()
-        buttons(activity).single { it.contentDescription == "Следующий месяц" }.performClick()
-        shadowOf(Looper.getMainLooper()).idle()
-        day(activity, "2026-12-27").performClick()
-        shadowOf(Looper.getMainLooper()).idle()
-        assertTrue("Вс, 27 дек." in shown(activity), shown(activity).toString())
+        val label = contentRoot(open()).find<FittedLabel>().single()
+        assertEquals("Четверг, 26 ноября", label.text.toString())
+        label.measure(View.MeasureSpec.makeMeasureSpec(label.width / 3, View.MeasureSpec.EXACTLY), View.MeasureSpec.UNSPECIFIED)
+        assertEquals("Чт, 26 нояб.", label.text.toString())
     }
 
     @Test fun aLongTitleIsCutButItsTimeAndListStay() {
@@ -169,9 +168,11 @@ class MainActivityTest {
         assertEquals(listOf("Созвон\n11:00–12:00"), rows(activity))
         day(activity, "2026-11-27").performClick()
         assertTrue(shown(activity).contains("Нет событий"))
-        button(activity, "Сегодня").performClick()
+        render(contentRoot(activity))
+        assertTrue(buttons(activity).single { it.contentDescription == "Новое событие" }.windowLeft() < today(activity).windowLeft())
+        today(activity).performClick()
         assertEquals(3, rows(activity).size)
-        assertFalse(button(activity, "Сегодня").isShown)
+        assertFalse(today(activity).isShown)
     }
 
     @Test fun arrowsAndSwipesTurnWholeMonthsAndOpenTheirFirstDay() {
@@ -180,7 +181,7 @@ class MainActivityTest {
         buttons(activity).single { it.contentDescription == "Следующий месяц" }.performClick()
         assertTrue(shown(activity).containsAll(listOf("Декабрь 2026", "Вторник, 1 декабря")))
         assertEquals(listOf("6"), days(activity).filter { it.marks > 0 && it.isShown }.map { it.text.toString() })
-        assertTrue(button(activity, "Сегодня").isShown)
+        assertTrue(today(activity).isShown)
         swipe(activity, upwards = true)
         assertTrue(shown(activity).contains("Январь 2027"))
         swipe(activity, upwards = false)
@@ -337,6 +338,8 @@ class MainActivityTest {
             frame.dispatchTouchEvent(MotionEvent.obtain(time, time, action, 400f, y, 0))
         }
     }
+
+    private fun today(activity: Activity) = buttons(activity).single { it.contentDescription == "Сегодня" }
 
     private fun layOutSmall(activity: Activity) = repeat(2) {
         render(contentRoot(activity), SMALL_WIDTH, SMALL_HEIGHT)
