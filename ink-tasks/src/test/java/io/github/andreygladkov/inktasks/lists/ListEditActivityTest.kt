@@ -139,6 +139,14 @@ class ListEditActivityTest {
         assertTrue(activity.isFinishing)
     }
 
+    @Test fun aListNamedElsewhereWithCharactersTheFieldRefusesKeepsItsNameAndCanBeDeleted() {
+        Fixtures.write(context, "C# ideas", "- [ ] a\n")
+        save(edit("C# ideas"))
+        assertEquals(listOf("C# ideas"), lists.names())
+        contentRoot(edit("C# ideas")).menuItem("Удалить список?", "Удалить список").performClick()
+        assertFalse(Fixtures.file(context, "C# ideas").exists())
+    }
+
     @Test fun cancelTakesThePlaceOfDeleteAfterTheFirstEdit() {
         Fixtures.write(context, "Дом", "- [ ] a\n")
         val activity = edit("Дом")

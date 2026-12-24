@@ -29,6 +29,8 @@ import kotlin.math.roundToInt
 class ListEditActivity : AutosaveActivity() {
     private val lists get() = TaskLists.of(this)
     private var original: String? = null
+    /** The name as the field shows it: a file made elsewhere can have characters in its name that the field does not take. */
+    private var opened = ""
     private lateinit var nameField: InkEditText
     private lateinit var error: InkTextView
     private val cancelButton by lazy { InkHeader.cancel(this, ::finish) }
@@ -79,6 +81,7 @@ class ListEditActivity : AutosaveActivity() {
                 ListName.strip(typed).takeIf { it.length != typed.length }
             })
             setText(original.orEmpty())
+            opened = text.toString()
             setSelection(text.length)
             doAfterTextChanged { showPageActions() }
             setOnEditorActionListener { _, _, event ->
@@ -103,15 +106,16 @@ class ListEditActivity : AutosaveActivity() {
     /** A list only looked at can be deleted at once; the first edit puts Cancel in the same place. */
     private fun showPageActions() {
         val name = original
-        val canDelete = name != null && nameField.text.toString() == name && lists.exists(name)
+        val canDelete = name != null && nameField.text.toString() == opened && lists.exists(name)
         deleteAction.visibility = if (canDelete) View.VISIBLE else View.GONE
         cancelButton.visibility = if (canDelete) View.GONE else View.VISIBLE
     }
 
     /** The default list has no file until its first task, so renaming it creates the file under the new name. */
     override fun save(): Boolean {
-        val name = ListName.clean(nameField.text) ?: return true
         val original = original
+        if (original != null && nameField.text.toString() == opened && lists.exists(original)) return true
+        val name = ListName.clean(nameField.text) ?: return true
         val saved = when {
             original == name -> true
             original != null && lists.names().contains(original) -> lists.rename(original, name)
