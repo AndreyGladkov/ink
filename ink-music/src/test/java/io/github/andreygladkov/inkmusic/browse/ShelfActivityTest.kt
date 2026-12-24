@@ -64,14 +64,15 @@ class ShelfActivityTest {
         assertEquals(listOf("Live\u00A0›", "01 a", "02 b"), rows(activity))
         assertPureBlackAndWhite(render(contentRoot(activity)))
 
-        val row = listOf("Назад", "Играть", "Перемешать").map { pageButton(activity, it).windowLeft() }
+        val row = listOf("Назад", "Действия").map { pageButton(activity, it).windowLeft() }
         assertEquals(row.sorted(), row)
-        pageButton(activity, "Играть").performClick()
+        assertTrue(contentRoot(activity).find<InkButton>().none { it.isShown && it.contentDescription in setOf("Играть", "Перемешать") })
+        contentRoot(activity).menuItem("Играть").performClick()
         assertEquals(listOf("Rock/Live/x.mp3", "Rock/01 a.mp3", "Rock/02 b.mp3"), player.items.map { it.mediaId })
         assertTrue(player.playing)
         assertFalse(player.shuffle)
 
-        pageButton(activity, "Перемешать").performClick()
+        contentRoot(activity).menuItem("Перемешать").performClick()
         assertTrue(player.shuffle)
     }
 
@@ -135,7 +136,7 @@ class ShelfActivityTest {
         music.choose(context)
         val activity = open(ShelfActivity.playlistIntent(context, "Empty.m3u"))
         idleUntil { "Ни одного трека из этого плейлиста нет в папке с музыкой" in texts(activity) }
-        assertTrue(contentRoot(activity).find<InkButton>().none { it.isShown && it.contentDescription in setOf("Играть", "Перемешать") })
+        assertTrue(contentRoot(activity).find<InkButton>().none { it.isShown && it.contentDescription == "Действия" })
     }
 
     @Test fun thePageRowSitsUnderWhatIsPlaying() {
@@ -166,7 +167,7 @@ class ShelfActivityTest {
         assertEquals(listOf("Группа крови", "Звезда по имени Солнце"), rows(activity))
         assertPureBlackAndWhite(render(contentRoot(activity)))
 
-        pageButton(activity, "Играть").performClick()
+        contentRoot(activity).menuItem("Играть").performClick()
         assertEquals(listOf("Kino/1988/01.mp3", "Kino/1988/02.mp3", "Kino/1989/01.mp3"), player.items.map { it.mediaId })
         assertEquals("Группа крови", player.items.first().mediaMetadata.title)
     }
