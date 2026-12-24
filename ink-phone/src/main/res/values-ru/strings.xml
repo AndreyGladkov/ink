@@ -8,7 +8,7 @@
     <string name="contacts_empty">Нет контактов</string>
     <string name="search_hint">Поиск</string>
     <string name="search_empty">Ничего не найдено</string>
-    <string name="clear_search">Очистить</string>
+    <string name="close_search">Закрыть поиск</string>
     <string name="back">Назад</string>
     <string name="card_phones">Телефоны</string>
     <string name="card_emails">Эл. почта</string>

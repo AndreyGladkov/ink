@@ -61,6 +61,18 @@ class ContactIntentsTest {
         assertEquals("+79005556677", texts[2])
     }
 
+    @Test fun aNewContactAsksWhereToSaveOnlyWhenThereIsAChoice() {
+        assertEquals(false, newContactAsksWhereToSave())
+        FakeContactsProvider.addContact(8, "Петя", accounts = listOf(AccountRef(null, "SIM"), ContactWriter.LOCAL))
+        assertEquals(true, newContactAsksWhereToSave())
+    }
+
+    private fun newContactAsksWhereToSave(): Boolean {
+        val edit = Robolectric.buildActivity(ContactEditActivity::class.java, ContactEditActivity.intentForNew(context)).setup().get()
+        idleUntil { contentRoot(edit).find<InkEditText>().isNotEmpty() }
+        return contentRoot(edit).find<InkTextView>().any { it.text.toString() == "Сохранить в" }
+    }
+
     @Test fun anEditFromAnotherAppLoadsThatContact() {
         FakeContactsProvider.addContact(8, "Петя", phones = listOf("+79005556677"), accounts = listOf(ContactWriter.LOCAL))
         val edit = Robolectric.buildActivity(ContactEditActivity::class.java, Intent(Intent.ACTION_EDIT, Contacts.getLookupUri(8, "key8"))).setup().get()

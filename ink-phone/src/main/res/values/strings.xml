@@ -10,7 +10,7 @@
     <string name="contacts_empty">No contacts</string>
     <string name="search_hint">Search</string>
     <string name="search_empty">Nothing found</string>
-    <string name="clear_search">Clear</string>
+    <string name="close_search">Close search</string>
     <string name="back">Back</string>
     <string name="card_phones">Phones</string>
     <string name="card_emails">Email</string>

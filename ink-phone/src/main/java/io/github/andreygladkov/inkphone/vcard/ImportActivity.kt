@@ -119,8 +119,10 @@ class ImportActivity : Activity() {
         })
         val labels = AccountLabels(this)
         val rows = InkPagedItems(this).apply {
-            section(getString(R.string.contact_account))
-            item { accountPicker(writable, labels) }
+            if (writable.size > 1) {
+                section(getString(R.string.contact_account))
+                item { accountPicker(writable, labels) }
+            }
             if (matched.any { it.match != null }) item { duplicatesPicker() }
             matched.forEach { contact -> item { previewRow(contact) } }
         }

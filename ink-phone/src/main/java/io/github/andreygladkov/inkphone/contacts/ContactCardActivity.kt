@@ -17,8 +17,8 @@ import android.widget.LinearLayout
 import io.github.andreygladkov.ink.eink.InkStyle
 import io.github.andreygladkov.ink.inkPrefs
 import io.github.andreygladkov.ink.ui.DottedDrawable
-import io.github.andreygladkov.ink.ui.InkButton
-import io.github.andreygladkov.ink.ui.InkButtonRow
+import io.github.andreygladkov.ink.ui.InkAction
+import io.github.andreygladkov.ink.ui.InkActionMenu
 import io.github.andreygladkov.ink.ui.InkChoiceRow
 import io.github.andreygladkov.ink.ui.InkHeader
 import io.github.andreygladkov.ink.ui.InkPagedItems
@@ -52,11 +52,13 @@ class ContactCardActivity : Activity() {
     private lateinit var header: View
     private var rows = InkPagedItems(this)
     private val mainAction by lazy { iconButton(this, R.drawable.ic_edit, getString(R.string.edit)).apply { visibility = View.INVISIBLE } }
+    private val menu by lazy { InkActionMenu(this).apply { visibility = View.INVISIBLE } }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         list = InkPagedList(this, dividers = false)
         list.addFooterView(mainAction, atStart = true)
+        list.addFooterView(menu)
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             header = InkHeader.of(this@ContactCardActivity, "", null)
@@ -124,7 +126,6 @@ class ContactCardActivity : Activity() {
         val shownFrom = rows.keyAt(list.firstPosition)
         rows = InkPagedItems(this).apply {
             if (details == null) return@apply item { text(getString(R.string.contact_not_found)) }
-            if (details.id >= 0) item { actions(details) }
             if (details.phones.isNotEmpty()) {
                 section(getString(R.string.card_phones))
                 details.phones.forEachIndexed { index, phone ->
@@ -151,7 +152,7 @@ class ContactCardActivity : Activity() {
             }
         }
         details?.let { InkHeader.setTitle(header, it.name) }
-        showMainAction(details)
+        showPageActions(details)
         list.replaceAdapter(rows, shownFrom?.let(rows::positionOf) ?: 0)
     }
 
@@ -162,19 +163,20 @@ class ContactCardActivity : Activity() {
         addView(row)
     }
 
-    private fun actions(details: ContactDetails) = InkButtonRow(this, dp(ROW_GAP_DP), InkStyle.SECONDARY_SCALE).apply {
-        setPadding(0, dp(ROW_GAP_DP), 0, 0)
-        addButton(action(if (details.starred) R.string.favorite_remove else R.string.favorite_add,
-            if (details.starred) R.drawable.ic_tab_favorites else R.drawable.ic_star_outline) {
+    private fun actions(details: ContactDetails) = listOf(
+        InkAction(if (details.starred) R.drawable.ic_tab_favorites else R.drawable.ic_star_outline,
+            getString(if (details.starred) R.string.favorite_remove else R.string.favorite_add)) {
             write { it.setStarred(details.id, !details.starred) }
-        })
-        addButton(action(R.string.share, R.drawable.ic_share) { share(details.id) })
-    }
+        },
+        InkAction(R.drawable.ic_share, getString(R.string.share)) { share(details.id) },
+    )
 
-    private fun showMainAction(details: ContactDetails?) {
+    private fun showPageActions(details: ContactDetails?) {
         mainAction.visibility = if (details == null) View.INVISIBLE else View.VISIBLE
+        val known = details != null && details.id >= 0
+        menu.visibility = if (known) View.VISIBLE else View.INVISIBLE
         if (details == null) return
-        val known = details.id >= 0
+        if (known) menu.actions = actions(details)
         mainAction.icon = if (known) R.drawable.ic_edit else R.drawable.ic_add
         mainAction.contentDescription = getString(if (known) R.string.edit else R.string.add_to_contacts)
         mainAction.setOnClickListener {
@@ -206,14 +208,6 @@ class ContactCardActivity : Activity() {
             options.map { it to (it?.toString() ?: getString(R.string.speed_dial_none)) }, speedDial.keyFor(numbers),
             decorate = { isBordered = false }, isJoined = false,
         ) { key -> speedDial.assign(key, number, numbers) }
-    }
-
-    private fun action(text: Int, icon: Int, onClick: () -> Unit) = InkButton(this).apply {
-        setText(text)
-        this.icon = icon
-        iconSizeDp = ACTION_ICON_DP
-        isBordered = false
-        setOnClickListener { onClick() }
     }
 
     private fun write(change: (ContactWriter) -> Unit) {
@@ -293,7 +287,6 @@ class ContactCardActivity : Activity() {
         private const val REQUEST_WRITE = 62
         private const val REQUEST_READ = 63
         private const val HISTORY_SIZE = 10
-        private const val ACTION_ICON_DP = 20f
         private const val ROW_GAP_DP = 6f
         private const val MARK_WIDTH_DP = 36f
         private val loader = Executors.newSingleThreadExecutor()

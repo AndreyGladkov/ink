@@ -126,24 +126,7 @@ class ContactEditActivity : Activity() {
         if (contact == null) {
             val remembered = inkPrefs().getString(ContactWriter.PREF_DEFAULT_ACCOUNT, null)?.let(AccountRef::decode)
             account = remembered?.takeIf { it in accounts } ?: accounts.first()
-            val labels = AccountLabels(this)
-            body.addSection(getString(R.string.contact_account))
-            accounts.forEach { option ->
-                body.addView(InkButton(this).apply {
-                    text = labels.label(option)
-                    textScale = InkStyle.SECONDARY_SCALE
-                    gravity = Gravity.START or Gravity.CENTER_VERTICAL
-                    isSelected = option == account
-                    setOnClickListener {
-                        account = option
-                        (parent as LinearLayout).let { group ->
-                            (0 until group.childCount).map(group::getChildAt).filterIsInstance<InkButton>()
-                                .filter { it.tag == ACCOUNT_TAG }.forEach { it.isSelected = it === this }
-                        }
-                    }
-                    tag = ACCOUNT_TAG
-                }, rowParams())
-            }
+            if (accounts.size > 1) addAccountChoice(accounts)
         } else {
             account = contact.account
         }
@@ -186,6 +169,27 @@ class ContactEditActivity : Activity() {
                         setText(R.string.contact_delete_confirm)
                     }
                 }
+            }, rowParams())
+        }
+    }
+
+    private fun addAccountChoice(accounts: List<AccountRef>) {
+        val labels = AccountLabels(this)
+        body.addSection(getString(R.string.contact_account))
+        accounts.forEach { option ->
+            body.addView(InkButton(this).apply {
+                text = labels.label(option)
+                textScale = InkStyle.SECONDARY_SCALE
+                gravity = Gravity.START or Gravity.CENTER_VERTICAL
+                isSelected = option == account
+                setOnClickListener {
+                    account = option
+                    (parent as LinearLayout).let { group ->
+                        (0 until group.childCount).map(group::getChildAt).filterIsInstance<InkButton>()
+                            .filter { it.tag == ACCOUNT_TAG }.forEach { it.isSelected = it === this }
+                    }
+                }
+                tag = ACCOUNT_TAG
             }, rowParams())
         }
     }
