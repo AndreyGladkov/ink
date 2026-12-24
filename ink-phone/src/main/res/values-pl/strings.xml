@@ -8,6 +8,7 @@
     <string name="contacts_empty">Brak kontaktów</string>
     <string name="search_hint">Szukaj</string>
     <string name="search_empty">Nic nie znaleziono</string>
+    <string name="clear_search">Wyczyść</string>
     <string name="close_search">Zamknij wyszukiwanie</string>
     <string name="back">Wstecz</string>
     <string name="card_phones">Telefony</string>

@@ -310,6 +310,23 @@ class ContactsScreenTest {
         idleUntil { rows(list).size > 1 }
     }
 
+    @Test fun whatIsTypedIsClearedBesideTheFieldAndTheSearchStaysOpen() {
+        grantContacts()
+        val root = contentRoot(launch())
+        val list = awaitList(root)
+        root.menuButton("Поиск").performClick()
+        val search = root.find<InkEditText>().single { it.isShown }
+        assertTrue(root.find<InkButton>().none { it.isShown && it.contentDescription == "Очистить" })
+        search.setText("лев тол")
+        idleUntil { rows(list) == listOf("Лев Толстой") }
+        assertPureBlackAndWhite(render(root))
+        root.menuButton("Очистить").performClick()
+        assertEquals("", search.text.toString())
+        assertTrue(search.isShown)
+        assertTrue(root.find<InkButton>().none { it.isShown && it.contentDescription == "Очистить" })
+        idleUntil { rows(list).size > 1 }
+    }
+
     @Test fun searchFiltersByNameAndNumber() {
         grantContacts()
         val root = contentRoot(launch())

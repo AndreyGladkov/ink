@@ -42,13 +42,13 @@ object InkHeader {
         addView(line(context))
     }
 
-    /** A search field in place of the title, clear of the status bar and of the line under the header. */
-    fun ofField(context: Context, field: InkEditText): LinearLayout = of(context, FrameLayout(context).apply {
+    /** A search field in place of the title, clear of the status bar and of the line under the header, with [trailing] beside it. */
+    fun ofField(context: Context, field: InkEditText, vararg trailing: View): LinearLayout = of(context, FrameLayout(context).apply {
         val density = resources.displayMetrics.density
         val gap = (FIELD_GAP_DP * density).roundToInt()
-        setPadding(0, gap, (TITLE_PADDING_DP * density).roundToInt(), gap)
+        setPadding(0, gap, if (trailing.isEmpty()) (TITLE_PADDING_DP * density).roundToInt() else 0, gap)
         addView(field)
-    }, null)
+    }, null, *trailing)
 
     /** Sizes [view] to the header when it is a button, so a button meant for elsewhere does not stretch the header. */
     fun fit(view: View): View = view.apply {

@@ -45,14 +45,22 @@ class ContactsScreen(private val activity: Activity) : LinearLayout(activity), T
     private val mainHandler = Handler(Looper.getMainLooper())
     private val density = resources.displayMetrics.density
 
-    private val search = InkEditText(activity).apply {
+    /** The keyboard hides the page row with the button that closes the search, so what is typed is cleared beside it. */
+    private val clear: InkButton = iconButton(activity, R.drawable.ic_close, activity.getString(R.string.clear_search)).apply {
+        isInvisible = true
+        setOnClickListener { search.text = null }
+    }
+    private val search: InkEditText = InkEditText(activity).apply {
         hint = SpannableString(context.getString(R.string.search_hint)).apply {
             setSpan(RelativeSizeSpan(InkStyle.SECONDARY_SCALE), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         }
         addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
-            override fun afterTextChanged(s: Editable?) = applyQuery()
+            override fun afterTextChanged(s: Editable?) {
+                clear.isInvisible = s.isNullOrEmpty()
+                applyQuery()
+            }
         })
     }
     private val newContact = iconButton(activity, R.drawable.ic_add, activity.getString(R.string.contact_new)).apply {
@@ -108,7 +116,7 @@ class ContactsScreen(private val activity: Activity) : LinearLayout(activity), T
         }
     }
 
-    private val header = InkHeader.ofField(activity, search).apply { isGone = true }
+    private val header = InkHeader.ofField(activity, search, clear).apply { isGone = true }
 
     init {
         orientation = VERTICAL
