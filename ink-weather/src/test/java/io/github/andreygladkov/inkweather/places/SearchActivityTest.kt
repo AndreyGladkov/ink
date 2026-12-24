@@ -102,6 +102,17 @@ class SearchActivityTest {
         assertTrue(listOf("Ищу…", "Ничего не найдено", "Нет сети").none { it in status(activity) })
     }
 
+    @Test fun theFieldSaysWhatToTypeUntilSomethingIsSearched() {
+        Weather.transport = Fixtures.FakeTransport { Fixtures.places(Fixtures.PARIS) }
+        val activity = open()
+        assertTrue("Название города" in status(activity))
+        type(activity, "Пар")
+        idleUntil { results(activity).isNotEmpty() }
+        assertTrue("Название города" !in status(activity))
+        type(activity, "")
+        assertTrue("Название города" in status(activity))
+    }
+
     @Test fun leavingWithoutAChoiceCancels() {
         val activity = open()
         activity.finish()

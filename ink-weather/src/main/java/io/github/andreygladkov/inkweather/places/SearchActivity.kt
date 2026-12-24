@@ -23,7 +23,6 @@ import io.github.andreygladkov.inkweather.R
 import io.github.andreygladkov.inkweather.forecast.Place
 import io.github.andreygladkov.inkweather.forecast.Weather
 import kotlin.concurrent.thread
-import kotlin.math.roundToInt
 
 class SearchActivity : Activity() {
     private val main = Handler(Looper.getMainLooper())
@@ -62,16 +61,14 @@ class SearchActivity : Activity() {
         }
         InkWindow.setContent(this, LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            addView(InkHeader.of(this@SearchActivity, FrameLayout(this@SearchActivity).apply {
-                setPadding(0, 0, dp(PADDING_DP), 0)
-                addView(field)
-            }, null))
+            addView(InkHeader.ofField(this@SearchActivity, field))
             addView(FrameLayout(this@SearchActivity).apply {
                 addView(list)
                 addView(status)
             }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
             addView(pageRow, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         }, underKeyboard = pageRow)
+        showStatus(R.string.search_hint)
         field.requestFocus()
     }
 
@@ -109,7 +106,8 @@ class SearchActivity : Activity() {
             override fun itemId(position: Int) = places[position].id
             override fun createView(position: Int): View = placeButton(this@SearchActivity, places[position]) { choose(places[position]) }
         })
-        if (places.isEmpty() && (searched?.length ?: 0) >= MIN_QUERY) showStatus(R.string.search_nothing) else status.visibility = View.GONE
+        if (places.isEmpty()) showStatus(if ((searched?.length ?: 0) >= MIN_QUERY) R.string.search_nothing else R.string.search_hint)
+        else status.visibility = View.GONE
     }
 
     private fun showStatus(@StringRes message: Int) {
@@ -123,8 +121,6 @@ class SearchActivity : Activity() {
         finish()
     }
 
-    private fun dp(value: Float) = (value * resources.displayMetrics.density).roundToInt()
-
     companion object {
         private const val EXTRA_PLACE = "place"
         private const val NONE = -1L
@@ -132,7 +128,6 @@ class SearchActivity : Activity() {
         private const val TYPING_PAUSE_MS = 500L
         /** The geocoding service answers a single letter with nothing. */
         private const val MIN_QUERY = 2
-        private const val PADDING_DP = 12f
 
         fun intent(context: Context) = Intent(context, SearchActivity::class.java)
 

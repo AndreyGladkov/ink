@@ -5,6 +5,9 @@ import android.app.Application
 import android.view.View
 import androidx.test.core.app.ApplicationProvider
 import io.github.andreygladkov.ink.A9_QUALIFIERS
+import io.github.andreygladkov.ink.SMALL_HEIGHT
+import io.github.andreygladkov.ink.SMALL_QUALIFIERS
+import io.github.andreygladkov.ink.SMALL_WIDTH
 import io.github.andreygladkov.ink.assertPureBlackAndWhite
 import io.github.andreygladkov.ink.contentRoot
 import io.github.andreygladkov.ink.find
@@ -46,6 +49,14 @@ class PlacesActivityTest {
         val ups = buttons(activity, "Выше")
         assertEquals(listOf(View.INVISIBLE, View.VISIBLE), ups.map { it.visibility })
         assertPureBlackAndWhite(render(contentRoot(activity)))
+    }
+
+    @Config(qualifiers = SMALL_QUALIFIERS)
+    @Test fun aLongNameIsBrokenAfterItsHyphen() {
+        store.add(Place(1, "Петропавловск-Камчатский", "Камчатский край", "Россия", 53.0444, 158.6508))
+        val activity = open()
+        render(contentRoot(activity), SMALL_WIDTH, SMALL_HEIGHT)
+        assertEquals("Петропавловск-\nКамчатский\nКамчатский край, Россия", names(activity).single())
     }
 
     @Test fun aCityMovesUp() {
