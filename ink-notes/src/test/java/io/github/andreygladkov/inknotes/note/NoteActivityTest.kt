@@ -323,6 +323,20 @@ class NoteActivityTest {
         idleUntil { contentRoot(activity).find<InkTextView>().any { it.isShown && it.text.toString() == "Заметка пуста" } }
     }
 
+    @Test fun aPageKeyDoesNotBringBackANoteThatIsGone() {
+        val activity = open("- [ ] milk\n\n" + sample)
+        waitForSettledPages(activity)
+        val page = contentRoot(activity).find<NotePageView>().single()
+        val layout = activity.javaClass.getDeclaredField("layout").apply { isAccessible = true }.get(activity) as NoteLayout
+        val milk = layout.pages[0].slices.first()
+        temp.root.walk().first { it.name == "Sample.md" }.delete()
+        tap(page, page.paddingLeft + milk.piece.left - 10f, page.paddingTop + milk.contentTop + 10f)
+        fun isGone() = contentRoot(activity).find<InkTextView>().any { it.isShown && it.text.toString() == "Эту заметку не удалось открыть" }
+        idleUntil { isGone() }
+        activity.onKeyDown(KeyEvent.KEYCODE_VOLUME_DOWN, KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_VOLUME_DOWN))
+        assertTrue(isGone())
+    }
+
     @Test fun aNoteThatCannotBeReadSaysSo() {
         val vault = TestVault(temp.root)
         vault.write("Plan.md")

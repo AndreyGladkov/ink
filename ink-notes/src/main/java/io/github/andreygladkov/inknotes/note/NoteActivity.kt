@@ -184,8 +184,8 @@ class NoteActivity : Activity() {
             runOnUiThread {
                 if (isDestroyed) return@runOnUiThread
                 when {
-                    built == null -> showMessage(R.string.note_unreadable)
-                    built.isEmpty() -> showMessage(R.string.note_empty)
+                    built == null -> showNothing(R.string.note_unreadable)
+                    built.isEmpty() -> showNothing(R.string.note_empty)
                     else -> {
                         blocks = built
                         if (pageView.contentWidth > 0 && pageView.contentHeight > 0) relayout(pageView.contentWidth, pageView.contentHeight)
@@ -305,6 +305,13 @@ class NoteActivity : Activity() {
     private fun hasStaleBacklinks() = NoteIndex.isComplete && NoteIndex.generation != shownGeneration
 
     private fun say(text: String) = Toast.makeText(this, text, Toast.LENGTH_SHORT).show()
+
+    /** The pages laid out before go too, so a page key does not bring them back in place of the message. */
+    private fun showNothing(text: Int) {
+        blocks = null
+        layout = null
+        showMessage(text)
+    }
 
     private fun showMessage(text: Int) {
         message.setText(text)

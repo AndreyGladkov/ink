@@ -59,6 +59,14 @@ class NoteLayoutTest {
         }
     }
 
+    @Test fun aTableWhoseFirstRowFillsAPageStaysUnderItsHeading() {
+        val table = "| a | b |\n|---|---|\n| " + (1..10).joinToString("<br>") { "$it" } + " | x |"
+        val rowHeight = layout(table, height = 5000).pieces.single().let { it.lineTop(2) - it.lineTop(1) }
+        val pages = layout("Line\n\n## Heading\n\n$table", height = rowHeight + 10).pages
+        assertEquals(2, pages.size)
+        assertEquals(3, pages.first().slices.size)
+    }
+
     @Test fun theReadingPlaceFindsItsPageAgainAtAnotherSize() {
         val wide = layout(longNote)
         val place = wide.pages[2].place

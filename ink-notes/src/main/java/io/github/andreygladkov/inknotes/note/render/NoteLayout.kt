@@ -146,6 +146,14 @@ class NoteLayout(private val blocks: List<Block>, private val typography: Typogr
             }
         }
 
+        /** Whether the header and the first row of [table] fit on the next page, under the heading that would go there with them. */
+        fun startFitsNextPage(table: Piece): Boolean {
+            val heading = current.lastOrNull()?.takeIf { (it.piece.block as? TextBlock)?.isHeading == true && it.to == it.piece.lineCount }
+            val above = heading?.let { Slice(it.piece, it.from, it.to, 0).bottom + table.gapBefore } ?: 0
+            val padBottom = if (table.lineCount == 2) table.padBottom else 0
+            return above + table.padTop + table.lineTop(2) + padBottom <= height
+        }
+
         for (piece in pieces) {
             var from = 0
             while (from < piece.lineCount) {
@@ -159,7 +167,7 @@ class NoteLayout(private val blocks: List<Block>, private val typography: Typogr
                     to++
                 }
                 val leavesHeaderAlone = piece is TablePiece && from == 0 && to == 1 && piece.lineCount > 1
-                if (to == from || leavesHeaderAlone && current.isNotEmpty()) {
+                if (to == from || leavesHeaderAlone && current.isNotEmpty() && startFitsNextPage(piece)) {
                     if (current.isEmpty()) to = from + 1 else {
                         newPage()
                         continue
