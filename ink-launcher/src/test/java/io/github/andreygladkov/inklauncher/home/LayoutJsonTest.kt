@@ -20,6 +20,8 @@ class LayoutJsonTest {
                 Spot(Sheet.Page(1), 2, 0),
             )
             .place(ScreenTimeTile(6), Spot(Sheet.Page(0), 0, 0, 2, 1))
+            .place(AppTile(7, AppKey("bank", "bank.Main"), shortcut = PinnedShortcut("pay", "Оплата", "7.png")), Spot(Sheet.Page(0), 0, 1))
+            .place(AppTile(8, AppKey("bank", "bank.Main"), shortcut = PinnedShortcut("qr", "QR")), Spot(Sheet.Page(0), 1, 1))
         assertEquals(layout, LayoutJson.read(LayoutJson.write(layout)))
     }
 

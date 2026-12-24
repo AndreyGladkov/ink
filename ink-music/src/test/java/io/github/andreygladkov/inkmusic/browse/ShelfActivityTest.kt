@@ -6,13 +6,21 @@ import android.content.Intent
 import android.view.ViewGroup
 import androidx.test.core.app.ApplicationProvider
 import io.github.andreygladkov.ink.A9_QUALIFIERS
+import io.github.andreygladkov.ink.SMALL_HEIGHT
+import io.github.andreygladkov.ink.SMALL_QUALIFIERS
+import io.github.andreygladkov.ink.SMALL_WIDTH
 import io.github.andreygladkov.ink.assertPureBlackAndWhite
 import io.github.andreygladkov.ink.contentRoot
+import io.github.andreygladkov.ink.eink.InkStyle
 import io.github.andreygladkov.ink.find
 import io.github.andreygladkov.ink.idleUntil
+import io.github.andreygladkov.ink.inkPrefs
+import io.github.andreygladkov.ink.menuItem
 import io.github.andreygladkov.ink.render
 import io.github.andreygladkov.ink.ui.InkButton
+import io.github.andreygladkov.ink.ui.InkPagedList
 import io.github.andreygladkov.ink.ui.InkTextView
+import io.github.andreygladkov.ink.windowLeft
 import io.github.andreygladkov.inkmusic.TestMusic
 import io.github.andreygladkov.inkmusic.TestPlayer
 import io.github.andreygladkov.inkmusic.library.Catalog
@@ -20,6 +28,10 @@ import io.github.andreygladkov.inkmusic.library.Libraries
 import io.github.andreygladkov.inkmusic.library.MusicFolder
 import io.github.andreygladkov.inkmusic.library.TagIndex
 import io.github.andreygladkov.inkmusic.library.Tags
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -29,10 +41,6 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -53,17 +61,57 @@ class ShelfActivityTest {
         val activity = open(ShelfActivity.folderIntent(context, "Rock"))
         idleUntil { rows(activity).isNotEmpty() }
         assertEquals("Rock", header(activity))
-        assertEquals(listOf("Live ›", "01 a", "02 b"), rows(activity))
+        assertEquals(listOf("Live\u00A0›", "01 a", "02 b"), rows(activity))
         assertPureBlackAndWhite(render(contentRoot(activity)))
 
-        assertTrue(contentRoot(activity).find<InkButton>().none { it.isShown && it.text.toString() in setOf("Играть", "Перемешать") })
-        headerButton(activity, "Играть").performClick()
+        val row = listOf("Назад", "Действия").map { pageButton(activity, it).windowLeft() }
+        assertEquals(row.sorted(), row)
+        assertTrue(contentRoot(activity).find<InkButton>().none { it.isShown && it.contentDescription in setOf("Играть", "Перемешать") })
+        contentRoot(activity).menuItem("Играть").performClick()
         assertEquals(listOf("Rock/Live/x.mp3", "Rock/01 a.mp3", "Rock/02 b.mp3"), player.items.map { it.mediaId })
         assertTrue(player.playing)
         assertFalse(player.shuffle)
 
-        headerButton(activity, "Перемешать").performClick()
+        contentRoot(activity).menuItem("Перемешать").performClick()
         assertTrue(player.shuffle)
+    }
+
+    @Test fun theArrowGoesBack() {
+        val music = TestMusic(temp.root)
+        music.write("Rock/a.mp3")
+        music.choose(context)
+        val activity = open(ShelfActivity.folderIntent(context, "Rock"))
+        pageButton(activity, "Назад").performClick()
+        assertTrue(activity.isFinishing)
+        assertTrue(player.items.isEmpty())
+    }
+
+    @Config(qualifiers = SMALL_QUALIFIERS)
+    @Test fun onASmallScreenInTheLargestTextTheButtonsAndThePageNumberFitTheRow() {
+        context.inkPrefs().edit().putFloat(InkStyle.PREF_TEXT_SIZE_SP, InkStyle.TEXT_SIZES_SP.max()).putInt(InkStyle.PREF_WEIGHT, 700).commit()
+        val music = TestMusic(temp.root)
+        repeat(99) { music.write("Rock/$it.mp3") }
+        music.choose(context)
+        val activity = open(ShelfActivity.folderIntent(context, "Rock"))
+        idleUntil { rows(activity).isNotEmpty() }
+        val root = contentRoot(activity)
+        val list = root.find<InkPagedList>().single()
+        val pages = list.pageCount
+        assertTrue(pages >= 10, "$pages")
+        pageButton(activity, "Следующая страница").performClick()
+        val picture = render(root, SMALL_WIDTH, SMALL_HEIGHT)
+        assertPureBlackAndWhite(picture)
+        val number = root.find<InkTextView>().single { it.text.toString() == "2 / $pages" }
+        assertEquals(1, number.lineCount)
+        assertTrue(number.paint.measureText(number.text.toString()) <= number.width, "${number.width}")
+        val row = listOf("Назад", "Предыдущая страница", "Следующая страница", "Действия").map { pageButton(activity, it) } + number
+        row.sortedBy { it.windowLeft() }.zipWithNext { a, b -> assertTrue(a.windowLeft() + a.width <= b.windowLeft(), "'${a.text}${a.contentDescription}' runs into '${b.text}${b.contentDescription}'") }
+        assertTrue(row.maxOf { it.windowLeft() + it.width } <= SMALL_WIDTH)
+
+        root.menuItem("Перемешать")
+        root.menuItem("Играть").performClick()
+        assertEquals(99, player.items.size)
+        assertFalse(player.shuffle)
     }
 
     @Test fun aPlaylistPlaysTheTracksItNamesInItsOrder() {
@@ -88,7 +136,7 @@ class ShelfActivityTest {
         music.choose(context)
         val activity = open(ShelfActivity.playlistIntent(context, "Empty.m3u"))
         idleUntil { "Ни одного трека из этого плейлиста нет в папке с музыкой" in texts(activity) }
-        assertTrue(contentRoot(activity).find<InkButton>().none { it.isShown && it.contentDescription in setOf("Играть", "Перемешать") })
+        assertTrue(contentRoot(activity).find<InkButton>().none { it.isShown && it.contentDescription == "Действия" })
     }
 
     @Test fun thePageRowSitsUnderWhatIsPlaying() {
@@ -119,7 +167,7 @@ class ShelfActivityTest {
         assertEquals(listOf("Группа крови", "Звезда по имени Солнце"), rows(activity))
         assertPureBlackAndWhite(render(contentRoot(activity)))
 
-        headerButton(activity, "Играть").performClick()
+        contentRoot(activity).menuItem("Играть").performClick()
         assertEquals(listOf("Kino/1988/01.mp3", "Kino/1988/02.mp3", "Kino/1989/01.mp3"), player.items.map { it.mediaId })
         assertEquals("Группа крови", player.items.first().mediaMetadata.title)
     }
@@ -167,5 +215,5 @@ class ShelfActivityTest {
 
     private fun row(activity: Activity, text: String) = contentRoot(activity).find<InkButton>().first { it.isShown && it.text.toString() == text }
 
-    private fun headerButton(activity: Activity, description: String) = contentRoot(activity).find<InkButton>().first { it.isShown && it.contentDescription == description }
+    private fun pageButton(activity: Activity, description: String) = contentRoot(activity).find<InkButton>().first { it.isShown && it.contentDescription == description }
 }

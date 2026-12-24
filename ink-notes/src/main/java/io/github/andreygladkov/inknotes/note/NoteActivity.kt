@@ -19,6 +19,7 @@ import android.widget.Space
 import android.widget.Toast
 import android.window.OnBackInvokedDispatcher
 import androidx.core.net.toUri
+import androidx.core.view.isVisible
 import io.github.andreygladkov.ink.eink.A9Panel
 import io.github.andreygladkov.ink.eink.InkStyle
 import io.github.andreygladkov.ink.ui.InkButton
@@ -118,6 +119,7 @@ class NoteActivity : Activity() {
             }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
         })
         NoteIndex.observe(onIndexChanged)
+        message.postDelayed({ if (layout == null && !message.isVisible) showMessage(R.string.note_loading) }, LOADING_SHOWN_AFTER_MS)
         load()
     }
 
@@ -182,8 +184,8 @@ class NoteActivity : Activity() {
             runOnUiThread {
                 if (isDestroyed) return@runOnUiThread
                 when {
-                    built == null -> showMessage(R.string.note_unreadable)
-                    built.isEmpty() -> showMessage(R.string.note_empty)
+                    built == null -> showNothing(R.string.note_unreadable)
+                    built.isEmpty() -> showNothing(R.string.note_empty)
                     else -> {
                         blocks = built
                         if (pageView.contentWidth > 0 && pageView.contentHeight > 0) relayout(pageView.contentWidth, pageView.contentHeight)
@@ -227,6 +229,8 @@ class NoteActivity : Activity() {
     private fun showPage(index: Int) {
         val layout = layout ?: return
         page = index
+        message.visibility = View.GONE
+        pageView.visibility = View.VISIBLE
         pageView.show(layout, index)
         pageLabel.text = getString(InkR.string.page_of, index + 1, layout.pages.size)
         previous.visibility = if (index > 0) View.VISIBLE else View.INVISIBLE
@@ -302,6 +306,13 @@ class NoteActivity : Activity() {
 
     private fun say(text: String) = Toast.makeText(this, text, Toast.LENGTH_SHORT).show()
 
+    /** The pages laid out before go too, so a page key does not bring them back in place of the message. */
+    private fun showNothing(text: Int) {
+        blocks = null
+        layout = null
+        showMessage(text)
+    }
+
     private fun showMessage(text: Int) {
         message.setText(text)
         message.visibility = View.VISIBLE
@@ -326,6 +337,7 @@ class NoteActivity : Activity() {
         private const val EXTRA_SECTION = "section"
         private const val STATE_PLACE = "place"
         private const val NO_BACKLINKS = -1
+        private const val LOADING_SHOWN_AFTER_MS = 700L
         private val worker = Executors.newSingleThreadExecutor()
 
         fun intent(context: Context, note: Note, section: String? = null): Intent = intent(context, note.path, note.documentId).putExtra(EXTRA_SECTION, section)

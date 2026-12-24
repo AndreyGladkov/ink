@@ -56,6 +56,17 @@ class FavoritesScreenTest {
         assertPureBlackAndWhite(render(root))
     }
 
+    @Test fun aFavoriteIsShownWithItsDefaultNumber() {
+        FakeContactsProvider.reset()
+        FakeContactsProvider.addContact(1, "Мама", phones = listOf("+7 701 111 22 33", "+7 705 555 66 77"), defaultPhone = "+7 705 555 66 77", starred = true)
+        val root = contentRoot(Robolectric.buildActivity(MainActivity::class.java).setup().get())
+        val list = root.find<InkPagedList>().single { it.isShown }
+        idleUntil { rows(list).isNotEmpty() }
+        assertEquals(listOf("Мама\n+7 705 555 66 77"), rows(list))
+        list.find<InkButton>().single { it.contentDescription == "SMS" }.performClick()
+        assertEquals("+77055556677", shadowOf(context as Application).nextStartedActivity.data!!.schemeSpecificPart.filterNot { it == ' ' })
+    }
+
     @Test fun speedDialShowsAllKeys() {
         SpeedDial(context.inkPrefs()).assign('2', "+7 701 111 22 33", listOf("+7 701 111 22 33"))
         val root = contentRoot(Robolectric.buildActivity(MainActivity::class.java).setup().get())

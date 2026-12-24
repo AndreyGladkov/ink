@@ -100,6 +100,7 @@ class VideoActivity : Activity(), ModeScreen {
         unplayable = InkTextView(this).apply {
             setText(R.string.unplayable)
             gravity = Gravity.CENTER
+            setBackgroundColor(InkStyle.of(this@VideoActivity).background)
             visibility = View.GONE
         }
         progress = ProgressLine(this, ::seekTo).apply { contentDescription = getString(R.string.seek) }
@@ -131,7 +132,7 @@ class VideoActivity : Activity(), ModeScreen {
         InkWindow.setContent(this, FrameLayout(this).apply {
             setBackgroundColor(InkStyle.of(this@VideoActivity).background)
             addView(texture, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
-            addView(unplayable, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, Gravity.CENTER))
+            addView(unplayable, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
             addView(top, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, Gravity.TOP))
             addView(bottom, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, Gravity.BOTTOM))
         })

@@ -2,14 +2,13 @@ package io.github.andreygladkov.inkweather.places
 
 import android.app.Activity
 import android.content.Context
-import android.view.Gravity
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import io.github.andreygladkov.ink.ui.DottedDrawable
-import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkHeader
 import io.github.andreygladkov.ink.ui.InkScrollPager
+import io.github.andreygladkov.ink.ui.InkTitledButton
 import io.github.andreygladkov.ink.ui.InkWindow
 import io.github.andreygladkov.ink.ui.twoLines
 import io.github.andreygladkov.inkweather.R
@@ -39,9 +38,8 @@ class PlaceList(private val activity: Activity, title: String, onAdd: () -> Unit
     }
 }
 
-fun placeButton(context: Context, place: Place, onClick: () -> Unit) = InkButton(context).apply {
-    text = if (place.area.isEmpty()) place.name else twoLines(place.name, place.area)
-    isBordered = false
-    gravity = Gravity.START or Gravity.CENTER_VERTICAL
+fun placeButton(context: Context, place: Place, onClick: () -> Unit) = InkTitledButton(context, place.name, InkTitledButton.NAME_LINES) { name, _ ->
+    if (place.area.isEmpty()) name else twoLines(name, place.area)
+}.apply {
     setOnClickListener { onClick() }
 }

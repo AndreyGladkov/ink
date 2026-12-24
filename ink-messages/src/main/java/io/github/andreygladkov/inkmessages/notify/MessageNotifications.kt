@@ -58,7 +58,7 @@ object MessageNotifications {
             try {
                 ThreadState.updateRead(app, threadId)
                 val messages = TelephonyStore(app.contentResolver).thread(threadId).filter { it.date >= since }.takeLast(MAX_MESSAGES)
-                if (messages.isNotEmpty()) show(app, threadId, messages, since, alert = false)
+                if (messages.isNotEmpty()) show(app, threadId, messages, dismissible = messages, since, alert = false)
             } finally {
                 done()
             }
@@ -68,11 +68,13 @@ object MessageNotifications {
     fun cancel(context: Context, threadId: Long) = NotificationManagerCompat.from(context).cancel(threadId.toInt())
 
     private fun showUnread(context: Context, threadId: Long) {
-        val unread = TelephonyStore(context.contentResolver).thread(threadId).filter { it.isUnread }.takeLast(MAX_MESSAGES)
-        if (unread.isNotEmpty()) show(context, threadId, unread, since = unread.first().date, alert = true)
+        val unread = TelephonyStore(context.contentResolver).thread(threadId).filter { it.isUnread && !it.isSeen }
+        val shown = unread.takeLast(MAX_MESSAGES)
+        if (shown.isNotEmpty()) show(context, threadId, shown, dismissible = unread, since = shown.first().date, alert = true)
     }
 
-    private fun show(context: Context, threadId: Long, messages: List<Message>, since: Long, alert: Boolean) {
+    /** [dismissible] are the messages a dismissal covers: those shown and the older ones there was no room for. */
+    private fun show(context: Context, threadId: Long, messages: List<Message>, dismissible: List<Message>, since: Long, alert: Boolean) {
         if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) return
         val store = TelephonyStore(context.contentResolver)
         val contacts = ContactDirectory(context.contentResolver)
@@ -92,6 +94,7 @@ object MessageNotifications {
             .setAutoCancel(true)
             .setOnlyAlertOnce(!alert)
             .setContentIntent(openThread(context, threadId))
+            .setDeleteIntent(NotificationActions.dismissed(context, threadId, dismissible))
         val single = participants.singleOrNull()
         if (single != null && ContactDirectory.isPhoneNumber(single.address)) builder.addAction(replyAction(context, threadId, single.address, since))
         builder.addAction(0, context.getString(R.string.action_mark_read), NotificationActions.read(context, threadId))

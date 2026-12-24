@@ -10,6 +10,7 @@ import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.LinearLayout
 import io.github.andreygladkov.ink.files.DocumentTree
+import io.github.andreygladkov.ink.ui.InkActionMenu
 import io.github.andreygladkov.ink.ui.InkHeader
 import io.github.andreygladkov.ink.ui.InkWindow
 import io.github.andreygladkov.inkmusic.R
@@ -30,14 +31,17 @@ class ShelfActivity : Activity() {
     private lateinit var header: View
     private lateinit var shelf: ShelfView
     private lateinit var bar: NowPlayingBar
+    private val menu by lazy { InkActionMenu(this).apply { visibility = View.INVISIBLE } }
     private var tree: DocumentTree? = null
     private var library: Library? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        shelf = ShelfView(this, link, if (kind == KIND_PLAYLIST) R.string.playlist_empty else R.string.folder_empty, actionsInHeader = true)
+        shelf = ShelfView(this, link, if (kind == KIND_PLAYLIST) R.string.playlist_empty else R.string.folder_empty)
+        shelf.pages.addFooterView(InkHeader.back(this, ::finish), atStart = true)
+        shelf.pages.addFooterView(menu)
         bar = NowPlayingBar(this, link)
-        header = InkHeader.of(this, title(), null, *shelf.headerActions.toTypedArray())
+        header = InkHeader.of(this, title(), null)
         InkWindow.setContent(this, LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             addView(header)
@@ -84,6 +88,8 @@ class ShelfActivity : Activity() {
         }
         InkHeader.setTitle(header, content.title)
         shelf.show(content, context)
+        menu.actions = listOfNotNull(shelf.playAll, shelf.shuffle)
+        menu.visibility = if (menu.actions.isEmpty()) View.INVISIBLE else View.VISIBLE
     }
 
     private fun title(): String = when (kind) {

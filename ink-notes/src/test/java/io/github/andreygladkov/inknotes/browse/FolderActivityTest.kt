@@ -1,6 +1,7 @@
 package io.github.andreygladkov.inknotes.browse
 
 import android.app.Application
+import android.view.View
 import androidx.test.core.app.ApplicationProvider
 import io.github.andreygladkov.ink.A9_QUALIFIERS
 import io.github.andreygladkov.ink.assertPureBlackAndWhite
@@ -38,9 +39,23 @@ class FolderActivityTest {
         vault.choose(context)
         val activity = Robolectric.buildActivity(FolderActivity::class.java, FolderActivity.intent(context, "Projects")).setup().get()
         idleUntil { rows(activity).isNotEmpty() }
-        assertEquals(listOf("Ink ›", "Idea 2", "Idea 10"), rows(activity))
+        assertEquals(listOf("Ink\u00A0›", "Idea 2", "Idea 10"), rows(activity))
         assertTrue(contentRoot(activity).find<InkTextView>().any { it.text.toString() == "Projects" })
         assertPureBlackAndWhite(render(contentRoot(activity)))
+    }
+
+    @Test fun theArrowOfAFolderStaysWithTheEndOfItsName() {
+        val vault = TestVault(temp.root)
+        vault.write("Projects/Рецепты бабушки Константины из Преображенского района/Plan.md")
+        vault.choose(context)
+        val activity = Robolectric.buildActivity(FolderActivity::class.java, FolderActivity.intent(context, "Projects")).setup().get()
+        idleUntil { rows(activity).isNotEmpty() }
+        val row = contentRoot(activity).find<InkButton>().first { it.isShown && it.text.endsWith("›") }
+        for (width in 300..800 step 4) {
+            row.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY), View.MeasureSpec.UNSPECIFIED)
+            val lastLine = row.text.substring(row.layout.getLineStart(row.lineCount - 1))
+            assertTrue(lastLine.length > 3, "$width: '$lastLine'")
+        }
     }
 
     @Test fun anEmptyFolderSaysSo() {

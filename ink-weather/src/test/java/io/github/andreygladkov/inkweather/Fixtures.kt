@@ -28,12 +28,12 @@ object Fixtures {
      * Hourly for 64 hours from midnight UTC, then six-hourly to ten days. An hour's temperature is −5° plus its hour in
      * Moscow; the hour of [NOW] has [current] instead. Symbols cycle through clear sky, partly cloudy, rain and light snow.
      */
-    fun forecast(current: Double = -3.4, feelsLike: Double = -7.6, symbol: String = "cloudy", temperatures: Boolean = true): String {
+    fun forecast(current: Double = -3.4, feelsLike: Double = -7.6, symbol: String = "cloudy", temperatures: Boolean = true, shift: Double = 0.0): String {
         val hourly = (0 until HOURLY).map { i ->
             val time = START.plusSeconds(i * 3600L)
             val local = (i + MOSCOW_OFFSET_HOURS) % 24
             val isNow = time == NOW.minusSeconds(20 * 60)
-            val temperature = if (isNow) current else -5.0 + local
+            val temperature = if (isNow) current else shift - 5.0 + local
             val code = if (isNow) symbol else cycled(i, local)
             val mm = if (isNow) 0.4 else when (i % 4) { 2 -> 0.6; 3 -> 0.2; else -> 0.0 }
             step(time, temperature.takeIf { temperatures }, code, hourMm = mm, span = Span(code, temperature + 2, temperature - 1, 1.2),
@@ -41,7 +41,7 @@ object Fixtures {
         }
         val sixHourly = (0 until 30).map { j ->
             val time = START.plusSeconds((HOURLY + 2 + j * 6) * 3600L)
-            step(time, j.toDouble(), "cloudy", span = Span(listOf("rain", "clearsky_day", "snow", "fog")[j % 4], j + 3.0, j - 2.0, 2.0))
+            step(time, j.toDouble(), "cloudy", span = Span(listOf("rain", "clearsky_day", "snow", "fog")[j % 4], shift + j + 3.0, shift + j - 2.0, 2.0))
         }
         return metNo(hourly + sixHourly)
     }

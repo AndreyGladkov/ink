@@ -17,29 +17,28 @@ import androidx.annotation.StringRes
 import androidx.core.view.isVisible
 import io.github.andreygladkov.ink.eink.InkStyle
 import io.github.andreygladkov.ink.search.SearchQuery
+import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkEditText
 import io.github.andreygladkov.ink.ui.InkHeader
+import io.github.andreygladkov.ink.ui.iconButton
 import io.github.andreygladkov.inklauncher.HomeActivity
 import io.github.andreygladkov.inklauncher.R
 
 /**
- * A screen title with a magnifier; the magnifier swaps the title for a queryField and reports every change of the query.
- * [hiddenUntilOpened] leaves out the title, and the magnifier for the screen to place as [magnifier] elsewhere: the
- * header shows only while searching.
+ * A screen's [title], given way to a query field that reports every change of the query while searching; without a title
+ * the header shows only then. The magnifier that opens the search, and the cross that closes it in the same place, are
+ * [button]s for the end of the screen's page rows.
  */
 class SearchHeader(
     private val activity: HomeActivity,
-    title: String,
-    @StringRes hint: Int,
-    leading: View?,
-    actions: List<View> = emptyList(),
-    private val hiddenUntilOpened: Boolean = false,
+    private val title: String?,
+    @StringRes private val hint: Int,
     private val onQuery: (SearchQuery) -> Unit,
 ) : LinearLayout(activity) {
-    private val titleView = InkHeader.title(activity, title)
+    private val titleView = InkHeader.title(activity, title.orEmpty())
     private val queryField = InkEditText(activity).apply {
         visibility = GONE
-        this.hint = SpannableString(context.getString(hint)).apply {
+        this.hint = SpannableString(context.getString(this@SearchHeader.hint)).apply {
             setSpan(RelativeSizeSpan(InkStyle.SECONDARY_SCALE), 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
         }
         imeOptions = EditorInfo.IME_ACTION_SEARCH or EditorInfo.IME_FLAG_NO_EXTRACT_UI
@@ -57,11 +56,8 @@ class SearchHeader(
         })
         setOnFocusChangeListener { _, focused -> onFieldFocus(focused) }
     }
-    private val openButton = InkHeader.button(activity, R.drawable.ic_search, activity.getString(hint)) { open() }
-
-    /** Shown whenever the header would show it, but placed by the screen; only without a title in the header. */
-    val magnifier: View get() = openButton.also { check(hiddenUntilOpened) }
-    private val closeButton = InkHeader.button(activity, R.drawable.ic_close, activity.getString(R.string.close_search)) { close() }.apply { visibility = GONE }
+    private val buttons = mutableListOf<InkButton>()
+    private var closes = false
 
     init {
         orientation = VERTICAL
@@ -69,10 +65,20 @@ class SearchHeader(
             addView(titleView)
             addView(queryField, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER_VERTICAL))
         }
-        val buttons = listOfNotNull(openButton.takeUnless { hiddenUntilOpened }, closeButton) + actions
-        addView(InkHeader.of(activity, center, leading, *buttons.toTypedArray()))
-        if (hiddenUntilOpened) visibility = GONE
+        addView(InkHeader.of(activity, center, null))
+        isVisible = title != null
         setOnApplyWindowInsetsListener { _, insets -> insets.also { onKeyboard(it.isVisible(WindowInsets.Type.ime())) } }
+    }
+
+    fun button(): View = iconButton(activity, 0, "").apply {
+        setOnClickListener { if (closes) close() else open() }
+        buttons += this
+        showOn(this)
+    }
+
+    private fun showOn(button: InkButton) {
+        button.icon = if (closes) R.drawable.ic_close else R.drawable.ic_search
+        button.contentDescription = activity.getString(if (closes) R.string.close_search else hint)
     }
 
     private var keyboardShown = false
@@ -100,8 +106,8 @@ class SearchHeader(
     }
 
     private fun showCloseButton(shown: Boolean) {
-        closeButton.isVisible = shown
-        openButton.isVisible = !shown
+        closes = shown
+        buttons.forEach(::showOn)
     }
 
     fun setTitle(title: String) {
@@ -121,7 +127,7 @@ class SearchHeader(
         if (!queryField.text.isNullOrEmpty()) queryField.text = null
         showCloseButton(false)
         titleView.visibility = VISIBLE
-        if (hiddenUntilOpened) visibility = GONE
+        isVisible = title != null
         return true
     }
 

@@ -17,6 +17,9 @@ import io.github.andreygladkov.ink.eink.InkStyle
 import io.github.andreygladkov.ink.find
 import io.github.andreygladkov.ink.idleUntil
 import io.github.andreygladkov.ink.inkPrefs
+import io.github.andreygladkov.ink.menuButton
+import io.github.andreygladkov.ink.menuItem
+import io.github.andreygladkov.ink.openMenu
 import io.github.andreygladkov.ink.openTab
 import io.github.andreygladkov.ink.render
 import io.github.andreygladkov.ink.selectedTab
@@ -26,10 +29,18 @@ import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkPagedList
 import io.github.andreygladkov.ink.ui.InkTabBar
 import io.github.andreygladkov.ink.ui.InkTextView
+import io.github.andreygladkov.ink.windowLeft
 import io.github.andreygladkov.inkgallery.FakeMedia.Row
 import io.github.andreygladkov.inkgallery.grid.AlbumActivity
 import io.github.andreygladkov.inkgallery.viewer.Actions
 import io.github.andreygladkov.inkgallery.viewer.ViewerActivity
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNotSame
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import org.junit.After
 import org.junit.Before
 import org.junit.runner.RunWith
@@ -38,13 +49,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertNotNull
-import kotlin.test.assertNotSame
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -248,7 +252,7 @@ class MainActivityTest {
         assertEquals("Выбрано: 2", activity.title())
     }
 
-    @Test fun pickingKeepsTheGridInPlaceWithItsBarOverTheTabsAndPageRow() {
+    @Test fun pickingKeepsTheGridInPlaceWithTheCountOverTheTabsAndActionsInThePageRow() {
         shadowOf(context).grantPermissions(Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO)
         val activity = launch()
         idleUntil { activity.cells().isNotEmpty() }
@@ -264,8 +268,9 @@ class MainActivityTest {
         render(root)
         assertEquals(listOf(gridTop, gridHeight), listOf(IntArray(2).also(activity.grid()::getLocationInWindow)[1], activity.grid().height))
         assertFalse(tabs.isShown)
-        val cancel = activity.barButton("Отмена")
-        assertTrue(IntArray(2).also(cancel::getLocationInWindow)[1] > gridTop + gridHeight / 2)
+        assertTrue(root.menuButton("Поделиться").windowLeft() < root.menuButton("Действия").windowLeft())
+        assertEquals(listOf("Удалить", "Отмена"), root.openMenu().map { it.text.toString() })
+        assertTrue(IntArray(2).also(root.menuButton("Действия")::getLocationInWindow)[1] >= gridTop + gridHeight)
     }
 
     @Test fun cancelOrBackEndsPicking() {
@@ -273,7 +278,7 @@ class MainActivityTest {
         val activity = launch()
         idleUntil { activity.cells().isNotEmpty() }
         activity.longPress(activity.cells()[0])
-        activity.barButton("Отмена").performClick()
+        contentRoot(activity).menuItem("Отмена").performClick()
         assertEquals("Фото", activity.title())
         assertFalse(activity.cells()[0].isSelected)
         activity.longPress(activity.cells()[0])
@@ -294,7 +299,7 @@ class MainActivityTest {
         assertEquals<List<android.net.Uri>?>(listOf(FakeMedia.uri(20), FakeMedia.uri(18)),
             androidx.core.content.IntentCompat.getParcelableArrayListExtra(send, Intent.EXTRA_STREAM, android.net.Uri::class.java))
 
-        activity.barButton("Удалить").performClick()
+        contentRoot(activity).menuItem("Удалить").performClick()
         assertEquals(listOf(FakeMedia.uri(20), FakeMedia.uri(18)), FakeMedia.deleteRequests)
         FakeMedia.rows.removeAll { it.id == 20L || it.id == 18L }
         activity.deliverResult(Actions.REQUEST_DELETE, Activity.RESULT_OK)
@@ -309,8 +314,23 @@ class MainActivityTest {
         idleUntil { album.cells().isNotEmpty() }
         album.longPress(album.cells()[0])
         assertEquals("Выбрано: 1", album.title())
-        album.barButton("Удалить").performClick()
+        contentRoot(album).menuItem("Удалить").performClick()
         assertEquals(listOf(FakeMedia.uri(20)), FakeMedia.deleteRequests)
+    }
+
+    @Test fun theRightToManageMediaGivenWhilePickingMakesTheGalleryAsk() {
+        shadowOf(context).grantPermissions(Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO)
+        val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+        val activity = controller.get()
+        idleUntil { activity.cells().isNotEmpty() }
+        activity.longPress(activity.cells()[0])
+        controller.pause()
+        allowManagingMedia(context, true)
+        controller.resume()
+        val delete = contentRoot(activity).menuItem("Удалить")
+        delete.performClick()
+        assertEquals("Удалить?", delete.text.toString())
+        assertTrue(FakeMedia.deleteRequests.isEmpty())
     }
 
     @Test fun theGalleryAsksItselfOnlyWhenTheSystemWillNot() {
@@ -319,10 +339,11 @@ class MainActivityTest {
         val activity = launch()
         idleUntil { activity.cells().isNotEmpty() }
         activity.longPress(activity.cells()[0])
-        activity.barButton("Удалить").performClick()
-        assertTrue(contentRoot(activity).find<InkTextView>().any { it.isShown && it.text.toString() == "Удалить?" })
+        val delete = contentRoot(activity).menuItem("Удалить")
+        delete.performClick()
+        assertEquals("Удалить?", delete.text.toString())
         assertTrue(FakeMedia.deleteRequests.isEmpty())
-        activity.barButton("Удалить").performClick()
+        delete.performClick()
         assertEquals(listOf(FakeMedia.uri(20)), FakeMedia.deleteRequests)
     }
 
@@ -350,8 +371,9 @@ class MainActivityTest {
         val shown = album.cells()
         album.longPress(shown[0])
         render(contentRoot(album))
-        val gridBottom = IntArray(2).also(album.grid()::getLocationInWindow)[1] + album.grid().height
-        assertTrue(IntArray(2).also(album.barButton("Удалить")::getLocationInWindow)[1] >= gridBottom)
+        val lastRow = album.cells().last()
+        val gridBottom = IntArray(2).also(lastRow::getLocationInWindow)[1] + lastRow.height
+        assertTrue(IntArray(2).also(album.barButton("Действия")::getLocationInWindow)[1] >= gridBottom)
         assertTrue(album.cells().zip(shown).all { (now, before) -> now === before }, "the page was laid out again")
     }
 

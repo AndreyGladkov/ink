@@ -33,8 +33,10 @@
     <string name="tab_folders">Ordner</string>
     <string name="tab_artists">Interpreten</string>
     <string name="tab_albums">Alben</string>
+    <string name="folder_changed">Der Ordner hat sich geändert. Neu einlesen</string>
     <string name="reindex">Bibliothek neu einlesen</string>
     <string name="search">Suche</string>
+    <string name="search_hint">Interpret, Album oder Titel</string>
     <string name="search_nothing">Nichts gefunden</string>
     <string name="reading_tags">Tags werden gelesen… %1$d / %2$d</string>
     <string name="no_artists">Kein Titel nennt seinen Interpreten</string>

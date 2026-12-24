@@ -34,7 +34,6 @@ class PhotoGrid(private val context: Context, private val onOpen: (Item) -> Unit
     var photos: List<Item> = emptyList()
         private set
     var onSelectionChanged: (() -> Unit)? = null
-    var onPageShown: (() -> Unit)? = null
     private val selected = LinkedHashSet<Uri>()
 
     val isSelecting: Boolean get() = selected.isNotEmpty()
@@ -63,10 +62,7 @@ class PhotoGrid(private val context: Context, private val onOpen: (Item) -> Unit
 
     /** After the shown page is laid out, so its own thumbnails are asked for before the next page's. */
     init {
-        view.onPageShown = {
-            view.post(::fetchNextPage)
-            onPageShown?.invoke()
-        }
+        view.onPageShown = { view.post(::fetchNextPage) }
     }
 
     /**

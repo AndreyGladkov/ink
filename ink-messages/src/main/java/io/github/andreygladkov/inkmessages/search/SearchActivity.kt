@@ -146,10 +146,7 @@ class SearchActivity : Activity() {
         setPadding(dp(PADDING_DP), dp(SECTION_GAP_DP), dp(PADDING_DP), dp(TITLE_GAP_DP))
     }
 
-    private fun header() = InkHeader.of(this, FrameLayout(this).apply {
-        setPadding(0, dp(FIELD_GAP_DP), dp(PADDING_DP), dp(FIELD_GAP_DP))
-        addView(field)
-    }, null)
+    private fun header() = InkHeader.ofField(this, field)
 
     private fun dp(value: Float) = (value * resources.displayMetrics.density).roundToInt()
 
@@ -163,7 +160,6 @@ class SearchActivity : Activity() {
         /** Results wait for a pause in typing, since every redraw costs the e-ink panel a refresh. */
         private const val TYPING_PAUSE_MS = 400L
         private const val PADDING_DP = 12f
-        private const val FIELD_GAP_DP = 8f
         private const val SECTION_GAP_DP = 12f
         private const val TITLE_GAP_DP = 4f
 

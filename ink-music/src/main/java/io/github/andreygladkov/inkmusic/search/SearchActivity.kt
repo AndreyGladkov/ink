@@ -12,7 +12,6 @@ import android.text.InputType
 import android.text.TextWatcher
 import android.view.View
 import android.view.inputmethod.EditorInfo
-import android.widget.FrameLayout
 import android.widget.LinearLayout
 import io.github.andreygladkov.ink.eink.InkStyle
 import io.github.andreygladkov.ink.files.DocumentTree
@@ -74,10 +73,7 @@ class SearchActivity : Activity() {
         }
         InkWindow.setContent(this, LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            addView(InkHeader.of(this@SearchActivity, FrameLayout(this@SearchActivity).apply {
-                setPadding(0, 0, dp(PADDING_DP), 0)
-                addView(field)
-            }, null))
+            addView(InkHeader.ofField(this@SearchActivity, field))
             addView(reading)
             addView(results.view, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
             addView(pageRow, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
@@ -132,7 +128,7 @@ class SearchActivity : Activity() {
         }
         results.show(
             found.artists.map { Shelf.artistEntry(context, it) } + found.albums.map { Shelf.albumEntry(context, it, withArtist = true) } + tracks,
-            showsEmpty = query.isNotBlank(),
+            empty = if (query.isBlank()) R.string.search_hint else R.string.search_nothing,
         )
     }
 

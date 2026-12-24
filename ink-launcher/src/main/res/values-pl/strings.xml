@@ -36,6 +36,7 @@
     <string name="add_folder">Folder</string>
     <string name="new_page">Nowa strona</string>
     <string name="launcher_settings">Ustawienia launchera</string>
+    <string name="pin_shortcut">Dodać „%1$s” do ekranu głównego?</string>
     <string name="add_to_home">Dodaj do ekranu głównego</string>
     <string name="app_info">Informacje o aplikacji</string>
     <string name="uninstall">Odinstaluj</string>

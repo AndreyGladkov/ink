@@ -14,11 +14,13 @@
     <string name="no_notes">Nie ma jeszcze notatek</string>
     <string name="yesterday">wczoraj</string>
     <string name="note_unreadable">Nie można otworzyć tej notatki</string>
+    <string name="note_loading">Otwieram notatkę…</string>
     <string name="note_empty">Ta notatka jest pusta</string>
     <string name="settings_vault">Sejf</string>
 
     <string name="vault_folder">Folder: %1$s</string>
     <string name="search">Szukaj</string>
+    <string name="search_hint">Nazwa, tekst lub #tag</string>
     <string name="search_nothing">Nic nie znaleziono</string>
     <string name="reading_vault_progress">Czytam sejf… %1$d / %2$d</string>
     <string name="backlinks">Linkują tu (%1$d)</string>

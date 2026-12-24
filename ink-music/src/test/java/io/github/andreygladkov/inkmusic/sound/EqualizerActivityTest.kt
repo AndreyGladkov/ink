@@ -44,6 +44,12 @@ class EqualizerActivityTest {
 
     @After fun forget() = EqualizerSpec.forget()
 
+    @Test fun theArrowGoesBack() {
+        val activity = open()
+        contentRoot(activity).find<InkButton>().single { it.contentDescription == "Назад" }.performClick()
+        assertTrue(activity.isFinishing)
+    }
+
     @Test fun whileOffItShowsOnlyTheSwitch() {
         val activity = open()
         assertTrue("Аудиокниги всегда играют без эквалайзера." in texts(activity))

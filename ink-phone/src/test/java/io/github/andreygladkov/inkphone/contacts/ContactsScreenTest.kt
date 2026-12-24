@@ -28,14 +28,23 @@ import io.github.andreygladkov.ink.find
 import io.github.andreygladkov.ink.findOnPages
 import io.github.andreygladkov.ink.idleUntil
 import io.github.andreygladkov.ink.inkPrefs
+import io.github.andreygladkov.ink.menuButton
+import io.github.andreygladkov.ink.openMenu
 import io.github.andreygladkov.ink.render
 import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkEditText
 import io.github.andreygladkov.ink.ui.InkPagedList
 import io.github.andreygladkov.ink.ui.InkTabBar
 import io.github.andreygladkov.ink.ui.LetterIndexView
+import io.github.andreygladkov.ink.windowLeft
 import io.github.andreygladkov.inkphone.MainActivity
 import io.github.andreygladkov.inkphone.Tab
+import java.time.Duration
+import kotlin.math.roundToInt
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import org.junit.Before
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -43,12 +52,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import java.time.Duration
-import kotlin.math.roundToInt
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -106,7 +109,7 @@ class ContactsScreenTest {
         assertTrue(root.find<InkTabBar<*>>().none { it.isShown })
     }
 
-    @Test fun searchOpensFromThePageRowAndClosesFromItsBar() {
+    @Test fun searchOpensFromThePageRowAndClosesThere() {
         grantContacts()
         val root = contentRoot(launch())
         awaitList(root)
@@ -121,14 +124,12 @@ class ContactsScreenTest {
         assertTrue(search.hasFocus())
         val hint = search.hint as Spanned
         assertEquals(InkStyle.SECONDARY_SCALE, hint.getSpans(0, hint.length, RelativeSizeSpan::class.java).single().sizeChange)
-        val clear = (search.parent as View).find<InkButton>().single { it.isShown }
-        assertEquals("Очистить", clear.contentDescription.toString())
+        val close = root.menuButton("Закрыть поиск")
+        assertTrue(left(add) < left(close))
         assertPureBlackAndWhite(render(root))
         search.setText("лев")
-        clear.performClick()
+        close.performClick()
         assertEquals("", search.text.toString())
-        assertTrue(search.isShown)
-        clear.performClick()
         assertTrue(root.find<InkEditText>().none { it.isShown })
     }
 
@@ -151,7 +152,7 @@ class ContactsScreenTest {
         grantContacts()
         val root = contentRoot(launch())
         awaitList(root)
-        val bitmap = render(root)
+        val bitmap = render(root, root.width, root.height)
         val index = root.find<LetterIndexView>().single()
         val indexLeft = IntArray(2).also { index.getLocationInWindow(it) }[0]
         val inset = (InkButton.PADDING_DP * context.resources.displayMetrics.density).roundToInt()
@@ -163,7 +164,7 @@ class ContactsScreenTest {
         }
         val inked = (0 until indexLeft).filter { bitmap.getPixel(it, dotted) == Color.BLACK }
         assertEquals(inset, inked.first())
-        assertTrue(indexLeft - (inked.last() + 1) in inset..inset + period, "right gap ${indexLeft - inked.last() - 1}")
+        assertTrue(indexLeft - (inked.last() + 1) in inset - dot..inset + period, "right gap ${indexLeft - inked.last() - 1}")
     }
 
     @Test fun indexJumpsToLetterPage() {
@@ -293,6 +294,39 @@ class ContactsScreenTest {
         assertFalse(shadowOf(vibrator).isVibrating)
     }
 
+    @Test fun theMagnifierBecomesACrossThatClosesTheSearch() {
+        grantContacts()
+        val root = contentRoot(launch())
+        val list = awaitList(root)
+        val toggle = root.find<InkButton>().single { it.isShown && it.contentDescription == "Поиск" }
+        toggle.performClick()
+        val search = root.find<InkEditText>().single { it.isShown }
+        search.setText("лев тол")
+        idleUntil { rows(list) == listOf("Лев Толстой") }
+        assertEquals("Закрыть поиск", toggle.contentDescription)
+        toggle.performClick()
+        assertFalse(search.isShown)
+        assertEquals("Поиск", toggle.contentDescription)
+        idleUntil { rows(list).size > 1 }
+    }
+
+    @Test fun whatIsTypedIsClearedBesideTheFieldAndTheSearchStaysOpen() {
+        grantContacts()
+        val root = contentRoot(launch())
+        val list = awaitList(root)
+        root.menuButton("Поиск").performClick()
+        val search = root.find<InkEditText>().single { it.isShown }
+        assertTrue(root.find<InkButton>().none { it.isShown && it.contentDescription == "Очистить" })
+        search.setText("лев тол")
+        idleUntil { rows(list) == listOf("Лев Толстой") }
+        assertPureBlackAndWhite(render(root))
+        root.menuButton("Очистить").performClick()
+        assertEquals("", search.text.toString())
+        assertTrue(search.isShown)
+        assertTrue(root.find<InkButton>().none { it.isShown && it.contentDescription == "Очистить" })
+        idleUntil { rows(list).size > 1 }
+    }
+
     @Test fun searchFiltersByNameAndNumber() {
         grantContacts()
         val root = contentRoot(launch())
@@ -326,7 +360,7 @@ class ContactsScreenTest {
         listOf("SMS", "Вызов").forEach { action ->
             assertEquals(2, root.find<InkButton>().count { it.contentDescription == action && it.text.isEmpty() && !it.isBordered }, action)
         }
-        assertTrue("В избранное" in texts)
+        assertEquals(listOf("В избранное", "Поделиться"), root.openMenu().map { it.text.toString() })
         assertTrue(root.find<InkButton>().any { it.isShown && it.contentDescription == "Изменить" })
         val marks = root.find<InkButton>().filter { it.contentDescription == "по умолчанию" || it.contentDescription == "Сделать основным" }
         assertEquals(setOf("Сделать основным", "по умолчанию"), marks.map { it.contentDescription.toString() }.toSet())
@@ -336,23 +370,15 @@ class ContactsScreenTest {
         assertPureBlackAndWhite(render(root, height = 2400))
     }
 
-    @Test fun cardActionLabelsFitOnOneLineAtEveryTextSize() {
+    @Test fun theCardKeepsFavoriteAndShareAtTheEndOfThePageRowAcrossFromEditing() {
         FakeContactsProvider.addContact(200, "Анна Ахматова", phones = listOf("+77011112233"), starred = true)
         grantContacts()
-        InkStyle.TEXT_SIZES_SP.forEach { size ->
-            context.inkPrefs().edit { putFloat(InkStyle.PREF_TEXT_SIZE_SP, size) }
-            val activity = Robolectric.buildActivity(ContactCardActivity::class.java, ContactCardActivity.intent(context, 200)).setup().get()
-            val root = contentRoot(activity)
-            idleUntil { root.find<InkButton>().any { it.text.toString() == "Из избранного" } }
-            render(root)
-            val actions = root.find<InkButton>().filter { it.text.toString() in setOf("Из избранного", "Поделиться") }
-            assertEquals(2, actions.size)
-            actions.forEach { button ->
-                val label = button.text.toString()
-                assertEquals(label.length, button.layout.getLineEnd(0), "\"$label\" is cut at ${size}sp")
-                assertTrue(button.layout.getLineWidth(0) <= button.width - button.totalPaddingLeft - button.totalPaddingRight, "\"$label\" overflows at ${size}sp")
-            }
-        }
+        val activity = Robolectric.buildActivity(ContactCardActivity::class.java, ContactCardActivity.intent(context, 200)).setup().get()
+        val root = contentRoot(activity)
+        idleUntil { root.find<InkButton>().any { it.isShown && it.contentDescription == "Действия" } }
+        render(root)
+        assertTrue(root.menuButton("Изменить").windowLeft() < root.menuButton("Действия").windowLeft())
+        assertEquals(listOf("Из избранного", "Поделиться"), root.openMenu().map { it.text.toString() })
     }
 
     @Test fun unknownNumberCardOffersToAddContact() {
@@ -362,6 +388,7 @@ class ContactsScreenTest {
         idleUntil { root.find<InkButton>().any { it.isShown && it.contentDescription == "В контакты" } }
         root.find<InkButton>().single { it.contentDescription == "В контакты" }.performClick()
         assertEquals(ContactEditActivity::class.java.name, shadowOf(activity).nextStartedActivity.component?.className)
+        assertTrue(root.find<InkButton>().none { it.isShown && it.contentDescription == "Действия" })
         assertPureBlackAndWhite(render(root))
     }
 

@@ -33,8 +33,10 @@
     <string name="tab_folders">Foldery</string>
     <string name="tab_artists">Wykonawcy</string>
     <string name="tab_albums">Albumy</string>
+    <string name="folder_changed">Folder się zmienił. Wczytaj ponownie</string>
     <string name="reindex">Wczytaj bibliotekę ponownie</string>
     <string name="search">Szukaj</string>
+    <string name="search_hint">Wykonawca, album lub utwór</string>
     <string name="search_nothing">Nic nie znaleziono</string>
     <string name="reading_tags">Wczytywanie tagów… %1$d / %2$d</string>
     <string name="no_artists">Żaden utwór nie podaje wykonawcy</string>

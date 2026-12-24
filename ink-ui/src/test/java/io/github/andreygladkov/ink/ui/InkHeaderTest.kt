@@ -41,6 +41,15 @@ class InkHeaderTest {
         assertPureBlackAndWhite(render(header, height = 300))
     }
 
+    @Test fun aFieldInTheHeaderIsClearOfItsEdges() {
+        val field = InkEditText(context).apply { isBordered = true }
+        val header = InkHeader.ofField(context, field)
+        header.measure(View.MeasureSpec.makeMeasureSpec(800, View.MeasureSpec.EXACTLY), View.MeasureSpec.UNSPECIFIED)
+        header.layout(0, 0, 800, header.measuredHeight)
+        val frame = field.parent as View
+        assertTrue(field.top > 0 && field.bottom < frame.height && field.right < frame.width, "${field.top}..${field.bottom} of ${frame.height}")
+    }
+
     @Test fun theTitleCanBeChangedInPlace() {
         val header = InkHeader.of(context, "Избранное", null)
         InkHeader.setTitle(header, "Контакты")

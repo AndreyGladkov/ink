@@ -36,6 +36,7 @@
     <string name="add_folder">Папка</string>
     <string name="new_page">Новая страница</string>
     <string name="launcher_settings">Настройки лаунчера</string>
+    <string name="pin_shortcut">Добавить «%1$s» на главный экран?</string>
     <string name="add_to_home">На главный экран</string>
     <string name="app_info">О приложении</string>
     <string name="uninstall">Удалить</string>

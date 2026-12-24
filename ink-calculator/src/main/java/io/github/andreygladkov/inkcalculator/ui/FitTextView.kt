@@ -12,7 +12,7 @@ import io.github.andreygladkov.inkcalculator.calc.OPERATORS
  * Takes the largest of [scales] at which [content] fits on one line, and wraps at the smallest. Of lines that do not
  * fit [roomPx] the last ones are shown, as that is where typing goes on.
  */
-class FitTextView(context: Context, private val scales: List<Float>) : InkTextView(context) {
+class FitTextView(context: Context, var scales: List<Float>) : InkTextView(context) {
     private val probe = Paint()
 
     var content = ""

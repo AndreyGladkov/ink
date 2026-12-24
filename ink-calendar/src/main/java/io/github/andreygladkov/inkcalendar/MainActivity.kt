@@ -106,18 +106,13 @@ class MainActivity : Activity() {
             isBold = true
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
-            setPadding(dp(InkButton.PADDING_DP), 0, dp(InkButton.PADDING_DP), 0)
+            val padding = dp(InkButton.PADDING_DP)
+            setPadding(padding, dp(DAY_PADDING_DP), padding, dp(DAY_PADDING_DP))
         }
-        toToday = InkButton(this).apply {
-            setText(R.string.today)
-            isBordered = false
-            paddingDp = TODAY_PADDING_DP
-            setPadding(dp(InkButton.PADDING_DP), paddingTop, dp(InkButton.PADDING_DP), paddingBottom)
-            minHeight = 0
-            setOnClickListener { goToday() }
-        }
+        toToday = iconButton(this, R.drawable.ic_today, getString(R.string.today)).apply { setOnClickListener { goToday() } }
         list = InkPagedList(this).apply {
             addFooterView(newEvent, atStart = true)
+            addFooterView(toToday)
             setPageNumberAction(InkR.drawable.ic_settings, getString(InkR.string.settings)) { startActivity(SettingsActivity.intent(this@MainActivity)) }
         }
         val pageRow = list.detachFooter()
@@ -146,19 +141,13 @@ class MainActivity : Activity() {
      */
     private fun calendarBody() = object : LinearLayout(this) {
         private val monthFrame = SwipeFrame(this@MainActivity, ::step).apply { addView(grid) }
-        private val dayRow: View
         private val events: View
         private var fittedTo: List<Int>? = null
 
         init {
             orientation = VERTICAL
             addView(monthFrame, wide())
-            dayRow = LinearLayout(this@MainActivity).apply {
-                gravity = Gravity.CENTER_VERTICAL
-                addView(dayLabel, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
-                addView(toToday)
-            }
-            addView(dayRow, wide())
+            addView(dayLabel, wide())
             addView(InkHeader.line(this@MainActivity))
             events = FrameLayout(this@MainActivity).apply {
                 addView(list)
@@ -176,7 +165,7 @@ class MainActivity : Activity() {
             val measured = listOf(width, height, grid.weeksOfMonth)
             if (measured == fittedTo) return
             fittedTo = measured
-            val room = height - heightOf(dayRow, width) - dp(InkStyle.LINE_DP)
+            val room = height - heightOf(dayLabel, width) - dp(InkStyle.LINE_DP)
             val row = heightOf(sampleRow(titleLines = 1), width)
             val tallRow = heightOf(sampleRow(titleLines = EventRow.MAX_TITLE_LINES), width)
             val divider = DottedDrawable(this@MainActivity).intrinsicHeight
@@ -290,6 +279,7 @@ class MainActivity : Activity() {
         calendar.visibility = if (granted) View.VISIBLE else View.GONE
         permission.visibility = if (granted) View.GONE else View.VISIBLE
         newEvent.visibility = if (granted) View.VISIBLE else View.GONE
+        toToday.visibility = if (granted && selected != today) View.VISIBLE else View.INVISIBLE
         floating.name(monthTitle, MonthGrid.title(month, locale))
         if (!granted) return gate.bind(grant)
         askOnce()
@@ -299,7 +289,6 @@ class MainActivity : Activity() {
         val occurrences = EventStore.of(this).occurrences(first, until, zone)
         grid.show(month, today, selected, (occurrences.flatMap { it.days(zone) } + tasks.map { it.due }).groupingBy { it }.eachCount())
         dayLabel.wordings = listOf(format.day(selected), format.compactDay(selected))
-        toToday.visibility = if (selected == today) View.INVISIBLE else View.VISIBLE
         val rows = Occurrence.onDay(occurrences, selected, zone).map(::row) + DueTask.onDay(tasks, selected).map(::row)
         empty.visibility = if (rows.isEmpty()) View.VISIBLE else View.GONE
         list.setAdapter(object : InkPagedList.Adapter {
@@ -397,7 +386,7 @@ class MainActivity : Activity() {
         const val TASK_BOX_DP = 24f
         const val STATE_SELECTED = "selected"
         const val PADDING_DP = 16f
-        const val TODAY_PADDING_DP = 10f
+        const val DAY_PADDING_DP = 10f
         const val MOST_EVENTS = 3
         val MONTH_SCALES = listOf(1f, 0.85f, 0.75f, 0.65f)
     }

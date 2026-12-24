@@ -34,7 +34,7 @@ class FolderScreen(private val activity: HomeActivity, private val folderId: Lon
         grid.removeAllViews()
         folder.apps.drop(page * capacity).take(capacity).forEachIndexed { index, app ->
             grid.add(activity.tileView(app).apply {
-                setOnClickListener { activity.launch(app.app) }
+                setOnClickListener { activity.launch(app) }
                 setOnLongClickListener {
                     activity.menus.folderApp(app)
                     true

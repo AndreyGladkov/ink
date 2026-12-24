@@ -3,9 +3,13 @@ package io.github.andreygladkov.inklauncher.ui
 import android.app.Application
 import android.graphics.Color
 import android.os.VibratorManager
+import androidx.core.graphics.get
 import androidx.test.core.app.ApplicationProvider
 import io.github.andreygladkov.ink.A9_QUALIFIERS
+import io.github.andreygladkov.ink.SMALL_QUALIFIERS
 import io.github.andreygladkov.ink.assertPureBlackAndWhite
+import io.github.andreygladkov.ink.eink.InkStyle
+import io.github.andreygladkov.ink.inkPrefs
 import io.github.andreygladkov.ink.render
 import io.github.andreygladkov.inklauncher.screentime.TimeKind
 import org.junit.runner.RunWith
@@ -33,6 +37,14 @@ class KindToggleTest {
         val node = toggle.createAccessibilityNodeInfo()
         assertEquals("Всего", toggle.contentDescription)
         assertTrue(node.isCheckable && !node.isChecked)
+    }
+
+    @Config(qualifiers = SMALL_QUALIFIERS)
+    @Test fun everyNameFitsHalfASmallScreenInTheLargestBoldText() {
+        context.inkPrefs().edit().putFloat(InkStyle.PREF_TEXT_SIZE_SP, InkStyle.TEXT_SIZES_SP.max()).putInt(InkStyle.PREF_WEIGHT, 700).commit()
+        val toggles = TimeKind.entries.map { kind -> KindToggle(context, kind) { _, _ -> }.apply { setBackgroundColor(Color.WHITE) } }
+        val images = toggles.map { render(it, 216, 60) }
+        images.forEach { image -> assertTrue((210 until 216).all { x -> (0 until 60).all { y -> image[x, y] == Color.WHITE } }) }
     }
 
     @Test fun pressingItVibratesLikeAButton() {

@@ -36,6 +36,7 @@
     <string name="add_folder">Carpeta</string>
     <string name="new_page">Nueva página</string>
     <string name="launcher_settings">Ajustes del launcher</string>
+    <string name="pin_shortcut">¿Añadir «%1$s» a la pantalla de inicio?</string>
     <string name="add_to_home">Añadir a inicio</string>
     <string name="app_info">Información de la aplicación</string>
     <string name="uninstall">Desinstalar</string>

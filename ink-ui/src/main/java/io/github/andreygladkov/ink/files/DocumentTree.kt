@@ -67,6 +67,12 @@ class DocumentTree(private val resolver: ContentResolver, val uri: Uri) {
 
     fun documentUri(documentId: String): Uri = DocumentsContract.buildDocumentUriUsingTree(uri, documentId)
 
+    /** Null when the document cannot be read, 0 when its provider tells no date. */
+    fun modified(documentId: String): Long? = runCatching {
+        resolver.query(documentUri(documentId), arrayOf(DocumentsContract.Document.COLUMN_LAST_MODIFIED), null as Bundle?, null)
+            ?.use { if (it.moveToFirst()) it.getLong(0) else null }
+    }.getOrNull()
+
     fun children(documentId: String): List<Document> {
         val children = DocumentsContract.buildChildDocumentsUriUsingTree(uri, documentId)
         val cursor = resolver.query(children, COLUMNS, null as Bundle?, null) ?: throw FileNotFoundException(children.toString())

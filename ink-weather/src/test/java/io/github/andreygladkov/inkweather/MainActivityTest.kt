@@ -5,6 +5,7 @@ import android.app.Application
 import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
+import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.test.core.app.ApplicationProvider
 import io.github.andreygladkov.ink.A9_QUALIFIERS
@@ -188,6 +189,22 @@ class MainActivityTest {
         settle(root)
         assertTrue("−3°" !in texts(activity))
         assertNothingCut(root)
+    }
+
+    @Config(qualifiers = SMALL_QUALIFIERS)
+    @Test fun daysAndHoursAreWholeInTheLargestBoldTextInAFrost() {
+        context.inkPrefs().edit().putFloat(InkStyle.PREF_TEXT_SIZE_SP, InkStyle.TEXT_SIZES_SP.max()).putInt(InkStyle.PREF_WEIGHT, 700).commit()
+        store.add(Fixtures.MOSCOW)
+        cache.save(Fixtures.MOSCOW.id, Fixtures.forecast(shift = -40.0), Fixtures.NOW, Source.MET_NO)
+        val root = contentRoot(open())
+        settle(root)
+        val shown = root.find<InkTextView>().filter { it.isShown && it.text.isNotEmpty() }
+        assertTrue(shown.any { it.text.toString() == "Сегодня" })
+        assertTrue(shown.any { it.text.startsWith("−2") && !it.text.contains('/') })
+        shown.filter { it.maxLines == 1 && it.parent is LinearLayout }.forEach { view ->
+            val room = view.width - view.paddingLeft - view.paddingRight
+            assertTrue(view.paint.measureText(view.text.toString()) <= room, "'${view.text}' does not fit $room")
+        }
     }
 
     @Test fun aForecastThatHasRunOutAndCannotBeRefreshedOffersARetry() {

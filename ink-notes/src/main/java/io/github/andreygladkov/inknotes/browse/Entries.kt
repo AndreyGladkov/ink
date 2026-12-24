@@ -12,6 +12,8 @@ import java.time.ZonedDateTime
 import io.github.andreygladkov.ink.R as InkR
 
 object Entries {
+    private const val NO_BREAK_SPACE = '\u00A0'
+
     fun folder(activity: Activity, listing: Listing, folder: String): List<EntryList.Entry> =
         listing.subfolders(folder).map { path ->
             EntryList.Entry("folder:$path", folderLabel(activity, Listing.nameOf(path))) { activity.startActivity(FolderActivity.intent(activity, path)) }
@@ -25,7 +27,7 @@ object Entries {
         }
 
     private fun folderLabel(activity: Activity, name: String): CharSequence {
-        val label = SpannableStringBuilder(name).append(' ')
+        val label = SpannableStringBuilder(name).append(NO_BREAK_SPACE)
         val start = label.length
         label.append('›')
         label.setSpan(IconSpan(activity, InkR.drawable.ic_chevron_right), start, label.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)

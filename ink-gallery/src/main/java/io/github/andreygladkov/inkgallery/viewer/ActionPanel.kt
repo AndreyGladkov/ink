@@ -18,7 +18,7 @@ import io.github.andreygladkov.inkgallery.media.MediaAccess
 import kotlin.math.roundToInt
 
 /**
- * The row of labelled actions at the bottom of a photo, a video or the picked items of a grid. The system asks before
+ * The row of labelled actions at the bottom of a photo or a video. The system asks before
  * a deletion in its own dialog; only with the "manage media" right, which takes that dialog away, Delete asks on the
  * spot: the row gives way to the question with Delete and Cancel. It keeps its room, so the panel does not change height.
  */

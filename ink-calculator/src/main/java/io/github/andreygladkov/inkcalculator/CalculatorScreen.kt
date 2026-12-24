@@ -60,7 +60,8 @@ class CalculatorScreen(private val activity: Activity) : LinearLayout(activity) 
     /**
      * The keys must not move under the fingers, so their height is set by the screen and the text size alone. They
      * shrink below their usual least height only where the last row would not fit, as in split screen. The
-     * expression then gets the room over them, but for a line of history unless that leaves it a single line.
+     * expression then gets the room over them: on one line it leaves place for a line of history, and wrapped it may
+     * take that place too. History that has no place for a whole line is hidden rather than cut.
      */
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         if (MeasureSpec.getMode(heightMeasureSpec) != MeasureSpec.UNSPECIFIED) {
@@ -77,18 +78,21 @@ class CalculatorScreen(private val activity: Activity) : LinearLayout(activity) 
             val missing = heightOf(keypad, width) + shortEntryHeight(width) - height
             val withHistory = keyHeightWithout(missing + TAPE_LINES * dp(TAPE_LINE_DP)).coerceAtLeast(keypad.minKeyHeight)
             keypad.keyHeight = minOf(withHistory, keyHeightWithout(missing))
+            val lineRoom = height - heightOf(keypad, width) - lineHeight(PREVIEW_SCALES, width) - dp(TAPE_LINE_DP)
+            expression.scales = EXPRESSION_SCALES.filter { lineHeight(listOf(it), width) <= lineRoom }.ifEmpty { EXPRESSION_SCALES.takeLast(1) }
         }
         val room = height - heightOf(keypad, width) - heightOf(preview, width)
-        val twoLines = 2 * heightOf(FitTextView(activity, EXPRESSION_SCALES.takeLast(1)).apply { content = "0" }, width)
+        val twoLines = 2 * lineHeight(EXPRESSION_SCALES.takeLast(1), width)
         expression.roomPx = maxOf(room - dp(TAPE_LINE_DP), minOf(room, twoLines))
+        tape.visibility = if (room - heightOf(expression, width) >= dp(TAPE_LINE_DP)) VISIBLE else INVISIBLE
     }
 
     private fun keyHeightWithout(missing: Int) =
         (keypad.fullKeyHeight - (missing.coerceAtLeast(0) + keypad.rowCount - 1) / keypad.rowCount).coerceAtLeast(0)
 
-    private fun shortEntryHeight(width: Int) = listOf(EXPRESSION_SCALES, PREVIEW_SCALES).sumOf { scales ->
-        heightOf(FitTextView(activity, scales).apply { content = "0" }, width)
-    }
+    private fun shortEntryHeight(width: Int) = lineHeight(EXPRESSION_SCALES, width) + lineHeight(PREVIEW_SCALES, width)
+
+    private fun lineHeight(scales: List<Float>, width: Int) = heightOf(FitTextView(activity, scales).apply { content = "0" }, width)
 
     private fun heightOf(view: View, width: Int): Int {
         view.measure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED))

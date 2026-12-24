@@ -13,27 +13,37 @@ import kotlin.math.max
 import kotlin.math.roundToInt
 
 /**
- * Turns a track's picture, embedded or from its folder, into a black and white bitmap that fits [sizePx]. A new
+ * Turns a track's picture, embedded or from its folder, into a black and white bitmap that fits [sizePx] or, on a small screen, the size asked for with [fit]. A new
  * request drops the result of an older one, so a slow cover never shows over the next track.
  */
-class CoverLoader(private val context: Context, private val sizePx: Int, private val onLoaded: (Bitmap?) -> Unit) {
+class CoverLoader(private val context: Context, private var sizePx: Int, private val onLoaded: (Bitmap?) -> Unit) {
     private val main = Handler(Looper.getMainLooper())
     private var shown: Any? = null
+    private var metadata = MediaMetadata.EMPTY
 
     fun load(metadata: MediaMetadata) {
+        this.metadata = metadata
         val data = metadata.artworkData
         val uri = metadata.artworkUri
-        val key: Any? = data?.contentHashCode() ?: uri
+        val picture: Any? = data?.contentHashCode() ?: uri
+        val key = picture?.let { it to sizePx }
         if (key == shown) return
         shown = key
         if (key == null) return onLoaded(null)
+        val size = sizePx
         worker.execute {
-            val cover = runCatching { decode(data, uri)?.let(::dither) }.getOrNull()
+            val cover = runCatching { decode(data, uri, size)?.let { dither(it, size) } }.getOrNull()
             main.post { if (shown == key) onLoaded(cover) }
         }
     }
 
-    private fun decode(data: ByteArray?, uri: Uri?): Bitmap? {
+    fun fit(sizePx: Int) {
+        if (sizePx <= 0 || sizePx == this.sizePx) return
+        this.sizePx = sizePx
+        load(metadata)
+    }
+
+    private fun decode(data: ByteArray?, uri: Uri?, sizePx: Int): Bitmap? {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         read(data, uri, bounds)
         val largest = max(bounds.outWidth, bounds.outHeight)
@@ -47,7 +57,7 @@ class CoverLoader(private val context: Context, private val sizePx: Int, private
         if (data != null) BitmapFactory.decodeByteArray(data, 0, data.size, options)
         else uri?.let { context.contentResolver.openInputStream(it)?.use { input -> BitmapFactory.decodeStream(input, null, options) } }
 
-    private fun dither(source: Bitmap): Bitmap {
+    private fun dither(source: Bitmap, sizePx: Int): Bitmap {
         val scale = sizePx.toFloat() / max(source.width, source.height)
         return Dither.bitmap(source, (source.width * scale).roundToInt().coerceAtLeast(1), (source.height * scale).roundToInt().coerceAtLeast(1))
     }

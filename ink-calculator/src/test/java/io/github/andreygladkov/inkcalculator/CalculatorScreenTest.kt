@@ -99,6 +99,26 @@ class CalculatorScreenTest {
         }
     }
 
+    @Config(qualifiers = SMALL_QUALIFIERS)
+    @Test fun aLineOfHistoryIsShownWholeOrNotAtAll() {
+        (1..5).forEach { store.remember(TapeLine("$it+$it", "${it * 2}")) }
+        InkStyle.TEXT_SIZES_SP.forEach { size ->
+            context.inkPrefs().edit().putFloat(InkStyle.PREF_TEXT_SIZE_SP, size).commit()
+            store.entry = Entry()
+            val activity = open()
+            val root = contentRoot(activity)
+            val history = root.find<InkPagedList>().single()
+            val line = 36 * root.resources.displayMetrics.density
+            press(activity, "4", "5", "0", "0", "÷", "1", "2")
+            render(root, SMALL_WIDTH, SMALL_HEIGHT)
+            assertEquals(View.VISIBLE, history.visibility, "at $size")
+            assertTrue(history.height >= line, "${history.height} px of history at $size")
+            repeat(6) { press(activity, "+", *"1234567".map(Char::toString).toTypedArray()) }
+            render(root, SMALL_WIDTH, SMALL_HEIGHT)
+            assertEquals(history.height >= line, history.visibility == View.VISIBLE, "${history.height} px of history at $size")
+        }
+    }
+
     @Test fun anOperatorTypedLastEndsAtTheEdge() {
         val activity = open()
         press(activity, "2", "5", "0", "×")

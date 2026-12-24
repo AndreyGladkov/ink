@@ -9,6 +9,7 @@
     <string name="search_hint">Cerca</string>
     <string name="search_empty">Nessun risultato</string>
     <string name="clear_search">Cancella</string>
+    <string name="close_search">Chiudi ricerca</string>
     <string name="back">Indietro</string>
     <string name="card_phones">Telefoni</string>
     <string name="card_emails">Email</string>

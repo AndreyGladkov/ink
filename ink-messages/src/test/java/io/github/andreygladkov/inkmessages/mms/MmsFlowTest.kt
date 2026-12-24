@@ -19,17 +19,18 @@ import io.github.andreygladkov.inkmessages.mmslib.pdu.NotifyRespInd
 import io.github.andreygladkov.inkmessages.mmslib.pdu.PduHeaders
 import io.github.andreygladkov.inkmessages.mmslib.pdu.PduParser
 import io.github.andreygladkov.inkmessages.notify.MessageNotifications
+import io.github.andreygladkov.inkmessages.sms.ThreadState
+import kotlin.test.Test
+import kotlin.test.assertContentEquals
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import org.junit.Before
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowSmsManager
-import kotlin.test.Test
-import kotlin.test.assertContentEquals
-import kotlin.test.assertEquals
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = A9_QUALIFIERS)
@@ -41,6 +42,7 @@ class MmsFlowTest {
         TestData.installProviders()
         TestData.makeDefaultSmsApp()
         MessageNotifications.createChannels(context)
+        ThreadState.visibleThreadId = null
     }
 
     @Test fun pushStoresAPlaceholderAndAsksTheSystemToDownloadIt() {

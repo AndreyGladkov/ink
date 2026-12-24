@@ -14,6 +14,7 @@ data class AccountRef(val type: String?, val name: String?) {
     }
 }
 
+/** [numbers] start with the contact's default one, if it has one. */
 data class ContactSummary(
     val id: Long,
     val lookupKey: String,

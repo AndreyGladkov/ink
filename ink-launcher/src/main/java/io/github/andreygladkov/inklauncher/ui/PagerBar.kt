@@ -125,15 +125,16 @@ class PagerBar(context: Context, onPrev: () -> Unit, onNext: () -> Unit, onDots:
             if (count <= 1 && !isClickable) return
             val centerY = height / 2f
             val centerX = this@PagerBar.width / 2 - (parent as View).left - left
-            if (count > MAX_DOTS) {
+            val dot = (DOT_DP * density).roundToInt()
+            val step = (STEP_DP * density).roundToInt()
+            val halfWidth = (count - 1) * step / 2 + dot
+            if (count > MAX_DOTS || halfWidth > minOf(centerX, width - centerX)) {
                 text.textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, inkStyle.textSizeSp * InkStyle.SECONDARY_SCALE, resources.displayMetrics)
                 text.typeface = StemFit.typeface(text.textSize, inkStyle.weight)
                 canvas.drawText("${page + 1} / $count", centerX.toFloat(), (centerY - (text.ascent() + text.descent()) / 2).roundToInt().toFloat(), text)
                 return
             }
-            val dot = (DOT_DP * density).roundToInt()
             val small = (SMALL_DOT_DP * density).roundToInt()
-            val step = (STEP_DP * density).roundToInt()
             val first = centerX - (count - 1) * step / 2
             for (i in 0 until count) {
                 val radius = if (i == page) dot / 2f else small / 2f

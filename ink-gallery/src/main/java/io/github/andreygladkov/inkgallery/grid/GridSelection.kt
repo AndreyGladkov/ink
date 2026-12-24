@@ -8,72 +8,56 @@ import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import androidx.core.view.isInvisible
-import io.github.andreygladkov.ink.eink.InkStyle
 import io.github.andreygladkov.ink.ui.BackToStart
+import io.github.andreygladkov.ink.ui.InkAction
+import io.github.andreygladkov.ink.ui.InkActionMenu
 import io.github.andreygladkov.ink.ui.InkHeader
+import io.github.andreygladkov.ink.ui.iconButton
 import io.github.andreygladkov.inkgallery.R
-import io.github.andreygladkov.inkgallery.viewer.ActionPanel
+import io.github.andreygladkov.inkgallery.media.MediaAccess
 import io.github.andreygladkov.inkgallery.viewer.Actions
+import kotlin.math.roundToInt
 
 /**
- * Picking items of [grid]: over [header], or without one just above the actions, how many are picked, the pages and
- * Cancel, and over [footer] Share and Delete for all of them, the same row as under a photo. Back cancels too, and a
- * deletion the system confirms ends the picking and calls [onDeleted]. Everything shown for picking is laid over what
- * it replaces, and what is hidden keeps its room, so the grid keeps its size and its pages do not shift when picking
- * starts.
+ * Picking items of [grid]: how many are picked in place of [covered], and in the grid's page row Share at the start,
+ * Delete and Cancel at the end. Back cancels too, and a deletion the system confirms ends the picking and calls
+ * [onDeleted]. What is covered keeps its room, so the grid keeps its size and its pages do not shift when picking starts.
  */
 class GridSelection(
     private val activity: Activity,
     private val grid: PhotoGrid,
-    private val header: View?,
-    private val footer: View,
+    private val covered: View,
     private val onDeleted: () -> Unit,
 ) {
     private val title = InkHeader.title(activity, "").apply { fittedScale = 1f }
-    private val pages = PageTurner(activity, grid.view)
     private val back = BackToStart(activity) { grid.clearSelection() }
-    private val pageColor = InkStyle.of(activity).background
-
-    private val bar: View = InkHeader.of(
-        activity, title,
-        InkHeader.button(activity, R.drawable.ic_close, activity.getString(R.string.cancel)) { grid.clearSelection() },
-        pages,
-    ).apply {
-        setBackgroundColor(pageColor)
+    private val titleBar: View = LinearLayout(activity).apply {
+        gravity = Gravity.CENTER_VERTICAL
+        val side = (TITLE_PADDING_DP * resources.displayMetrics.density).roundToInt()
+        setPadding(side, 0, side, 0)
+        addView(title)
         isInvisible = true
     }
-
-    private val actions = ActionPanel(activity).apply {
-        add(R.drawable.ic_share, R.string.share) { Actions.share(activity, grid.selection) }
-        addDelete { Actions.askToDelete(activity, grid.selection) }
+    private val share = iconButton(activity, R.drawable.ic_share, activity.getString(R.string.share)).apply {
+        setOnClickListener { Actions.share(activity, grid.selection) }
     }
+    private val menu = InkActionMenu(activity)
 
-    private val actionsWithLine: View = LinearLayout(activity).apply {
-        orientation = LinearLayout.VERTICAL
-        setBackgroundColor(pageColor)
-        isInvisible = true
-        if (header == null) addView(bar, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
-        addView(InkHeader.line(activity))
-        addView(actions, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
-    }
-
-    /** Without a [header] there is nothing on top: the picking bar joins the actions laid over the [footer]. */
-    val top: View? = header?.let {
-        FrameLayout(activity).apply {
-            addView(it, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
-            addView(bar, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
-        }
-    }
-
-    /** The footer with the actions laid over it, as tall as the taller of the two. */
-    val bottom: View = FrameLayout(activity).apply {
-        addView(footer, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, Gravity.CENTER_VERTICAL))
-        addView(actionsWithLine, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+    val view: View = FrameLayout(activity).apply {
+        addView(covered, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+        addView(titleBar, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
     }
 
     init {
+        listOf(share, menu).forEach { it.isInvisible = true }
+        grid.view.addFooterView(share, atStart = true)
+        grid.view.addFooterView(menu)
         grid.onSelectionChanged = ::show
-        grid.onPageShown = pages::update
+    }
+
+    /** The "manage media" right may have been given or taken in the settings while the picking went on. */
+    fun onResume() {
+        menu.actions = actions()
     }
 
     /** True when the press only ended the picking. */
@@ -92,11 +76,21 @@ class GridSelection(
     private fun show() {
         val picking = grid.isSelecting
         back.isAway = picking
-        bar.isInvisible = !picking
-        header?.isInvisible = picking
-        actionsWithLine.isInvisible = !picking
-        footer.isInvisible = picking
+        covered.isInvisible = picking
+        listOf(titleBar, share, menu).forEach { it.isInvisible = !picking }
         title.text = activity.getString(R.string.selected_count, grid.selection.size)
-        actions.cancelQuestion()
+        menu.actions = actions()
+    }
+
+    /** The system asks before a deletion in its own dialog, unless the "manage media" right takes that dialog away. */
+    private fun actions() = listOf(
+        InkAction(R.drawable.ic_delete, activity.getString(R.string.delete), activity.getString(R.string.delete_confirm).takeIf { MediaAccess.canManage(activity) }) {
+            Actions.askToDelete(activity, grid.selection)
+        },
+        InkAction(R.drawable.ic_close, activity.getString(R.string.cancel)) { grid.clearSelection() },
+    )
+
+    private companion object {
+        const val TITLE_PADDING_DP = 16f
     }
 }

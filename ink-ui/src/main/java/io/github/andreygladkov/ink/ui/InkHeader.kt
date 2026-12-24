@@ -4,6 +4,7 @@ import android.content.Context
 import android.text.TextUtils
 import android.view.Gravity
 import android.view.View
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import androidx.annotation.DrawableRes
 import io.github.andreygladkov.ink.R
@@ -16,6 +17,7 @@ object InkHeader {
     private const val ICON_DP = 24f
     private const val TITLE_PADDING_DP = 16f
     private const val TITLE_GAP_DP = 4f
+    private const val FIELD_GAP_DP = 8f
     private const val TITLE_TAG = "ink_header_title"
 
     fun of(context: Context, title: String, onBack: (() -> Unit)?, vararg actions: View): LinearLayout =
@@ -39,6 +41,14 @@ object InkHeader {
         })
         addView(line(context))
     }
+
+    /** A search field in place of the title, clear of the status bar and of the line under the header, with [trailing] beside it. */
+    fun ofField(context: Context, field: InkEditText, vararg trailing: View): LinearLayout = of(context, FrameLayout(context).apply {
+        val density = resources.displayMetrics.density
+        val gap = (FIELD_GAP_DP * density).roundToInt()
+        setPadding(0, gap, if (trailing.isEmpty()) (TITLE_PADDING_DP * density).roundToInt() else 0, gap)
+        addView(field)
+    }, null, *trailing)
 
     /** Sizes [view] to the header when it is a button, so a button meant for elsewhere does not stretch the header. */
     fun fit(view: View): View = view.apply {

@@ -28,23 +28,21 @@ import android.widget.LinearLayout
 import android.window.OnBackInvokedCallback
 import android.window.OnBackInvokedDispatcher
 import androidx.core.view.isGone
+import io.github.andreygladkov.ink.R as InkR
 import io.github.andreygladkov.ink.eink.InkStyle
 import io.github.andreygladkov.ink.inkPrefs
 import io.github.andreygladkov.ink.ui.InkAction
 import io.github.andreygladkov.ink.ui.InkActionMenu
 import io.github.andreygladkov.ink.ui.InkButton
-import io.github.andreygladkov.ink.ui.InkButtonRow
 import io.github.andreygladkov.ink.ui.InkHeader
 import io.github.andreygladkov.ink.ui.InkPagedList
 import io.github.andreygladkov.ink.ui.InkTextView
 import io.github.andreygladkov.ink.ui.InkTitleView
 import io.github.andreygladkov.ink.ui.InkWindow
-import io.github.andreygladkov.ink.ui.confirmBeforeAction
 import io.github.andreygladkov.ink.ui.iconButton
 import io.github.andreygladkov.inkmessages.Labels
 import io.github.andreygladkov.inkmessages.MessageDates
 import io.github.andreygladkov.inkmessages.R
-import io.github.andreygladkov.ink.R as InkR
 import io.github.andreygladkov.inkmessages.compose.ComposeActivity
 import io.github.andreygladkov.inkmessages.contacts.Blocking
 import io.github.andreygladkov.inkmessages.contacts.ContactDirectory
@@ -80,16 +78,16 @@ class ThreadActivity : Activity() {
     private lateinit var list: InkPagedList
     private lateinit var empty: InkTextView
     private lateinit var composeBar: ComposeBar
+    private lateinit var groupNote: InkTextView
     private lateinit var callButton: InkButton
     private lateinit var menu: InkActionMenu
-    private lateinit var actionSlot: FrameLayout
     private var participants: List<Participant> = emptyList()
     private var isBlocked = false
     private var selected: Message? = null
     private var highlighted: Long? = null
     private val rows = HashMap<Long, BubbleRow>()
     private var backCallback: Any? = null
-    private var selectionControls: List<View> = emptyList()
+    private var copyButton: View? = null
     private var leavingSelection = false
     private var activeSims: List<Sim> = emptyList()
     private var shown: List<Message>? = null
@@ -115,6 +113,13 @@ class ThreadActivity : Activity() {
             visibility = View.GONE
             setBackgroundColor(InkStyle.of(this@ThreadActivity).background)
         }
+        groupNote = InkTextView(this).apply {
+            setText(R.string.group_no_reply)
+            textScale = InkStyle.SECONDARY_SCALE
+            gravity = Gravity.CENTER
+            setPadding(dp(ROW_GAP_DP), dp(ROW_GAP_DP), dp(ROW_GAP_DP), dp(ROW_GAP_DP))
+            isGone = true
+        }
         composeBar = ComposeBar(this, ::send).apply { visibility = View.GONE }
         callButton = iconButton(this, R.drawable.ic_call, getString(R.string.call)).apply {
             isGone = true
@@ -123,7 +128,6 @@ class ThreadActivity : Activity() {
         menu = InkActionMenu(this).apply { isGone = true }
         list.addFooterView(callButton, atStart = true)
         list.addFooterView(menu)
-        actionSlot = FrameLayout(this).apply { visibility = View.GONE }
         highlighted = intent.getLongExtra(EXTRA_FOCUS, -1).takeIf { it >= 0 }
         val prefilled = intent.getStringExtra(EXTRA_BODY)
         composeBar.field.setText(prefilled ?: drafts.get(threadId))
@@ -134,8 +138,8 @@ class ThreadActivity : Activity() {
                 addView(list)
                 addView(empty)
             }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+            addView(groupNote, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
             addView(composeBar, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
-            addView(actionSlot, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
             addView(pageRow, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         }
         InkWindow.setContent(this, root, underKeyboard = pageRow)
@@ -198,6 +202,7 @@ class ThreadActivity : Activity() {
         title.title = labels.title(people)
         title.shortTitle = labels.shortTitle(people)
         updateCallButton()
+        groupNote.isGone = people.size < 2
         if (selected == null) updateComposeBar()
         if (SmsRole.isDefault(this) && messages.any(Message::isUnread)) ThreadState.markRead(this, threadId)
         if (messages == shown) return updateMenu()
@@ -274,8 +279,8 @@ class ThreadActivity : Activity() {
     }
 
     private fun updateMenu() {
-        menu.actions = if (SmsRole.isDefault(this)) availableActions() else emptyList()
-        menu.isGone = selected != null || menu.actions.isEmpty()
+        menu.actions = if (SmsRole.isDefault(this)) selected?.let(::actionsOn) ?: availableActions() else emptyList()
+        menu.isGone = menu.actions.isEmpty()
     }
 
     private fun availableActions(): List<InkAction> = listOfNotNull(
@@ -284,6 +289,20 @@ class ThreadActivity : Activity() {
         participants.singleOrNull()?.let { blockAction(it.address) },
         InkAction(InkR.drawable.ic_delete, getString(R.string.delete_thread), getString(R.string.delete_confirm), ::deleteThread),
     )
+
+    private fun actionsOn(message: Message): List<InkAction> = listOfNotNull(
+        InkAction(R.drawable.ic_forward, getString(R.string.forward)) { forward(message) }.takeIf { message.text.isNotEmpty() },
+        InkAction(InkR.drawable.ic_delete, getString(R.string.delete), getString(R.string.delete_message_confirm)) {
+            val app = applicationContext
+            Loader.executor.execute { MessageEdits(app.contentResolver).delete(message) }
+            clearSelection()
+        },
+    )
+
+    private fun forward(message: Message) {
+        startActivity(Intent(this, ComposeActivity::class.java).putExtra(Intent.EXTRA_TEXT, message.text))
+        clearSelection()
+    }
 
     private fun blockAction(address: String) =
         if (isBlocked) InkAction(InkR.drawable.ic_check, getString(R.string.unblock)) { toggleBlock(address) }
@@ -323,10 +342,12 @@ class ThreadActivity : Activity() {
         rows.forEach { (key, row) -> row.isHighlighted = key == message.key }
         updateCallButton()
         updateMenu()
-        if (composeBar.visibility == View.VISIBLE) drafts.set(threadId, composeBar.field.text.toString())
+        if (composeBar.visibility == View.VISIBLE) {
+            drafts.set(threadId, composeBar.field.text.toString())
+            // It keeps its room, so the messages do not move under the finger that picks one of them.
+            composeBar.visibility = View.INVISIBLE
+        }
         getSystemService(InputMethodManager::class.java)?.hideSoftInputFromWindow(composeBar.windowToken, 0)
-        composeBar.visibility = View.GONE
-        val isDefault = SmsRole.isDefault(this)
         val text = message.text.takeIf(String::isNotEmpty)
         val copy = iconButton(this, R.drawable.ic_copy, getString(R.string.copy)).apply {
             isEnabled = text != null
@@ -335,30 +356,9 @@ class ThreadActivity : Activity() {
                 clearSelection()
             }
         }
-        val delete = iconButton(this, InkR.drawable.ic_delete, getString(R.string.delete)).apply {
-            iconPosition = InkButton.IconPosition.START
-            maxLines = 1
-            isEnabled = isDefault
-            confirmBeforeAction(R.string.delete_message_confirm, onArmed = { isBordered = true }) {
-                val app = applicationContext
-                Loader.executor.execute { MessageEdits(app.contentResolver).delete(message) }
-                clearSelection()
-            }
-        }
-        val forward = InkButton(this).apply {
-            setText(R.string.forward)
-            isEnabled = text != null && isDefault
-            setOnClickListener {
-                startActivity(Intent(this@ThreadActivity, ComposeActivity::class.java).putExtra(Intent.EXTRA_TEXT, text))
-                clearSelection()
-            }
-        }
-        removeSelectionControls()
+        removeCopyButton()
         list.addFooterView(copy, atStart = true)
-        list.addFooterView(delete)
-        actionSlot.addView(buttonRow(forward, maxLabelScale = 1f))
-        selectionControls = listOf(copy, delete, actionSlot)
-        actionSlot.visibility = View.VISIBLE
+        copyButton = copy
         list.isPagerHidden = true
         watchBack(true)
     }
@@ -367,9 +367,8 @@ class ThreadActivity : Activity() {
         selected = null
         highlighted = null
         rows.values.forEach { it.isHighlighted = false }
-        actionSlot.visibility = View.GONE
         list.isPagerHidden = false
-        removeSelectionControls()
+        removeCopyButton()
         updateCallButton()
         updateMenu()
         updateComposeBar()
@@ -377,16 +376,15 @@ class ThreadActivity : Activity() {
         watchBack(false)
     }
 
-    private fun removeSelectionControls() {
-        selectionControls.filter { it !== actionSlot }.forEach { (it.parent as? ViewGroup)?.removeView(it) }
-        selectionControls = emptyList()
-        actionSlot.removeAllViews()
+    private fun removeCopyButton() {
+        copyButton?.let { (it.parent as? ViewGroup)?.removeView(it) }
+        copyButton = null
     }
 
     /** While a message is selected, a tap anywhere but on its actions only leaves the selection. */
     override fun dispatchTouchEvent(event: MotionEvent): Boolean {
         if (event.actionMasked == MotionEvent.ACTION_DOWN) {
-            leavingSelection = selected != null && selectionControls.none { it.isUnder(event) }
+            leavingSelection = selected != null && listOfNotNull(copyButton, menu).none { it.isUnder(event) }
         }
         if (!leavingSelection) return super.dispatchTouchEvent(event)
         if (event.actionMasked == MotionEvent.ACTION_UP) clearSelection()
@@ -406,11 +404,6 @@ class ThreadActivity : Activity() {
         val dispatcher = onBackInvokedDispatcher
         (backCallback as? OnBackInvokedCallback)?.let(dispatcher::unregisterOnBackInvokedCallback)
         backCallback = if (enabled) OnBackInvokedCallback { clearSelection() }.also { dispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, it) } else null
-    }
-
-    private fun buttonRow(vararg buttons: InkButton, maxLabelScale: Float) = InkButtonRow(this, dp(ROW_GAP_DP), maxLabelScale).apply {
-        setPadding(dp(ROW_GAP_DP), dp(ROW_GAP_DP), dp(ROW_GAP_DP), dp(ROW_GAP_DP))
-        buttons.forEach(::addButton)
     }
 
     private fun attachmentView(attachment: Attachment, isOutgoing: Boolean): View {

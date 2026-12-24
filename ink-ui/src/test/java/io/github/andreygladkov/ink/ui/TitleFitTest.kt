@@ -41,6 +41,12 @@ class TitleFitTest {
         assertTrue(title.text.endsWith("…"), title.text.toString())
     }
 
+    @Test fun aWordWiderThanTheRowIsBrokenAfterItsHyphens() {
+        val title = InkTitleView(context, 3).apply { title = "Петропавловск-Камчатский" }.measured(220)
+        assertEquals(listOf("Петропавловск-", "Камчатский"), title.lines())
+        assertEquals("Петропавловск-Камчатский", title.measured(460).text.toString())
+    }
+
     @Test fun aShortNameStaysAsItIs() {
         val title = InkTitleView(context, 2).apply { title = "Мама" }.measured(300)
         assertEquals("Мама", title.text.toString())

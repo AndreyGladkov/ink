@@ -2,8 +2,10 @@ package io.github.andreygladkov.inklauncher.ui
 
 import android.app.Application
 import android.graphics.Color
+import android.view.View.MeasureSpec
 import androidx.test.core.app.ApplicationProvider
 import io.github.andreygladkov.ink.A9_QUALIFIERS
+import io.github.andreygladkov.ink.SMALL_QUALIFIERS
 import io.github.andreygladkov.ink.assertPureBlackAndWhite
 import io.github.andreygladkov.ink.eink.InkStyle
 import io.github.andreygladkov.ink.pixels
@@ -54,6 +56,17 @@ class ScreenTimeChartTest {
         fun inkIn(xs: IntRange) = xs.sumOf { x -> (0 until height).count { pixels[it * width + x] == ink } }
         val half = width / 2
         assertTrue(inkIn(half until width) > inkIn(0 until half))
+    }
+
+    @Test fun onATallScreenTheChartTakesItsFullHeight() = assertEquals(180f, wantedHeightDp(), 1f)
+
+    @Config(qualifiers = SMALL_QUALIFIERS)
+    @Test fun onAShortScreenTheChartLeavesRoomForTheDays() = assertEquals(128f, wantedHeightDp(), 1f)
+
+    private fun wantedHeightDp(): Float {
+        val chart = ScreenTimeChart(context)
+        chart.measure(MeasureSpec.makeMeasureSpec(480, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED))
+        return chart.measuredHeight / context.resources.displayMetrics.density
     }
 
     private companion object {

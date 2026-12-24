@@ -66,7 +66,7 @@ class MainActivityTest {
         vault.choose(context)
         val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
         idleUntil { rows(activity).isNotEmpty() }
-        assertEquals(listOf("Archive ›", "Projects ›", "Alpha", "Zettel"), rows(activity))
+        assertEquals(listOf("Archive\u00A0›", "Projects\u00A0›", "Alpha", "Zettel"), rows(activity))
         assertPureBlackAndWhite(render(contentRoot(activity)))
     }
 
@@ -78,7 +78,7 @@ class MainActivityTest {
         val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
         idleUntil { rows(activity).isNotEmpty() }
 
-        row(activity, "Projects ›").performClick()
+        row(activity, "Projects\u00A0›").performClick()
         val folder = shadowOf(activity).nextStartedActivity
         assertEquals(FolderActivity::class.java.name, folder.component?.className)
 

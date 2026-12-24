@@ -52,7 +52,7 @@ class IconRepository(private val context: Context, private val catalog: AppCatal
     fun isInverted(pack: String) = prefs.getBoolean(LauncherPrefs.packInvertKey(pack), false)
 
     fun tile(tile: LabeledTile, sizePx: Int, style: InkStyle, fallbackLabel: String): Bitmap = when (tile) {
-        is AppTile -> app(tile.app, tile.icon, sizePx, style, fallbackLabel)
+        is AppTile -> app(tile.app, tile.shownIcon, sizePx, style, fallbackLabel)
         is FolderTile -> tile.icon?.let { custom(it, sizePx, style) } ?: folder(tile, sizePx, style)
     }
 
@@ -91,7 +91,7 @@ class IconRepository(private val context: Context, private val catalog: AppCatal
 
     private fun folder(folder: FolderTile, sizePx: Int, style: InkStyle): Bitmap {
         val mini = InkIcons.folderCellSize(sizePx, linePx())
-        val minis = folder.apps.take(FOLDER_PREVIEW).map { app(it.app, it.icon, mini, style, framed = false) }
+        val minis = folder.apps.take(FOLDER_PREVIEW).map { app(it.app, it.shownIcon, mini, style, framed = false) }
         return InkIcons.folder(sizePx, linePx(), style.cornerRadiusDp * density, minis)
     }
 

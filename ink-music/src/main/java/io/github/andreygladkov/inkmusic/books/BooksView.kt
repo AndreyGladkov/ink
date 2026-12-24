@@ -69,7 +69,10 @@ class BooksView(private val activity: Activity, private val link: PlayerLink, pr
         val tree = folder().tree ?: return showMessage(R.string.books_needed, canChoose = true)
         val cached = Libraries.books.cached(tree)
         if (cached != null) show(tree, cached) else showMessage(R.string.reading_books, canChoose = false)
-        Libraries.books.refresh(tree) { found -> onFound(tree, found) }
+        Libraries.books.refresh(tree) { found ->
+            onFound(tree, found)
+            Libraries.books.checkForChanges(tree, onLoaded)
+        }
     }
 
     private fun onFound(tree: DocumentTree, found: Library?) {

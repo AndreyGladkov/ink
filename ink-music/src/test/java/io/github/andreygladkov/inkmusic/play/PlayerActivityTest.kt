@@ -1,6 +1,7 @@
 package io.github.andreygladkov.inkmusic.play
 
 import android.app.Activity
+import android.app.Application
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.drawable.BitmapDrawable
@@ -8,18 +9,28 @@ import android.os.Looper
 import android.view.MotionEvent
 import android.widget.ImageView
 import androidx.core.graphics.createBitmap
-import androidx.test.core.app.ApplicationProvider
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.test.core.app.ApplicationProvider
 import io.github.andreygladkov.ink.A9_QUALIFIERS
+import io.github.andreygladkov.ink.SMALL_HEIGHT
+import io.github.andreygladkov.ink.SMALL_QUALIFIERS
+import io.github.andreygladkov.ink.SMALL_WIDTH
 import io.github.andreygladkov.ink.assertPureBlackAndWhite
 import io.github.andreygladkov.ink.contentRoot
+import io.github.andreygladkov.ink.eink.InkStyle
 import io.github.andreygladkov.ink.find
 import io.github.andreygladkov.ink.idleUntil
+import io.github.andreygladkov.ink.inkPrefs
+import io.github.andreygladkov.ink.menuButton
+import io.github.andreygladkov.ink.menuItem
+import io.github.andreygladkov.ink.openMenu
 import io.github.andreygladkov.ink.render
 import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkTextView
+import io.github.andreygladkov.ink.windowLeft
+import io.github.andreygladkov.inkmusic.MainActivity
 import io.github.andreygladkov.inkmusic.R
 import io.github.andreygladkov.inkmusic.TestPlayer
 import io.github.andreygladkov.inkmusic.books.Book
@@ -27,6 +38,13 @@ import io.github.andreygladkov.inkmusic.sound.EqualizerActivity
 import io.github.andreygladkov.inkmusic.sound.Sound
 import java.io.ByteArrayOutputStream
 import java.time.Duration
+import kotlin.math.abs
+import kotlin.math.roundToInt
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import org.junit.After
 import org.junit.Before
 import org.junit.runner.RunWith
@@ -35,12 +53,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
-import kotlin.math.abs
-import kotlin.math.roundToInt
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -94,18 +106,22 @@ class PlayerActivityTest {
 
         assertEquals(listOf(R.drawable.ic_skip_previous, R.drawable.ic_play, R.drawable.ic_skip_next),
             contentRoot(activity).find<InkButton>().filter { it.isShown && it.iconSizeDp > 30f }.map { it.icon })
-        described(activity, "Перемешать").performClick()
+        val root = contentRoot(activity)
+        val row = listOf("Назад", "Очередь", "Действия").map { root.menuButton(it).windowLeft() }
+        assertEquals(row.sorted(), row)
+        assertTrue(row[0] < root.width / 4 && row[1] > root.width / 2, "$row")
+        root.menuItem("Перемешать").performClick()
         assertTrue(player.shuffle)
-        idleUntil { described(activity, "Перемешать").isSelected }
+        idleUntil { root.menuItem("Перемешать").isSelected }
 
-        described(activity, "Повтор: нет").performClick()
+        root.menuItem("Повтор: нет").performClick()
         assertEquals(Player.REPEAT_MODE_ALL, player.repeat)
-        idleUntil { contentRoot(activity).find<InkButton>().any { it.contentDescription == "Повтор: все" && it.isSelected } }
-        described(activity, "Повтор: все").performClick()
+        idleUntil { root.openMenu().any { it.text.toString() == "Повтор: все" && it.isSelected } }
+        root.menuItem("Повтор: все").performClick()
         assertEquals(Player.REPEAT_MODE_ONE, player.repeat)
-        idleUntil { contentRoot(activity).find<InkButton>().any { it.contentDescription == "Повтор: один" && it.icon == R.drawable.ic_repeat_one } }
-        assertPureBlackAndWhite(render(contentRoot(activity)))
-        described(activity, "Повтор: один").performClick()
+        idleUntil { root.openMenu().any { it.text.toString() == "Повтор: один" && it.icon == R.drawable.ic_repeat_one } }
+        assertPureBlackAndWhite(render(root))
+        root.menuItem("Повтор: один").performClick()
         assertEquals(Player.REPEAT_MODE_OFF, player.repeat)
     }
 
@@ -139,12 +155,28 @@ class PlayerActivityTest {
         assertEquals(QueueActivity::class.java.name, shadowOf(activity).nextStartedActivity.component?.className)
     }
 
+    @Test fun theArrowGoesBackToTheScreenThePlayerWasOpenedFrom() {
+        val activity = Robolectric.buildActivity(PlayerActivity::class.java).setup().get()
+        shadowOf(activity).setIsTaskRoot(false)
+        described(activity, "Назад").performClick()
+        assertTrue(activity.isFinishing)
+        assertNull(shadowOf(activity).nextStartedActivity)
+    }
+
+    @Test fun withNothingUnderThePlayerTheArrowOpensTheTabs() {
+        val activity = Robolectric.buildActivity(PlayerActivity::class.java).setup().get()
+        shadowOf(activity).setIsTaskRoot(true)
+        described(activity, "Назад").performClick()
+        assertTrue(activity.isFinishing)
+        assertEquals(MainActivity::class.java.name, shadowOf(activity).nextStartedActivity.component?.className)
+    }
+
     @Test fun theEqualizerButtonOpensTheEqualizerAndShowsWhetherItIsOn() {
         player.load("a")
         val screen = Robolectric.buildActivity(PlayerActivity::class.java).setup()
         val activity = screen.get()
         idleUntil { "a" in texts(activity) }
-        val equalizer = described(activity, "Эквалайзер")
+        val equalizer = contentRoot(activity).menuItem("Эквалайзер")
         assertEquals(R.drawable.ic_equalizer, equalizer.icon)
         assertFalse(equalizer.isSelected)
         equalizer.performClick()
@@ -153,7 +185,7 @@ class PlayerActivityTest {
         screen.pause().stop()
         Sound.save(ApplicationProvider.getApplicationContext(), Sound(isOn = true))
         screen.restart().start().resume()
-        idleUntil { equalizer.isSelected }
+        idleUntil { contentRoot(activity).menuItem("Эквалайзер").isSelected }
     }
 
     @Test fun withAnEmptyQueueNothingPlays() {
@@ -206,10 +238,8 @@ class PlayerActivityTest {
     }
 
     @Test fun anEmbeddedPictureIsShownInBlackAndWhite() {
-        val picture = createBitmap(300, 200).apply { eraseColor(Color.rgb(120, 160, 200)) }
-        val png = ByteArrayOutputStream().also { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
         player.load("a")
-        player.tags[0] = MediaMetadata.Builder().setArtworkData(png, MediaMetadata.PICTURE_TYPE_FRONT_COVER).build()
+        player.tags[0] = MediaMetadata.Builder().setArtworkData(picture(300, 200), MediaMetadata.PICTURE_TYPE_FRONT_COVER).build()
         player.update()
         val activity = Robolectric.buildActivity(PlayerActivity::class.java).setup().get()
         val cover = contentRoot(activity).find<ImageView>().single()
@@ -225,12 +255,55 @@ class PlayerActivityTest {
         idleUntil { !cover.isShown }
     }
 
+    private fun picture(width: Int, height: Int): ByteArray {
+        val picture = createBitmap(width, height).apply { eraseColor(Color.rgb(120, 160, 200)) }
+        return ByteArrayOutputStream().also { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
+    }
+
+    @Config(qualifiers = SMALL_QUALIFIERS)
+    @Test fun onASmallScreenTheCoverGivesWayToTheChapterAndTheTime() {
+        assertNothingIsCut("Глава 1", "Александр Пушкин", "Капитанская дочка")
+    }
+
+    @Config(qualifiers = SMALL_QUALIFIERS)
+    @Test fun longNamesInTheLargestTextLeaveTheTimeOnASmallScreen() = assertLongNamesLeaveTheTime(SMALL_WIDTH, SMALL_HEIGHT)
+
+    @Test fun longNamesInTheLargestTextLeaveTheTime() = assertLongNamesLeaveTheTime(824, 1648)
+
+    private fun assertLongNamesLeaveTheTime(width: Int, height: Int) {
+        ApplicationProvider.getApplicationContext<Application>().inkPrefs().edit()
+            .putFloat(InkStyle.PREF_TEXT_SIZE_SP, InkStyle.TEXT_SIZES_SP.max()).putInt(InkStyle.PREF_WEIGHT, 700).commit()
+        assertNothingIsCut("Концерт для фортепиано с оркестром № 1 си-бемоль минор, часть первая: Allegro non troppo e molto maestoso",
+            "Государственный академический симфонический оркестр имени Е. Ф. Светланова",
+            "Полное собрание симфоний, увертюр и концертов, том второй", width, height)
+    }
+
+    private fun assertNothingIsCut(title: String, artist: String, album: String, width: Int = SMALL_WIDTH, height: Int = SMALL_HEIGHT) {
+        player.load(title, "Глава 2", ids = (1..2).map { Book.chapterId("Дюна", "Дюна/$it.mp3") })
+        player.tags[0] = MediaMetadata.Builder().setArtist(artist).setAlbumTitle(album)
+            .setArtworkData(picture(300, 300), MediaMetadata.PICTURE_TYPE_FRONT_COVER).build()
+        player.update()
+        val activity = Robolectric.buildActivity(PlayerActivity::class.java).setup().get()
+        val root = contentRoot(activity)
+        val cover = root.find<ImageView>().single()
+        idleUntil {
+            render(root, width, height)
+            cover.isShown && (cover.height == 0 || (cover.drawable as? BitmapDrawable)?.bitmap?.height == cover.height)
+        }
+        val density = activity.resources.displayMetrics.density
+        assertTrue(cover.height == 0 || cover.height >= 40 * density - 1, "${cover.height}")
+        val texts = root.find<InkTextView>().filter { it !is InkButton && it.isShown && it.text.isNotEmpty() }
+        assertTrue(texts.any { it.text.toString() == "Глава 1 из 2" } && texts.any { " / " in it.text })
+        texts.forEach { assertTrue(it.height >= it.paddingTop + it.layout.height + it.paddingBottom, "'${it.text}' is cut to ${it.height}") }
+    }
+
     @Test fun aBookHasChapterJumpSpeedAndSleepControlsInPlaceOfShuffleAndRepeat() {
         player.load("Глава 1", "Глава 2", "Глава 3", at = 1, ids = (1..3).map { Book.chapterId("Дюна", "Дюна/$it.mp3") })
         player.positionMs = 20_000
         val activity = Robolectric.buildActivity(PlayerActivity::class.java).setup().get()
         idleUntil { "Глава 2 из 3" in texts(activity) }
-        assertTrue(contentRoot(activity).find<InkButton>().none { it.isShown && it.contentDescription in setOf("Перемешать", "Повтор: нет", "Эквалайзер") })
+        assertTrue(contentRoot(activity).find<InkButton>().none { it.isShown && it.contentDescription == "Действия" })
+        assertTrue(described(activity, "Очередь").isShown)
         assertPureBlackAndWhite(render(contentRoot(activity)))
 
         described(activity, "Назад на 30 секунд").performClick()

@@ -9,20 +9,24 @@ import android.widget.TextView
 
 private const val ELLIPSIS = "…"
 private const val CUT_STEP = 0.02f
+private val AFTER_HYPHEN = Regex("(?<=-)")
+private val BREAK_AT_HYPHEN = Regex("(?<=[^ \n]-)\n")
 
 /**
  * [title] cut to [maxLines] lines of [roomPx], with [suffix] kept whole after the cut. A word wider than the room
- * starts on a line of its own: Android would otherwise fill the end of the line before it with a piece of that word.
+ * starts on a line of its own: Android would otherwise fill the end of the line before it with a piece of that word. Still too
+ * wide, it is broken after its hyphens.
  */
 internal fun TextView.fittedTitle(title: String, roomPx: Int, maxLines: Int, suffix: String = ""): String {
     val broken = if (maxLines == 1) title else title.split(' ').fold("") { line, word ->
-        if (line.isEmpty()) word else line + (if (paint.measureText(word) > roomPx) '\n' else ' ') + word
+        val isWide = paint.measureText(word) > roomPx
+        (if (line.isEmpty()) "" else line + if (isWide) '\n' else ' ') + if (isWide) brokenAtHyphens(word, roomPx) else word
     }
     if (titleLayout(broken + suffix, roomPx).lineCount <= maxLines) return broken + suffix
     val layout = titleLayout(broken, roomPx)
     val lastStart = layout.getLineStart(minOf(maxLines, layout.lineCount) - 1)
     val head = broken.substring(0, lastStart)
-    val rest = broken.substring(lastStart).replace('\n', ' ')
+    val rest = unbroken(broken.substring(lastStart))
     // The line breaker may measure the cut text a little wider than ellipsize did, so the room is narrowed until it fits.
     return generateSequence(roomPx - paint.measureText(suffix)) { it - roomPx * CUT_STEP }.takeWhile { it > 0 }.firstNotNullOfOrNull { room ->
         val last = "${TextUtils.ellipsize(rest, TextPaint(paint), room, TextUtils.TruncateAt.END)}$suffix"
@@ -30,6 +34,12 @@ internal fun TextView.fittedTitle(title: String, roomPx: Int, maxLines: Int, suf
             ?: (head.trimEnd() + '\n' + last).takeIf { head.isNotEmpty() && titleLayout(it, roomPx).lineCount <= maxLines }
     } ?: (head + ELLIPSIS + suffix)
 }
+
+private fun TextView.brokenAtHyphens(word: String, roomPx: Int) = word.split(AFTER_HYPHEN).fold("") { lines, part ->
+    if (lines.isEmpty() || paint.measureText(lines.substringAfterLast('\n') + part) <= roomPx) lines + part else "$lines\n$part"
+}
+
+private fun unbroken(text: String) = text.replace(BREAK_AT_HYPHEN, "").replace('\n', ' ')
 
 private fun TextView.titleLayout(text: String, roomPx: Int) = StaticLayout.Builder.obtain(text, 0, text.length, paint, roomPx)
     .setBreakStrategy(breakStrategy)
@@ -68,7 +78,7 @@ class InkTitleView(context: Context, private val maxTitleLines: Int) : InkTextVi
         val room = MeasureSpec.getSize(widthMeasureSpec) - paddingLeft - paddingRight
         if (room > 0 && MeasureSpec.getMode(widthMeasureSpec) != MeasureSpec.UNSPECIFIED) {
             val whole = fittedTitle(title, room, maxTitleLines, suffix)
-            val isCut = whole.replace('\n', ' ') != title + suffix
+            val isCut = unbroken(whole) != title + suffix
             val fitted = if (isCut && shortTitle.isNotEmpty()) fittedTitle(shortTitle, room, maxTitleLines, suffix) else whole
             if (fitted != text.toString()) text = fitted
         }

@@ -17,6 +17,13 @@ object ThreadState {
         Loader.executor.execute { updateRead(app, threadId) }
     }
 
+    /** The messages stay unread, but the next notification of their thread does not repeat them. */
+    fun updateSeen(context: Context, smsIds: List<Long>, mmsIds: List<Long>) {
+        val seen = ContentValues().apply { put(Sms.SEEN, 1) }
+        if (smsIds.isNotEmpty()) runCatching { context.contentResolver.update(Sms.CONTENT_URI, seen, "${Sms._ID} IN (${smsIds.joinToString(",")})", null) }
+        if (mmsIds.isNotEmpty()) runCatching { context.contentResolver.update(Mms.CONTENT_URI, seen, "${Mms._ID} IN (${mmsIds.joinToString(",")})", null) }
+    }
+
     fun updateRead(context: Context, threadId: Long) {
         val read = ContentValues().apply {
             put(Sms.READ, 1)

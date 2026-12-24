@@ -12,6 +12,8 @@ import io.github.andreygladkov.ink.A9_QUALIFIERS
 import io.github.andreygladkov.ink.contentRoot
 import io.github.andreygladkov.ink.find
 import io.github.andreygladkov.ink.idleUntil
+import io.github.andreygladkov.ink.menuItem
+import io.github.andreygladkov.ink.openMenu
 import io.github.andreygladkov.ink.ui.InkActionMenu
 import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkPagedList
@@ -28,17 +30,17 @@ import io.github.andreygladkov.inkmessages.data.FakeBlockedNumberProvider
 import io.github.andreygladkov.inkmessages.data.FakePhoneLookupProvider
 import io.github.andreygladkov.inkmessages.data.FakeTelephonyProvider
 import io.github.andreygladkov.inkmessages.data.TelephonyStore
+import java.time.Duration
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import org.junit.Before
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import java.time.Duration
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = A9_QUALIFIERS)
@@ -73,7 +75,7 @@ class ThreadActionsTest {
         assertTrue(call.screenLeft() < menu(activity).screenLeft())
         assertTrue(call.screenTop() > title.screenTop() + title.height)
         select(activity, "Придёшь сегодня?")
-        assertFalse(call.isShown || menu(activity).isShown)
+        assertFalse(call.isShown)
         @Suppress("DEPRECATION") activity.onBackPressed()
         assertTrue(call.isShown && menu(activity).isShown)
     }
@@ -146,19 +148,38 @@ class ThreadActionsTest {
         assertTrue(activity.isFinishing)
     }
 
-    @Test fun longPressPutsCopyAtTheStartOfThePageRowDeleteAtItsEndAndForwardInPlaceOfTheComposeBar() {
+    @Test fun longPressPutsCopyAtTheStartOfThePageRowAndForwardWithDeleteAtItsEnd() {
         TestData.makeDefaultSmsApp()
         val activity = open()
         val row = select(activity, "Придёшь сегодня?")
         assertTrue(row.isHighlighted)
         assertFalse(contentRoot(activity).find<ComposeBar>().single().isShown)
-        assertEquals(listOf("Копировать", "Переслать", "Удалить"), actionButtons(activity).map { it.contentDescription?.toString() ?: it.text.toString() })
         val copy = button(activity, description = "Копировать")
-        val delete = button(activity, description = "Удалить")
-        val forward = button(activity, "Переслать")
-        assertTrue(copy.screenLeft() < forward.screenLeft() && forward.screenLeft() < delete.screenLeft())
-        assertTrue(copy.screenTop() > forward.screenTop())
+        assertTrue(copy.screenLeft() < menu(activity).screenLeft())
+        assertEquals(copy.screenTop(), menu(activity).screenTop())
+        assertEquals(listOf("Переслать", "Удалить"), contentRoot(activity).openMenu().map { it.text.toString() })
         assertTrue(contentRoot(activity).find<InkButton>().none { it.text.toString() == "Отмена" })
+    }
+
+    @Test fun leavingTheSelectionGivesBackTheActionsOfTheConversation() {
+        TestData.makeDefaultSmsApp()
+        val activity = open()
+        select(activity, "Придёшь сегодня?")
+        @Suppress("DEPRECATION") activity.onBackPressed()
+        assertTrue("Удалить переписку" in contentRoot(activity).openMenu().map { it.text.toString() })
+        assertTrue(contentRoot(activity).find<InkButton>().none { it.contentDescription == "Копировать" })
+    }
+
+    @Test fun aGroupSaysThatItCannotBeRepliedTo() {
+        TestData.makeDefaultSmsApp()
+        val note = "Отвечать в групповую переписку нельзя"
+        val alone = open()
+        assertTrue(contentRoot(alone).find<InkTextView>().none { it.isShown && it.text.toString() == note })
+        val group = FakeTelephonyProvider.thread(NUMBER, "+79004445566")
+        FakeTelephonyProvider.sms(group, "Всем привет", now, INBOX)
+        val activity = Robolectric.buildActivity(ThreadActivity::class.java, ThreadActivity.intent(context, group)).setup().get()
+        idleUntil { contentRoot(activity).find<InkTextView>().any { it.isShown && it.text.toString() == note } }
+        assertFalse(contentRoot(activity).find<ComposeBar>().single().isShown)
     }
 
     @Test fun aTapAnywhereButOnTheActionsLeavesTheSelection() {
@@ -168,16 +189,16 @@ class ThreadActionsTest {
         tapAt(activity, bubbleRow(activity, "Привет").let { it.screenLeft() + 1f to it.screenTop() + 1f })
         assertFalse(row.isHighlighted)
         assertTrue(contentRoot(activity).find<ComposeBar>().single().isShown)
-        assertTrue(actionButtons(activity).isEmpty())
+        assertTrue(contentRoot(activity).find<InkButton>().none { it.contentDescription == "Копировать" })
     }
 
     @Test fun aTapOnAnActionDoesNotLeaveTheSelectionFirst() {
         TestData.makeDefaultSmsApp()
         val activity = open()
         select(activity, "Придёшь сегодня?")
-        val delete = button(activity, description = "Удалить")
-        tapAt(activity, delete.screenLeft() + delete.width / 2f to delete.screenTop() + delete.height / 2f)
-        assertEquals("Удалить?", delete.text.toString())
+        val menu = menu(activity)
+        tapAt(activity, menu.screenLeft() + menu.width / 2f to menu.screenTop() + menu.height / 2f)
+        assertTrue(menu.isSelected)
         assertTrue(bubbleRow(activity, "Придёшь сегодня?").isHighlighted)
     }
 
@@ -193,7 +214,7 @@ class ThreadActionsTest {
         TestData.makeDefaultSmsApp()
         val activity = open()
         select(activity, "Придёшь сегодня?")
-        button(activity, "Переслать").performClick()
+        menuItem(activity, "Переслать").performClick()
         val compose = shadowOf(activity).nextStartedActivity
         assertEquals(ComposeActivity::class.java.name, compose.component!!.className)
         assertEquals("Придёшь сегодня?", ComposeActivity.bodyOf(compose))
@@ -203,7 +224,7 @@ class ThreadActionsTest {
         TestData.makeDefaultSmsApp()
         val activity = open()
         select(activity, "Придёшь сегодня?")
-        val delete = button(activity, description = "Удалить")
+        val delete = menuItem(activity, "Удалить")
         delete.performClick()
         assertEquals("Удалить?", delete.text.toString())
         delete.performClick()
@@ -219,7 +240,8 @@ class ThreadActionsTest {
         val activity = open()
         assertFalse(menu(activity).isShown)
         select(activity, "Придёшь сегодня?")
-        assertEquals(listOf(true, false, false), actionButtons(activity).map(View::isEnabled))
+        assertTrue(button(activity, description = "Копировать").isEnabled)
+        assertFalse(menu(activity).isShown)
     }
 
     private fun open(): ThreadActivity {
@@ -237,17 +259,10 @@ class ThreadActionsTest {
 
     private fun menu(activity: ThreadActivity) = contentRoot(activity).find<InkActionMenu>().single()
 
-    private fun menuItem(activity: ThreadActivity, label: String): InkButton {
-        menu(activity).performClick()
-        return shadowOf(context as Application).latestPopupWindow.contentView.find<InkButton>().single { it.text.toString() == label }
-    }
+    private fun menuItem(activity: ThreadActivity, label: String) = contentRoot(activity).menuItem(label)
 
     private fun button(activity: ThreadActivity, text: String? = null, description: String? = null): InkButton =
         contentRoot(activity).find<InkButton>().single { (text == null || it.text.toString() == text) && (description == null || it.contentDescription == description) }
-
-    private fun actionButtons(activity: ThreadActivity) =
-        contentRoot(activity).find<InkButton>().filter { it.isShown && (it.text.toString() in ACTIONS || it.contentDescription in ACTIONS) }
-            .sortedBy { it.screenLeft() }
 
     private fun select(activity: ThreadActivity, text: String) = bubbleRow(activity, text).also {
         it.performLongClick()
@@ -269,6 +284,5 @@ class ThreadActionsTest {
 
     private companion object {
         const val NUMBER = "+79001112233"
-        val ACTIONS = setOf("Копировать", "Переслать", "Удалить", "Удалить?")
     }
 }

@@ -93,6 +93,7 @@ class ConversationPickingTest {
         assertEquals(height, list.height)
         assertTrue(top(shown(root).single { it.contentDescription == "Удалить" }) >= top(list) + list.height)
         assertFalse(tabBar(activity).isShown)
+        assertTrue(shown(root).none { it.contentDescription in setOf("Написать", "Поиск") }, "the row of the list still acts while picking")
     }
 
     @Test fun pickingAllInACategoryDeletesOnlyItsConversations() {

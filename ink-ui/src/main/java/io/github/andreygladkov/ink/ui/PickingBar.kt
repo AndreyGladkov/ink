@@ -11,7 +11,8 @@ import io.github.andreygladkov.ink.R
 import io.github.andreygladkov.ink.eink.InkStyle
 
 /**
- * The header while rows are picked for deletion. There is no room for a dialog on e-ink, so the first tap on delete
+ * The row shown while rows are picked for deletion: Delete at its start, as the main action, and Cancel at its end.
+ * There is no room for a dialog on e-ink, so the first tap on delete
  * turns it into an inverted «Delete N?» button and the second deletes; [show], called after any other change, takes it
  * back. A changed title alone went unnoticed on the panel, and the first tap read as one that did nothing.
  */
@@ -36,10 +37,10 @@ class PickingBar(
         orientation = HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
         setBackgroundColor(InkStyle.of(context).background)
-        addView(InkHeader.button(context, R.drawable.ic_close, context.getString(R.string.picking_cancel)) { onCancel() })
+        addView(delete.apply { iconPosition = InkButton.IconPosition.START })
         addView(title, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
         addView(pickAll)
-        addView(delete.apply { iconPosition = InkButton.IconPosition.START })
+        addView(InkHeader.button(context, R.drawable.ic_close, context.getString(R.string.picking_cancel)) { onCancel() })
         pickAll.setOnClickListener { if (allPicked) onClearAll() else onPickAll() }
         delete.setOnClickListener {
             if (deleteAsked) onDelete() else {

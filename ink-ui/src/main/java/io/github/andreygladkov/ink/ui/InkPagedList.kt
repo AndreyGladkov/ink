@@ -563,6 +563,10 @@ class InkPagedList(
             }
         }
 
+        override fun onDraw(canvas: Canvas) {
+            if (!isStale) super.onDraw(canvas)
+        }
+
         override fun dispatchDraw(canvas: Canvas) {
             if (!isStale) super.dispatchDraw(canvas)
         }

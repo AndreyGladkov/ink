@@ -190,7 +190,7 @@ class HomeScreen(private val activity: HomeActivity) : LinearLayout(activity) {
             return
         }
         when (val tile = placed.tile) {
-            is AppTile -> activity.launch(tile.app)
+            is AppTile -> activity.launch(tile)
             is FolderTile -> activity.openFolder(tile.id)
             is ScreenTimeTile -> activity.openScreenTime()
             is WidgetTile -> Unit

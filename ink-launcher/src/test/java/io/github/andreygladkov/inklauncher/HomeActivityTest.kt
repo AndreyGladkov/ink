@@ -312,6 +312,23 @@ class HomeActivityTest {
         assertTrue(contentRoot(activity).find<AllAppsScreen>().single().find<InkButton>().none { it.contentDescription == "Настройки" })
     }
 
+    @Test fun pickingAnAppNamesTheScreenOnTopAndSearchesFromThePageRow() {
+        val activity = open()
+        activity.showAllApps(target = Spot(Sheet.Page(0), 0, 0))
+        val screen = contentRoot(activity).find<AllAppsScreen>().single()
+        laidOut(activity)
+        val header = screen.find<SearchHeader>().single()
+        assertTrue(header.isShown)
+        assertTrue(header.find<InkButton>().none { it.isShown })
+        val magnifier = screen.find<InkButton>().single { it.contentDescription == "Поиск по названию" }
+        assertTrue(windowRect(magnifier).left > windowRect(homeButton(screen)).left)
+        magnifier.performClick()
+        assertEquals("Закрыть поиск", magnifier.contentDescription)
+        magnifier.performClick()
+        assertFalse(screen.isSearching)
+        assertTrue(header.isShown)
+    }
+
     @Test fun allAppsShowsNoHeaderUntilItsMagnifierInThePageRowIsTapped() {
         val activity = open()
         activity.showAllApps()
@@ -484,7 +501,7 @@ class HomeActivityTest {
     @Test fun closingASearchWithNothingTypedReportsNoQuery() {
         val activity = open()
         var reported = 0
-        val header = SearchHeader(activity, "Все приложения", R.string.search_apps, null) { reported++ }
+        val header = SearchHeader(activity, "Все приложения", R.string.search_apps) { reported++ }
         header.open()
         assertTrue(header.close())
         assertEquals(0, reported)
@@ -612,6 +629,7 @@ class HomeActivityTest {
         val screen = contentRoot(activity).find<WidgetPickerScreen>().single()
         laidOut(activity)
         assertEquals(listOf("Пробки", "Входящие", "Последние"), widgetsListed(screen))
+        assertTrue(screen.find<InkTextView>().any { it.text.toString() == "Выберите виджет" && it.isShown })
 
         screen.find<InkButton>().single { it.contentDescription == "Поиск по виджету или приложению" }.performClick()
         screen.find<InkEditText>().single().setText("чат")
@@ -1115,7 +1133,7 @@ class HomeActivityTest {
         assertTrue("Сегодня" in texts && "Вчера" in texts, "$texts")
         assertTrue("Залип 0 мин · По делу 41 мин · Не считать 0 мин · Всего 41 мин\n0 разблокировок" in texts.map { it.replace('\u00A0', ' ') }, "$texts")
 
-        screen.find<InkButton>().single { it.text.toString() == "По приложениям" }.performClick()
+        screen.find<InkButton>().single { it.contentDescription == "По приложениям" }.performClick()
         laidOut(activity)
         val apps = screen.find<InkTextView>().map { it.text.toString() }
         assertEquals(listOf("Читалка", "40 мин", "Карты", "1 мин"), apps.filter { it in setOf("Читалка", "Карты", "Чат", "40 мин", "1 мин") })
@@ -1161,7 +1179,7 @@ class HomeActivityTest {
         assertTrue("Залип\u00A00\u00A0мин · По\u00A0делу\u00A040\u00A0мин · Всего\u00A040\u00A0мин\n0 разблокировок" in screen.find<InkTextView>().map { it.text.toString() })
         assertPureBlackAndWhite(render(contentRoot(activity)))
 
-        screen.find<InkButton>().single { it.text.toString() == "По приложениям" }.performClick()
+        screen.find<InkButton>().single { it.contentDescription == "По приложениям" }.performClick()
         laidOut(activity)
         assertFalse(chart.isShown)
         assertEquals(rest, TimeKind.shown(activity))

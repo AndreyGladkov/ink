@@ -14,13 +14,21 @@ import io.github.andreygladkov.ink.eink.InkStyle
 import kotlin.math.roundToInt
 
 /** With [confirm] the action runs only on a second tap, on that question in place of [label]. */
-class InkAction(@DrawableRes val icon: Int, val label: String, val confirm: String? = null, val onClick: () -> Unit)
+class InkAction(@DrawableRes val icon: Int, val label: String, val confirm: String? = null, val onClick: () -> Unit) {
+    /** A mode that is switched on is shown inverted in the block. */
+    var isOn = false
+}
 
 /**
  * The secondary actions of a screen in one place of its page row: a single action is its own icon there, and more
- * open in a block above the row. A single action with a question opens the block too, to ask it.
+ * open in a block above the row. A single action with a question opens the block too, to ask it. The button of a block
+ * whose actions are the answers to one question, such as what of a series to delete, is that question's own [blockIcon].
  */
-class InkActionMenu(context: Context) : InkButton(context) {
+class InkActionMenu(
+    context: Context,
+    @DrawableRes private val blockIcon: Int = R.drawable.ic_more,
+    private val blockLabel: String = context.getString(R.string.more_actions),
+) : InkButton(context) {
     private val density = resources.displayMetrics.density
     private var popup: PopupWindow? = null
 
@@ -28,9 +36,16 @@ class InkActionMenu(context: Context) : InkButton(context) {
         set(value) {
             field = value
             val single = value.singleOrNull()
-            icon = single?.icon ?: R.drawable.ic_more
+            icon = single?.icon ?: blockIcon
             minWidth = (MIN_HEIGHT_DP * density).roundToInt()
-            contentDescription = single?.label ?: context.getString(R.string.more_actions)
+            contentDescription = single?.label ?: blockLabel
+        }
+
+    /** Keeps the button inverted while something one of its actions started is still going on. */
+    var isBusy = false
+        set(value) {
+            field = value
+            isSelected = value || popup != null
         }
 
     init {
@@ -58,9 +73,11 @@ class InkActionMenu(context: Context) : InkButton(context) {
             animationStyle = 0
             setOnDismissListener {
                 popup = null
-                this@InkActionMenu.isSelected = false
+                this@InkActionMenu.isSelected = isBusy
             }
-            showAsDropDown(this@InkActionMenu, -margin, -(this@InkActionMenu.height + block.measuredHeight + margin / 2), Gravity.END)
+            val isAtStart = this@InkActionMenu.left + ((this@InkActionMenu.parent as? View)?.left ?: 0) == 0
+            showAsDropDown(this@InkActionMenu, if (isAtStart) margin else -margin, -(this@InkActionMenu.height + block.measuredHeight + margin / 2),
+                if (isAtStart) Gravity.START else Gravity.END)
         }
     }
 
@@ -71,6 +88,7 @@ class InkActionMenu(context: Context) : InkButton(context) {
         iconPosition = IconPosition.START
         gravity = Gravity.START or Gravity.CENTER_VERTICAL
         isBordered = false
+        isSelected = action.isOn
         maxLines = 1
         val run = {
             popup?.dismiss()

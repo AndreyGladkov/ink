@@ -1,5 +1,6 @@
 package io.github.andreygladkov.inklauncher.ui
 
+import android.view.View
 import android.widget.LinearLayout
 import io.github.andreygladkov.ink.eink.A9Panel
 import io.github.andreygladkov.ink.eink.InkStyle
@@ -11,6 +12,7 @@ import io.github.andreygladkov.inklauncher.icons.PackIcon
 class IconGrid(
     private val activity: HomeActivity,
     private val pack: String,
+    pageAction: View,
     private val onPick: (PackIcon) -> Unit,
 ) : LinearLayout(activity) {
     private val style = InkStyle.of(activity)
@@ -29,6 +31,7 @@ class IconGrid(
             addView(grid, LayoutParams(0, LayoutParams.MATCH_PARENT, 1f))
             addView(index, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.MATCH_PARENT))
         }, LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f))
+        bar.addView(pageAction)
         addView(bar, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
     }
 

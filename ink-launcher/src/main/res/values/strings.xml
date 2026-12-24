@@ -38,6 +38,7 @@
     <string name="add_folder">Folder</string>
     <string name="new_page">New page</string>
     <string name="launcher_settings">Launcher settings</string>
+    <string name="pin_shortcut">Add “%1$s” to the home screen?</string>
     <string name="add_to_home">Add to home screen</string>
     <string name="app_info">App info</string>
     <string name="uninstall">Uninstall</string>

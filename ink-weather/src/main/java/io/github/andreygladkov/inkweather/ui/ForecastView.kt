@@ -30,6 +30,7 @@ import kotlin.math.roundToInt
 class ForecastView(context: Context, private val format: WeatherFormat, private val onRetry: () -> Unit) : LinearLayout(context) {
     private val style = InkStyle.of(context)
     private val density = resources.displayMetrics.density
+    private val roomPx get() = resources.displayMetrics.widthPixels - 2 * dp(PADDING_DP)
     val pages = InkPagedList(context, dividers = false)
     private val message = LinearLayout(context).apply {
         orientation = VERTICAL
@@ -63,11 +64,13 @@ class ForecastView(context: Context, private val format: WeatherFormat, private 
 
     private fun items(forecast: Forecast, current: Forecast.Hour, sourceNote: String?, now: Instant): List<Item> {
         val today = forecast.localTime(now).toLocalDate()
+        val days = forecast.daysFrom(now, DAYS)
+        val columns = dayColumns(days, today)
         return listOf(
             Item { padded(current(current)) },
             Item { padded(details(forecast, current, sourceNote, now), bottom = dp(SECTION_GAP_DP)) },
             Item { padded(hours(forecast, now)) },
-        ) + forecast.daysFrom(now, DAYS).map { day -> Item(stretches = true) { padded(day(day, today)) } } +
+        ) + days.map { day -> Item(stretches = true) { padded(day(day, today, columns)) } } +
             Item { padded(text(context.getString(forecast.source.attribution), ATTRIBUTION_SCALE).apply { gravity = Gravity.CENTER_HORIZONTAL }, bottom = dp(GAP_DP)) }
     }
 
@@ -134,35 +137,57 @@ class ForecastView(context: Context, private val format: WeatherFormat, private 
     }
 
     private fun hourColumns(forecast: Forecast, now: Instant) = LinearLayout(context).apply {
-        forecast.hoursAfter(now, HOURS, HOUR_STEP).forEach { hour ->
+        val hours = forecast.hoursAfter(now, HOURS, HOUR_STEP)
+        val room = roomPx / HOURS - dp(GAP_DP)
+        val scale = SCALES.map { it * InkStyle.SECONDARY_SCALE }.let { scales ->
+            scales.firstOrNull { scale -> hours.all { width(text(format.temperature(it.temperature), scale, bold = true)) <= room } } ?: scales.last()
+        }
+        hours.forEach { hour ->
             addView(LinearLayout(context).apply {
                 orientation = VERTICAL
                 gravity = Gravity.CENTER_HORIZONTAL
-                addView(centered(format.hour(hour.time)))
+                addView(centered(format.hour(hour.time), scale))
                 addView(icon(hour.symbol.icon, SMALL_ICON_DP), LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply {
                     topMargin = dp(GAP_DP)
                     bottomMargin = dp(GAP_DP)
                 })
-                addView(centered(format.temperature(hour.temperature), bold = true))
-                addView(centered(format.number(hour.precipitationMm).orEmpty()))
+                addView(centered(format.temperature(hour.temperature), scale, bold = true))
+                addView(centered(format.number(hour.precipitationMm).orEmpty(), scale))
             }, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
         }
     }
 
-    private fun day(day: Forecast.Day, today: LocalDate) = LinearLayout(context).apply {
+    private class DayColumns(val scale: Float, val amountPx: Int, val rangePx: Int)
+
+    /** The same columns for every city while they fit; in large text on a narrow screen, as narrow as these days allow. */
+    private fun dayColumns(days: List<Forecast.Day>, today: LocalDate): DayColumns {
+        fun columns(scale: Float, amounts: List<Double?>, ranges: List<String>) = DayColumns(
+            scale,
+            amounts.maxOf { width(amount(it, scale)) },
+            ranges.maxOf { width(text(it, scale)) },
+        )
+        fun fits(columns: DayColumns) = days.maxOf { width(text(format.day(it.date, today), columns.scale)) } +
+            columns.amountPx + dp(SMALL_ICON_DP) + 2 * dp(SECTION_GAP_DP) + columns.rangePx <= roomPx
+        val usual = columns(1f, listOf(WIDEST_AMOUNT), listOf(format.range(WIDEST_TEMPERATURE, WIDEST_TEMPERATURE)))
+        if (days.isEmpty() || fits(usual)) return usual
+        val fitted = SCALES.map { scale -> columns(scale, days.map { it.precipitationMm }, days.map { format.range(it.max, it.min) }) }
+        return fitted.firstOrNull(::fits) ?: fitted.last()
+    }
+
+    private fun amount(mm: Double?, scale: Float) = text(format.amount(mm).orEmpty(), scale * InkStyle.SECONDARY_SCALE)
+
+    private fun day(day: Forecast.Day, today: LocalDate, columns: DayColumns) = LinearLayout(context).apply {
         gravity = Gravity.CENTER_VERTICAL
-        addView(text(format.day(day.date, today)).apply {
+        addView(text(format.day(day.date, today), columns.scale).apply {
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
         }, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
-        addView(text(format.amount(day.precipitationMm).orEmpty(), InkStyle.SECONDARY_SCALE).apply { gravity = Gravity.END },
-            LayoutParams(width(text(format.amount(WIDEST_AMOUNT).orEmpty(), InkStyle.SECONDARY_SCALE)), LayoutParams.WRAP_CONTENT))
+        addView(amount(day.precipitationMm, columns.scale).apply { gravity = Gravity.END }, LayoutParams(columns.amountPx, LayoutParams.WRAP_CONTENT))
         addView(icon(day.symbol.icon, SMALL_ICON_DP), LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply {
             marginStart = dp(SECTION_GAP_DP)
             marginEnd = dp(SECTION_GAP_DP)
         })
-        addView(text(format.range(day.max, day.min)).apply { gravity = Gravity.END },
-            LayoutParams(width(text(format.range(WIDEST_TEMPERATURE, WIDEST_TEMPERATURE))), LayoutParams.WRAP_CONTENT))
+        addView(text(format.range(day.max, day.min), columns.scale).apply { gravity = Gravity.END }, LayoutParams(columns.rangePx, LayoutParams.WRAP_CONTENT))
     }
 
     private fun icon(@DrawableRes res: Int, sizeDp: Float): View = ImageView(context).apply {
@@ -178,7 +203,7 @@ class ForecastView(context: Context, private val format: WeatherFormat, private 
 
     private fun width(view: InkTextView) = view.paint.measureText(view.text.toString()).roundToInt() + 1
 
-    private fun centered(value: String, bold: Boolean = false) = text(value, InkStyle.SECONDARY_SCALE, bold).apply {
+    private fun centered(value: String, scale: Float, bold: Boolean = false) = text(value, scale, bold).apply {
         gravity = Gravity.CENTER_HORIZONTAL
         maxLines = 1
     }
@@ -189,6 +214,7 @@ class ForecastView(context: Context, private val format: WeatherFormat, private 
 
     private companion object {
         val UNANSWERED = setOf(Weather.Failure.NETWORK, Weather.Failure.SERVICE)
+        val SCALES = listOf(1f, 0.9f, 0.8f, 0.7f, 0.6f)
         const val HOURS = 8
         const val HOUR_STEP = 3L
         const val DAYS = 7

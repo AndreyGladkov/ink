@@ -14,11 +14,13 @@
     <string name="no_notes">Aún no hay notas</string>
     <string name="yesterday">ayer</string>
     <string name="note_unreadable">No se puede abrir esta nota</string>
+    <string name="note_loading">Abriendo la nota…</string>
     <string name="note_empty">Esta nota está vacía</string>
     <string name="settings_vault">Bóveda</string>
 
     <string name="vault_folder">Carpeta: %1$s</string>
     <string name="search">Buscar</string>
+    <string name="search_hint">Nombre, texto o #etiqueta</string>
     <string name="search_nothing">No se encontró nada</string>
     <string name="reading_vault_progress">Leyendo la bóveda… %1$d / %2$d</string>
     <string name="backlinks">Enlazada desde (%1$d)</string>

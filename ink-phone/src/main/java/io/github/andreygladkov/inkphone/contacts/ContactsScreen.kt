@@ -45,27 +45,33 @@ class ContactsScreen(private val activity: Activity) : LinearLayout(activity), T
     private val mainHandler = Handler(Looper.getMainLooper())
     private val density = resources.displayMetrics.density
 
-    private val search = InkEditText(activity).apply {
+    /** The keyboard hides the page row with the button that closes the search, so what is typed is cleared beside it. */
+    private val clear: InkButton = iconButton(activity, R.drawable.ic_close, activity.getString(R.string.clear_search)).apply {
+        isInvisible = true
+        setOnClickListener { search.text = null }
+    }
+    private val search: InkEditText = InkEditText(activity).apply {
         hint = SpannableString(context.getString(R.string.search_hint)).apply {
             setSpan(RelativeSizeSpan(InkStyle.SECONDARY_SCALE), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         }
-        setPadding((InkButton.PADDING_DP * resources.displayMetrics.density).roundToInt(), 0, 0, 0)
         addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
-            override fun afterTextChanged(s: Editable?) = applyQuery()
+            override fun afterTextChanged(s: Editable?) {
+                clear.isInvisible = s.isNullOrEmpty()
+                applyQuery()
+            }
         })
     }
-    private val clear = iconButton(activity, R.drawable.ic_close, activity.getString(R.string.clear_search)).apply {
-        setOnClickListener { if (search.text.isNullOrEmpty()) closeSearch() else search.text = null }
+    private val newContact = iconButton(activity, R.drawable.ic_add, activity.getString(R.string.contact_new)).apply {
+        setOnClickListener { activity.startActivity(ContactEditActivity.intentForNew(activity)) }
+    }
+    private val searchToggle = iconButton(activity, R.drawable.ic_search, activity.getString(R.string.search_hint)).apply {
+        setOnClickListener { if (isSearching) closeSearch() else openSearch() }
     }
     private val list = InkPagedList(activity).apply {
-        addFooterView(iconButton(activity, R.drawable.ic_add, activity.getString(R.string.contact_new)).apply {
-            setOnClickListener { activity.startActivity(ContactEditActivity.intentForNew(activity)) }
-        }, atStart = true)
-        addFooterView(iconButton(activity, R.drawable.ic_search, activity.getString(R.string.search_hint)).apply {
-            setOnClickListener { openSearch() }
-        })
+        addFooterView(newContact, atStart = true)
+        addFooterView(searchToggle)
         opensSettings(activity)
     }
     override val pageRow = list.detachFooter()
@@ -90,7 +96,6 @@ class ContactsScreen(private val activity: Activity) : LinearLayout(activity), T
     private val writer = ContactWriter(activity.contentResolver)
     private val picking = Picking<Long>()
     private val back = BackToStart(activity) { if (picking.isActive) stopPicking() else closeSearch() }
-    private val searchBar = searchBar()
     override val overTabs = PickingBar(activity, ::stopPicking, onPickAll = {
         picking.pickAll(shown.map { it.contact.id })
         showPicking()
@@ -111,12 +116,7 @@ class ContactsScreen(private val activity: Activity) : LinearLayout(activity), T
         }
     }
 
-    private val header = LinearLayout(activity).apply {
-        orientation = VERTICAL
-        addView(searchBar, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
-        addView(InkHeader.line(activity))
-        isGone = true
-    }
+    private val header = InkHeader.ofField(activity, search, clear).apply { isGone = true }
 
     init {
         orientation = VERTICAL
@@ -246,6 +246,9 @@ class ContactsScreen(private val activity: Activity) : LinearLayout(activity), T
         back.isAway = picking.isActive || isSearching
         header.isGone = !isSearching
         overTabs.isInvisible = !picking.isActive
+        listOf(newContact, searchToggle).forEach { it.isInvisible = picking.isActive }
+        searchToggle.icon = if (isSearching) R.drawable.ic_close else R.drawable.ic_search
+        searchToggle.contentDescription = activity.getString(if (isSearching) R.string.close_search else R.string.search_hint)
         if (picking.isActive) overTabs.show(picking.size, picking.allPicked(ids))
     }
 
@@ -299,13 +302,6 @@ class ContactsScreen(private val activity: Activity) : LinearLayout(activity), T
                 setOnClickListener { toggle(entry) }
             })
         }
-    }
-
-    private fun searchBar() = LinearLayout(activity).apply {
-        orientation = HORIZONTAL
-        gravity = Gravity.CENTER_VERTICAL
-        addView(search, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
-        addView(InkHeader.fit(clear))
     }
 
     private fun showMessage(text: Int) {

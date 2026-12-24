@@ -3,14 +3,12 @@ package io.github.andreygladkov.inkcalendar.event
 import android.content.Context
 import android.content.Intent
 import android.view.View
-import android.widget.LinearLayout
 import io.github.andreygladkov.ink.eink.InkStyle
+import io.github.andreygladkov.ink.ui.InkAction
+import io.github.andreygladkov.ink.ui.InkActionMenu
 import io.github.andreygladkov.ink.ui.InkPagedActivity
 import io.github.andreygladkov.ink.ui.InkPagedItems
-import io.github.andreygladkov.ink.ui.InkSettings
 import io.github.andreygladkov.ink.ui.InkTextView
-import io.github.andreygladkov.ink.ui.confirmBeforeAction
-import io.github.andreygladkov.ink.ui.iconButton
 import io.github.andreygladkov.inkcalendar.R
 import io.github.andreygladkov.inkcalendar.events.CalendarClock
 import io.github.andreygladkov.inkcalendar.events.EventFormat
@@ -23,40 +21,28 @@ import kotlin.math.roundToInt
 class EventActivity : InkPagedActivity() {
     private data class Shown(val occurrence: Occurrence?, val reminders: List<Int>)
 
-    private enum class Change { EDIT, DELETE }
-
     private val eventId get() = intent.getLongExtra(EXTRA_EVENT, -1)
     private val begin get() = intent.getLongExtra(EXTRA_BEGIN, 0)
 
-    /** A change to a repeating event waits for the choice between its occurrence and the whole series. */
-    private var asked: Change? = null
-    private var repeats = false
-    private val editButton by lazy {
-        iconButton(this, R.drawable.ic_edit, getString(R.string.edit_event)).apply {
-            setOnClickListener { if (repeats) ask(Change.EDIT) else edit(onlyThis = false) }
-        }
-    }
+    private val editMenu by lazy { InkActionMenu(this, R.drawable.ic_edit, getString(R.string.edit_event)) }
+    private val deleteMenu by lazy { InkActionMenu(this, R.drawable.ic_delete, getString(R.string.delete_event)) }
 
-    override fun startAction(): View = editButton
+    override fun startAction(): View = editMenu
+
+    override fun endAction(): View = deleteMenu
 
     override fun outsideState(): Any = load()
 
     override fun InkPagedItems.build() {
         spreads = false
         val (occurrence, reminders) = load()
-        editButton.visibility = if (occurrence?.editable == true) View.VISIBLE else View.GONE
+        showActions(occurrence)
         if (occurrence == null) return item { text(getString(R.string.event_gone)) }
-        repeats = occurrence.repeats
-        if (asked == Change.EDIT) {
-            section(getString(R.string.edit_event))
-            scope { onlyThis -> edit(onlyThis) }
-        }
         val format = EventFormat(this@EventActivity)
         item {
             text(occurrence.title.ifBlank { getString(R.string.no_title) }).apply {
                 textScale = InkStyle.TITLE_SCALE
                 isBold = true
-                if (asked == Change.EDIT) setPadding(0, dp(ACTION_GAP_DP), 0, 0)
             }
         }
         format.span(occurrence).forEach { line -> item { text(line) } }
@@ -75,37 +61,31 @@ class EventActivity : InkPagedActivity() {
             section(getString(R.string.event_reminders))
             reminders.forEach { minutes -> item { text(format.reminder(minutes)) } }
         }
-        if (!occurrence.editable) return
-        if (!occurrence.repeats) {
-            item {
-                deleteButton {}.apply {
-                    confirmBeforeAction(R.string.delete_confirm) { if (occurrence.originalId != null) cancel() else delete() }
-                }
-            }
-            return
+    }
+
+    /** A change to a repeating event asks whether it is for this occurrence or for the whole series. */
+    private fun showActions(occurrence: Occurrence?) {
+        val menus = listOf(editMenu, deleteMenu)
+        menus.forEach { it.visibility = if (occurrence?.editable == true) View.VISIBLE else View.GONE }
+        if (occurrence == null) return
+        if (occurrence.repeats) {
+            editMenu.actions = scope(::edit)
+            deleteMenu.actions = scope { onlyThis -> if (onlyThis) deleteOccurrence() else delete() }
+        } else {
+            editMenu.actions = listOf(InkAction(R.drawable.ic_edit, getString(R.string.edit_event)) { edit(onlyThis = false) })
+            deleteMenu.actions = listOf(InkAction(R.drawable.ic_delete, getString(R.string.delete_event), getString(R.string.delete_confirm)) {
+                if (occurrence.originalId != null) cancel() else delete()
+            })
         }
-        item { deleteButton { ask(Change.DELETE) } }
-        if (asked == Change.DELETE) scope { onlyThis -> if (onlyThis) deleteOccurrence() else delete() }
     }
 
-    private fun InkPagedItems.scope(action: (onlyThis: Boolean) -> Unit) {
-        item { InkSettings.rowButton(this@EventActivity, getString(R.string.only_this_event)) { action(true) } }
-        item { InkSettings.rowButton(this@EventActivity, getString(R.string.whole_series)) { action(false) } }
-    }
-
-    private fun deleteButton(onClick: () -> Unit) = InkSettings.rowButton(this, getString(R.string.delete_event), onClick).apply {
-        (layoutParams as LinearLayout.LayoutParams).topMargin = dp(ACTION_GAP_DP)
-    }
-
-    /** The choice for ✎ is put on top, where the page row's button can show it, wherever the event was turned to. */
-    private fun ask(change: Change) {
-        asked = if (asked == change) null else change
-        if (change == Change.EDIT) rebuildFromTop() else rebuild()
-    }
+    private fun scope(action: (onlyThis: Boolean) -> Unit) = listOf(
+        InkAction(0, getString(R.string.only_this_event)) { action(true) },
+        InkAction(0, getString(R.string.whole_series)) { action(false) },
+    )
 
     @Suppress("DEPRECATION")
     private fun edit(onlyThis: Boolean) {
-        asked = null
         startActivityForResult(EditActivity.edit(this, eventId, begin, onlyThis), REQUEST_EDIT)
     }
 
@@ -147,7 +127,6 @@ class EventActivity : InkPagedActivity() {
         private const val EXTRA_EVENT = "event"
         private const val EXTRA_BEGIN = "begin"
         private const val REQUEST_EDIT = 1
-        private const val ACTION_GAP_DP = 20f
 
         fun intent(context: Context, eventId: Long, begin: Long): Intent =
             Intent(context, EventActivity::class.java).putExtra(EXTRA_EVENT, eventId).putExtra(EXTRA_BEGIN, begin)
