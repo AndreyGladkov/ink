@@ -2,7 +2,9 @@ package io.github.andreygladkov.inkmusic.sound
 
 import android.content.Context
 import android.content.Intent
+import android.view.View
 import io.github.andreygladkov.ink.ui.InkChoiceRow
+import io.github.andreygladkov.ink.ui.InkHeader
 import io.github.andreygladkov.ink.ui.InkPagedActivity
 import io.github.andreygladkov.ink.ui.InkPagedItems
 import io.github.andreygladkov.ink.ui.InkSettings
@@ -15,6 +17,7 @@ class EqualizerActivity : InkPagedActivity() {
     private var panel: EqualizerPanel? = null
     private var presetSwitch: PresetSwitch? = null
 
+    override fun startAction(): View = InkHeader.back(this, ::finish)
 
     override fun outsideState(): Any = Sound.of(this).let { listOf(it.isOn, it.preset) }
 

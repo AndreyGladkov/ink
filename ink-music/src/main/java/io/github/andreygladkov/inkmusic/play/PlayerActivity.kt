@@ -25,9 +25,11 @@ import io.github.andreygladkov.ink.ui.InkAction
 import io.github.andreygladkov.ink.ui.InkActionMenu
 import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkButtonRow
+import io.github.andreygladkov.ink.ui.InkHeader
 import io.github.andreygladkov.ink.ui.InkTextView
 import io.github.andreygladkov.ink.ui.InkWindow
 import io.github.andreygladkov.ink.ui.iconButton
+import io.github.andreygladkov.inkmusic.MainActivity
 import io.github.andreygladkov.inkmusic.R
 import io.github.andreygladkov.inkmusic.sound.EqualizerActivity
 import io.github.andreygladkov.inkmusic.sound.Sound
@@ -149,11 +151,18 @@ class PlayerActivity : Activity() {
     }
 
     private fun pageRow() = LinearLayout(this).apply {
+        addView(InkHeader.back(context, ::leave))
+        addView(Space(context), LinearLayout.LayoutParams(0, 0, 1f))
         addView(iconButton(context, R.drawable.ic_queue, getString(R.string.queue)).apply {
             setOnClickListener { startActivity(QueueActivity.intent(this@PlayerActivity)) }
         })
-        addView(Space(context), LinearLayout.LayoutParams(0, 0, 1f))
         addView(sound)
+    }
+
+    /** Opened from the notification, the player may have no screen under it to go back to. */
+    private fun leave() {
+        if (isTaskRoot) startActivity(Intent(this, MainActivity::class.java))
+        finish()
     }
 
     override fun onStart() {

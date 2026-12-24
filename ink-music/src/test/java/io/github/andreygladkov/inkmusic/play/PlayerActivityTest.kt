@@ -30,6 +30,7 @@ import io.github.andreygladkov.ink.render
 import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkTextView
 import io.github.andreygladkov.ink.windowLeft
+import io.github.andreygladkov.inkmusic.MainActivity
 import io.github.andreygladkov.inkmusic.R
 import io.github.andreygladkov.inkmusic.TestPlayer
 import io.github.andreygladkov.inkmusic.books.Book
@@ -42,6 +43,7 @@ import kotlin.math.roundToInt
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import org.junit.After
 import org.junit.Before
@@ -105,7 +107,9 @@ class PlayerActivityTest {
         assertEquals(listOf(R.drawable.ic_skip_previous, R.drawable.ic_play, R.drawable.ic_skip_next),
             contentRoot(activity).find<InkButton>().filter { it.isShown && it.iconSizeDp > 30f }.map { it.icon })
         val root = contentRoot(activity)
-        assertTrue(root.menuButton("Очередь").windowLeft() < root.menuButton("Действия").windowLeft())
+        val row = listOf("Назад", "Очередь", "Действия").map { root.menuButton(it).windowLeft() }
+        assertEquals(row.sorted(), row)
+        assertTrue(row[0] < root.width / 4 && row[1] > root.width / 2, "$row")
         root.menuItem("Перемешать").performClick()
         assertTrue(player.shuffle)
         idleUntil { root.menuItem("Перемешать").isSelected }
@@ -149,6 +153,22 @@ class PlayerActivityTest {
         val activity = Robolectric.buildActivity(PlayerActivity::class.java).setup().get()
         described(activity, "Очередь").performClick()
         assertEquals(QueueActivity::class.java.name, shadowOf(activity).nextStartedActivity.component?.className)
+    }
+
+    @Test fun theArrowGoesBackToTheScreenThePlayerWasOpenedFrom() {
+        val activity = Robolectric.buildActivity(PlayerActivity::class.java).setup().get()
+        shadowOf(activity).setIsTaskRoot(false)
+        described(activity, "Назад").performClick()
+        assertTrue(activity.isFinishing)
+        assertNull(shadowOf(activity).nextStartedActivity)
+    }
+
+    @Test fun withNothingUnderThePlayerTheArrowOpensTheTabs() {
+        val activity = Robolectric.buildActivity(PlayerActivity::class.java).setup().get()
+        shadowOf(activity).setIsTaskRoot(true)
+        described(activity, "Назад").performClick()
+        assertTrue(activity.isFinishing)
+        assertEquals(MainActivity::class.java.name, shadowOf(activity).nextStartedActivity.component?.className)
     }
 
     @Test fun theEqualizerButtonOpensTheEqualizerAndShowsWhetherItIsOn() {

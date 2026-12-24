@@ -49,5 +49,13 @@ class QueueActivityTest {
         assertTrue(activity.isFinishing)
     }
 
+    @Test fun theArrowReturnsToThePlayerWithoutChangingTheTrack() {
+        player.load("Один", "Два", at = 1)
+        val activity = Robolectric.buildActivity(QueueActivity::class.java).setup().get()
+        contentRoot(activity).find<InkButton>().single { it.contentDescription == "Назад" }.performClick()
+        assertTrue(activity.isFinishing)
+        assertEquals(1, player.index)
+    }
+
     private fun rows(activity: Activity) = contentRoot(activity).find<InkButton>().filter { it.isShown && !it.isBordered && !it.text.isNullOrEmpty() }
 }
