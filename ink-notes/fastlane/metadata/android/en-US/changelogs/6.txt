@@ -1,0 +1,1 @@
+When a large note takes long to open, the app says so. The header of a table is no longer left alone at the end of a page. Search says what to look for: a name, text or a #tag.

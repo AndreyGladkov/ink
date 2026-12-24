@@ -1,0 +1,1 @@
+The tabs of the screen time and the search for icons and widgets are now at the bottom. On a small screen the chart is lower, so the details of the day fit under it, and the labels of the toggles are not cut. Apps can add their own shortcuts to the home screen, such as payment from a bank app.

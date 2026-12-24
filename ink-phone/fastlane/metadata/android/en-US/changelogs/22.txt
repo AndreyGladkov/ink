@@ -1,0 +1,1 @@
+A contact's actions, Edit and ⋯, are now in the bottom row, along with search and New contact. When a contact is created or imported, the app asks where to save it only if there is a choice. Favorites and the dialer show the default number of a contact instead of whichever came first. Dismissing the notification of missed calls resets their count.

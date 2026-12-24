@@ -1,0 +1,1 @@
+Deleting a list and done tasks is now at the right of the bottom row, with a confirmation. Until a list is edited Delete stands there, and after an edit Cancel. Lists with characters such as # in the file name are no longer renamed on their own and can be deleted.

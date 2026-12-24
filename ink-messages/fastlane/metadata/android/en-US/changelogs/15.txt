@@ -1,0 +1,1 @@
+The actions on a picked message are now in the bottom row: Copy at the left, Forward and Delete under ⋯. The conversation no longer shifts while a message is picked. A group conversation says that it cannot be answered. Dismissed messages are not repeated in the next notification.
