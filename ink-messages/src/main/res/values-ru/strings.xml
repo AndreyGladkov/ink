@@ -14,6 +14,7 @@
     <string name="empty_other">Нет сообщений с номеров не из контактов</string>
     <string name="empty_all">Сообщений нет</string>
     <string name="empty_thread">В этой переписке нет сообщений</string>
+    <string name="group_no_reply">Отвечать в групповую переписку нельзя</string>
 
     <string name="you_prefix">Я: %1$s</string>
     <string name="attachment_image">[Фото]</string>

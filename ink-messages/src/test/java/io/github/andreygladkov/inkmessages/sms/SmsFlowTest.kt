@@ -38,6 +38,7 @@ class SmsFlowTest {
         TestData.installProviders()
         TestData.makeDefaultSmsApp()
         MessageNotifications.createChannels(context)
+        ThreadState.visibleThreadId = null
     }
 
     @Test fun incomingSmsIsStoredUnreadAndNotifiedOnItsCategoryChannel() {

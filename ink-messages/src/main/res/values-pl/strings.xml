@@ -14,6 +14,7 @@
     <string name="empty_other">Brak wiadomości z numerów spoza kontaktów</string>
     <string name="empty_all">Brak wiadomości</string>
     <string name="empty_thread">Brak wiadomości w tej rozmowie</string>
+    <string name="group_no_reply">Nie można odpowiadać w rozmowie grupowej</string>
 
     <string name="you_prefix">Ja: %1$s</string>
     <string name="attachment_image">[Zdjęcie]</string>

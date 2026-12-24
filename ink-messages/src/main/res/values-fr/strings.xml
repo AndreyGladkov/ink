@@ -14,6 +14,7 @@
     <string name="empty_other">Aucun message de numéros hors de vos contacts</string>
     <string name="empty_all">Aucun message</string>
     <string name="empty_thread">Aucun message dans cette conversation</string>
+    <string name="group_no_reply">Impossible de répondre à un groupe</string>
 
     <string name="you_prefix">Moi : %1$s</string>
     <string name="attachment_image">[Photo]</string>

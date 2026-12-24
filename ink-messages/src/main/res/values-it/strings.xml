@@ -14,6 +14,7 @@
     <string name="empty_other">Nessun messaggio da numeri non in rubrica</string>
     <string name="empty_all">Nessun messaggio</string>
     <string name="empty_thread">Nessun messaggio in questa conversazione</string>
+    <string name="group_no_reply">Non è possibile rispondere a un gruppo</string>
 
     <string name="you_prefix">Io: %1$s</string>
     <string name="attachment_image">[Foto]</string>

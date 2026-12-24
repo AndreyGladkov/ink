@@ -19,7 +19,6 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import androidx.core.content.edit
 import androidx.core.view.isInvisible
-import androidx.core.view.isVisible
 import io.github.andreygladkov.ink.eink.InkStyle
 import io.github.andreygladkov.ink.inkPrefs
 import io.github.andreygladkov.ink.shared.SharedSettings
@@ -61,6 +60,7 @@ class MainActivity : Activity() {
     private lateinit var stateAction: InkButton
     private lateinit var roleBanner: View
     private val composeButtons = mutableListOf<InkButton>()
+    private val searchButtons = mutableListOf<InkButton>()
     private var conversations: List<Conversation>? = null
     private var drafts: Map<Long, String>? = null
     private val reload = Runnable { load() }
@@ -162,7 +162,7 @@ class MainActivity : Activity() {
     private fun refresh() {
         val isDefault = SmsRole.isDefault(this)
         roleBanner.visibility = if (isDefault) View.GONE else View.VISIBLE
-        composeButtons.forEach { it.isVisible = isDefault }
+        showRowActions()
         if (!gate.isGranted) {
             state.visibility = View.VISIBLE
             gate.bind(stateAction)
@@ -242,6 +242,11 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun showRowActions() {
+        composeButtons.forEach { it.isInvisible = picking.isActive || !SmsRole.isDefault(this) }
+        searchButtons.forEach { it.isInvisible = picking.isActive }
+    }
+
     private fun showPicking(redraw: Boolean) {
         val screen = screens.getValue(category)
         val shown = screen.shownThreads
@@ -249,6 +254,7 @@ class MainActivity : Activity() {
         if (shown.isEmpty()) picking.stop()
         backFromPicking.isAway = picking.isActive
         pickingBar.isInvisible = !picking.isActive
+        showRowActions()
         if (picking.isActive) pickingBar.show(picking.size, picking.allPicked(shown))
         when {
             pickingDrawn != picking.isActive -> screens.values.forEach(ConversationListScreen::redraw)
@@ -290,6 +296,7 @@ class MainActivity : Activity() {
         }, atStart = true)
         screen.addFooterView(iconButton(this, R.drawable.ic_search, getString(R.string.search)).apply {
             setOnClickListener { startActivity(SearchActivity.intent(this@MainActivity)) }
+            searchButtons += this
         })
         screen.setPageNumberAction(InkR.drawable.ic_settings, getString(R.string.settings)) {
             startActivity(SettingsActivity.intent(this))
