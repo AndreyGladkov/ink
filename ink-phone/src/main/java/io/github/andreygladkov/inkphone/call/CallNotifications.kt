@@ -11,6 +11,7 @@ import io.github.andreygladkov.ink.ui.PhoneNumbers
 import io.github.andreygladkov.inkphone.MainActivity
 import io.github.andreygladkov.inkphone.R
 import io.github.andreygladkov.inkphone.Tab
+import io.github.andreygladkov.inkphone.calllog.MissedCalls
 
 object CallNotifications {
     private const val CHANNEL_INCOMING = "incoming"
@@ -22,6 +23,7 @@ object CallNotifications {
     private const val ACTION_DECLINE = "io.github.andreygladkov.inkphone.DECLINE"
     private const val ACTION_HANG_UP = "io.github.andreygladkov.inkphone.HANG_UP"
     private const val ACTION_SPEAKER = "io.github.andreygladkov.inkphone.SPEAKER"
+    private const val ACTION_MISSED_DISMISSED = "io.github.andreygladkov.inkphone.MISSED_DISMISSED"
     private const val EXTRA_CALL_ID = "call_id"
 
     /** While the call screen shows the call itself, a heads-up notification would only cover the caller's name on it. */
@@ -120,12 +122,17 @@ object CallNotifications {
             .setContentText(if (count == 1) name else null)
             .setCategory(Notification.CATEGORY_MISSED_CALL)
             .setContentIntent(log)
+            .setDeleteIntent(missedDismissedIntent(context))
             .setAutoCancel(true)
         if (count == 1 && callBack != null) {
             builder.addAction(Notification.Action.Builder(null, context.getString(R.string.call_back), callBack).build())
         }
         manager.notify(ID_MISSED, builder.build())
     }
+
+    private fun missedDismissedIntent(context: Context) = PendingIntent.getBroadcast(
+        context, 0, Intent(ACTION_MISSED_DISMISSED).setClass(context, ActionReceiver::class.java), PendingIntent.FLAG_IMMUTABLE,
+    )
 
     // Android 12+ blocks starting an activity from a broadcast sent by a notification action,
     // so answering opens the call screen directly and lets it answer.
@@ -141,6 +148,7 @@ object CallNotifications {
 
     class ActionReceiver : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
+            if (intent.action == ACTION_MISSED_DISMISSED) return forgetMissed(context)
             val id = intent.getStringExtra(EXTRA_CALL_ID) ?: return
             when (intent.action) {
                 ACTION_DECLINE -> CallManager.reject(id)
@@ -150,6 +158,18 @@ object CallNotifications {
                     CallManager.setRoute(if (speaker) AudioRoute.EARPIECE else AudioRoute.SPEAKER)
                 }
             }
+        }
+
+        private fun forgetMissed(context: Context) {
+            val app = context.applicationContext
+            val pending = goAsync()
+            Thread {
+                try {
+                    MissedCalls.markSeen(app)
+                } finally {
+                    pending.finish()
+                }
+            }.start()
         }
     }
 }

@@ -1,14 +1,12 @@
 package io.github.andreygladkov.inkphone.calllog
 
 import android.Manifest
-import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.pm.PackageManager
 import android.database.ContentObserver
 import android.os.Handler
 import android.os.Looper
 import android.provider.CallLog
-import android.telecom.TelecomManager
 import android.view.Gravity
 import android.view.View
 import android.widget.FrameLayout
@@ -28,7 +26,6 @@ import io.github.andreygladkov.ink.ui.twoLines
 import io.github.andreygladkov.inkphone.PageRowSwitch
 import io.github.andreygladkov.inkphone.R
 import io.github.andreygladkov.inkphone.TabScreen
-import io.github.andreygladkov.inkphone.call.CallLauncher
 import io.github.andreygladkov.inkphone.call.messageAndCallButtons
 import io.github.andreygladkov.inkphone.contacts.ContactCardActivity
 import io.github.andreygladkov.inkphone.settings.opensSettings
@@ -142,15 +139,9 @@ class CallLogScreen(private val activity: Activity, private val onMissedRead: ()
         }
     }
 
-    // TelecomManager lets the default dialer cancel the notification without MODIFY_PHONE_STATE.
-    @SuppressLint("MissingPermission")
     private fun markMissedRead() {
-        val canWrite = activity.checkSelfPermission(Manifest.permission.WRITE_CALL_LOG) == PackageManager.PERMISSION_GRANTED
         loader.execute {
-            if (canWrite) runCatching { repository.markMissedRead() }
-            if (CallLauncher.isDefaultDialer(activity)) {
-                runCatching { activity.getSystemService(TelecomManager::class.java).cancelMissedCallsNotification() }
-            }
+            MissedCalls.markSeen(activity)
             main.post(onMissedRead)
         }
     }
