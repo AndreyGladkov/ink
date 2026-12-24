@@ -9,10 +9,15 @@ import io.github.andreygladkov.ink.contentRoot
 import io.github.andreygladkov.ink.find
 import io.github.andreygladkov.ink.findOnPages
 import io.github.andreygladkov.ink.firstOnPages
+import io.github.andreygladkov.ink.menuItem
 import io.github.andreygladkov.ink.render
 import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkTextView
 import io.github.andreygladkov.inktasks.ui.MarkPause
+import java.time.Duration
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import org.junit.After
 import org.junit.Before
 import org.junit.runner.RunWith
@@ -21,10 +26,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import java.time.Duration
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -75,18 +76,17 @@ class DoneActivityTest {
 
     @Test fun allDoneTasksAreDeletedOnASecondTap() {
         val activity = open()
-        val delete = contentRoot(activity).firstOnPages<InkButton> { it.text.toString() == "Удалить выполненные" }
-        delete.performClick()
+        val delete = contentRoot(activity).menuItem("Удалить все выполненные?", "Удалить выполненные")
         assertEquals(home, Fixtures.read(context, "Дом"))
-        assertEquals("Удалить все выполненные?", delete.text.toString())
         delete.performClick()
         assertEquals("- [ ] Полить цветы\n", Fixtures.read(context, "Дом"))
         assertTrue(contentRoot(activity).findOnPages<InkTextView>().any { it.text.toString() == "Выполненных нет" })
+        assertTrue(contentRoot(activity).find<InkButton>().none { it.isShown && it.contentDescription == "Удалить выполненные" })
     }
 
     private fun open() = Robolectric.buildActivity(DoneActivity::class.java, DoneActivity.intent(context, "Дом")).setup().get()
 
     private fun titles(activity: DoneActivity) = contentRoot(activity).findOnPages<InkButton>()
-        .filter { it.icon == 0 && it.contentDescription == null && it.text.isNotEmpty() && it.text.toString() != "Удалить выполненные" }
+        .filter { it.icon == 0 && it.contentDescription == null && it.text.isNotEmpty() }
         .map { it.text.toString() }
 }

@@ -9,21 +9,22 @@ import io.github.andreygladkov.ink.A9_QUALIFIERS
 import io.github.andreygladkov.ink.assertPureBlackAndWhite
 import io.github.andreygladkov.ink.contentRoot
 import io.github.andreygladkov.ink.find
+import io.github.andreygladkov.ink.menuItem
 import io.github.andreygladkov.ink.render
 import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkEditText
 import io.github.andreygladkov.ink.ui.InkTextView
 import io.github.andreygladkov.inktasks.Fixtures
 import io.github.andreygladkov.inktasks.store.TaskLists
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -113,7 +114,7 @@ class ListEditActivityTest {
 
     @Test fun theDefaultListWithoutAFileIsCreatedUnderTheNewName() {
         val activity = edit("Мои задачи")
-        assertTrue(contentRoot(activity).find<InkButton>().none { it.text.toString() == "Удалить список" })
+        assertTrue(contentRoot(activity).find<InkButton>().none { it.isShown && it.contentDescription == "Удалить список" })
         field(activity).setText("Входящие")
         save(activity)
         assertEquals(listOf("Входящие"), lists.names())
@@ -129,12 +130,24 @@ class ListEditActivityTest {
     @Test fun deletingAsksForASecondTap() {
         Fixtures.write(context, "Дом", "- [ ] a\n")
         val activity = edit("Дом")
-        val delete = button(activity, "Удалить список")
-        delete.performClick()
+        val root = contentRoot(activity)
+        assertTrue(root.find<InkButton>().none { it.isShown && it.contentDescription == "Отмена" })
+        val delete = root.menuItem("Удалить список?", "Удалить список")
         assertTrue(Fixtures.file(context, "Дом").exists())
         delete.performClick()
         assertFalse(Fixtures.file(context, "Дом").exists())
         assertTrue(activity.isFinishing)
+    }
+
+    @Test fun cancelTakesThePlaceOfDeleteAfterTheFirstEdit() {
+        Fixtures.write(context, "Дом", "- [ ] a\n")
+        val activity = edit("Дом")
+        fun shown() = contentRoot(activity).find<InkButton>().filter { it.isShown }.mapNotNull { it.contentDescription?.toString() }.filter { it in setOf("Удалить список", "Отмена") }
+        assertEquals(listOf("Удалить список"), shown())
+        field(activity).setText("Дача")
+        assertEquals(listOf("Отмена"), shown())
+        field(activity).setText("Дом")
+        assertEquals(listOf("Удалить список"), shown())
     }
 
     private fun create() = Robolectric.buildActivity(ListEditActivity::class.java, ListEditActivity.create(context)).setup().get()
