@@ -39,6 +39,8 @@ data class Message(
     val subId: Int = -1,
     val status: SendStatus = SendStatus.NONE,
     val pending: PendingMms? = null,
+    /** Already announced and dismissed, or read. */
+    val isSeen: Boolean = false,
 ) {
     val key: Long get() = id * 2 + if (isMms) 1 else 0
 }

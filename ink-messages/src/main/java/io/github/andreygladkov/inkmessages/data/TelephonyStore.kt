@@ -48,7 +48,7 @@ class TelephonyStore(private val resolver: ContentResolver) {
 
     private fun smsHeaders(extra: String? = null): List<Message> {
         val selection = listOfNotNull("${Sms.TYPE} != ${TextBasedSmsColumns.MESSAGE_TYPE_DRAFT}", extra).joinToString(" AND ")
-        val projection = arrayOf(Sms._ID, Sms.THREAD_ID, Sms.DATE, Sms.TYPE, Sms.READ, Sms.SUBSCRIPTION_ID)
+        val projection = arrayOf(Sms._ID, Sms.THREAD_ID, Sms.DATE, Sms.TYPE, Sms.READ, Sms.SUBSCRIPTION_ID, Sms.SEEN)
         return resolver.query(Sms.CONTENT_URI, projection, selection, null, null)?.use { cursor ->
             cursor.map {
                 val type = it.getInt(3)
@@ -56,6 +56,7 @@ class TelephonyStore(private val resolver: ContentResolver) {
                 Message(
                     id = it.getLong(0), isMms = false, threadId = it.getLong(1), date = it.getLong(2), text = "",
                     isOutgoing = !incoming, isUnread = incoming && it.getInt(4) == 0, subId = it.getInt(5), status = smsStatus(type),
+                    isSeen = it.getInt(6) != 0,
                 )
             }
         }.orEmpty()
@@ -65,7 +66,7 @@ class TelephonyStore(private val resolver: ContentResolver) {
         val selection = listOfNotNull("${Mms.MESSAGE_BOX} != ${Mms.MESSAGE_BOX_DRAFTS}", extra).joinToString(" AND ")
         val projection = arrayOf(
             Mms._ID, Mms.THREAD_ID, Mms.DATE, Mms.MESSAGE_BOX, Mms.READ, Mms.SUBSCRIPTION_ID,
-            Mms.MESSAGE_TYPE, Mms.MESSAGE_SIZE, Mms.RETRIEVE_STATUS,
+            Mms.MESSAGE_TYPE, Mms.MESSAGE_SIZE, Mms.RETRIEVE_STATUS, Mms.SEEN,
         )
         return resolver.query(Mms.CONTENT_URI, projection, selection, null, null)?.use { cursor ->
             cursor.map {
@@ -79,6 +80,7 @@ class TelephonyStore(private val resolver: ContentResolver) {
                     isOutgoing = !incoming, isUnread = incoming && it.getInt(4) == 0, subId = it.getInt(5),
                     status = if (box == Mms.MESSAGE_BOX_OUTBOX) SendStatus.SENDING else SendStatus.NONE,
                     pending = pending,
+                    isSeen = it.getInt(9) != 0,
                 )
             }
         }.orEmpty()

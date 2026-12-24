@@ -68,7 +68,7 @@ object MessageNotifications {
     fun cancel(context: Context, threadId: Long) = NotificationManagerCompat.from(context).cancel(threadId.toInt())
 
     private fun showUnread(context: Context, threadId: Long) {
-        val unread = TelephonyStore(context.contentResolver).thread(threadId).filter { it.isUnread }.takeLast(MAX_MESSAGES)
+        val unread = TelephonyStore(context.contentResolver).thread(threadId).filter { it.isUnread && !it.isSeen }.takeLast(MAX_MESSAGES)
         if (unread.isNotEmpty()) show(context, threadId, unread, since = unread.first().date, alert = true)
     }
 
@@ -92,6 +92,7 @@ object MessageNotifications {
             .setAutoCancel(true)
             .setOnlyAlertOnce(!alert)
             .setContentIntent(openThread(context, threadId))
+            .setDeleteIntent(NotificationActions.dismissed(context, threadId, messages))
         val single = participants.singleOrNull()
         if (single != null && ContactDirectory.isPhoneNumber(single.address)) builder.addAction(replyAction(context, threadId, single.address, since))
         builder.addAction(0, context.getString(R.string.action_mark_read), NotificationActions.read(context, threadId))

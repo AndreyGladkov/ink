@@ -8,6 +8,8 @@ import android.content.Context
 import android.content.Intent
 import androidx.core.app.RemoteInput
 import io.github.andreygladkov.ink.inkPrefs
+import io.github.andreygladkov.inkmessages.data.Loader
+import io.github.andreygladkov.inkmessages.data.Message
 import io.github.andreygladkov.inkmessages.sms.Sims
 import io.github.andreygladkov.inkmessages.sms.SmsSender
 import io.github.andreygladkov.inkmessages.sms.ThreadState
@@ -18,6 +20,17 @@ class NotificationActions : BroadcastReceiver() {
         if (threadId < 0) return
         when (intent.action) {
             ACTION_READ -> ThreadState.markRead(context, threadId)
+            ACTION_DISMISSED -> {
+                val app = context.applicationContext
+                val pending = goAsync()
+                Loader.executor.execute {
+                    try {
+                        ThreadState.updateSeen(app, intent.ids(EXTRA_SMS_IDS), intent.ids(EXTRA_MMS_IDS))
+                    } finally {
+                        pending.finish()
+                    }
+                }
+            }
             ACTION_REPLY -> {
                 val text = RemoteInput.getResultsFromIntent(intent)?.getCharSequence(KEY_REPLY)?.toString()?.takeIf(String::isNotBlank) ?: return
                 val address = intent.getStringExtra(EXTRA_ADDRESS) ?: return
@@ -34,17 +47,30 @@ class NotificationActions : BroadcastReceiver() {
         }
     }
 
+    private fun Intent.ids(name: String) = getLongArrayExtra(name)?.toList().orEmpty()
+
     companion object {
         const val KEY_REPLY = "reply"
         private const val ACTION_READ = "io.github.andreygladkov.inkmessages.READ"
+        private const val ACTION_DISMISSED = "io.github.andreygladkov.inkmessages.DISMISSED"
         private const val ACTION_REPLY = "io.github.andreygladkov.inkmessages.REPLY"
         private const val ACTION_COPY = "io.github.andreygladkov.inkmessages.COPY_CODE"
         private const val EXTRA_THREAD_ID = "thread_id"
         private const val EXTRA_ADDRESS = "address"
+        private const val EXTRA_SMS_IDS = "sms_ids"
+        private const val EXTRA_MMS_IDS = "mms_ids"
         private const val EXTRA_CODE = "code"
         private const val EXTRA_SINCE = "since"
 
         fun read(context: Context, threadId: Long) = pending(context, ACTION_READ, threadId, PendingIntent.FLAG_IMMUTABLE)
+
+        fun dismissed(context: Context, threadId: Long, messages: List<Message>): PendingIntent {
+            val (mms, sms) = messages.partition(Message::isMms)
+            return pending(context, ACTION_DISMISSED, threadId, PendingIntent.FLAG_IMMUTABLE) {
+                putExtra(EXTRA_SMS_IDS, sms.map(Message::id).toLongArray())
+                putExtra(EXTRA_MMS_IDS, mms.map(Message::id).toLongArray())
+            }
+        }
 
         fun reply(context: Context, threadId: Long, address: String, since: Long) =
             pending(context, ACTION_REPLY, threadId, PendingIntent.FLAG_MUTABLE) {

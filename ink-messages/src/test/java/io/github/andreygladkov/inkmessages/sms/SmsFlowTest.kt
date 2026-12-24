@@ -91,6 +91,28 @@ class SmsFlowTest {
         assertEquals(1, FakeTelephonyProvider.sms.single { it["body"] == "hellohello" }["read"])
     }
 
+    @Test fun aDismissedMessageStaysUnreadButIsNotRepeatedWithTheNextOne() {
+        val thread = FakeTelephonyProvider.thread("27838890001")
+        val mms = FakeTelephonyProvider.mms(thread, dateSeconds = 1, box = 1, read = false, text = "фото")
+        deliver(HELLO_PDU)
+        idleUntil { notifications.allNotifications.isNotEmpty() }
+        val first = notifications.allNotifications.single()
+        assertEquals(listOf("фото", "hellohello"), texts(first))
+        first.deleteIntent.send()
+        shadowOf(android.os.Looper.getMainLooper()).idle()
+        idleUntil { FakeTelephonyProvider.sms.single()["seen"] == 1 && FakeTelephonyProvider.mms.single { it["_id"] == mms }["seen"] == 1 }
+        assertEquals(0, FakeTelephonyProvider.sms.single()["read"])
+        context.getSystemService(NotificationManager::class.java).cancelAll()
+
+        deliver(HELLO_PDU)
+        idleUntil { notifications.allNotifications.isNotEmpty() }
+        assertEquals(listOf("hellohello"), texts(notifications.allNotifications.single()))
+        assertEquals(listOf<Any?>(0, 0), FakeTelephonyProvider.sms.map { it["read"] })
+    }
+
+    private fun texts(notification: Notification) =
+        NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(notification)!!.messages.map { it.text.toString() }
+
     @Test fun sendStoresTheMessageInTheOutboxAndFailsWithoutAnSmsService() {
         val uri = SmsSender.send(context, "+79001112233", "Привет", -1)!!
         val row = FakeTelephonyProvider.sms.single()
