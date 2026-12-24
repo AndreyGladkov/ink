@@ -14,11 +14,13 @@
     <string name="no_notes">Noch keine Notizen</string>
     <string name="yesterday">gestern</string>
     <string name="note_unreadable">Diese Notiz lässt sich nicht öffnen</string>
+    <string name="note_loading">Notiz wird geöffnet…</string>
     <string name="note_empty">Diese Notiz ist leer</string>
     <string name="settings_vault">Vault</string>
 
     <string name="vault_folder">Ordner: %1$s</string>
     <string name="search">Suche</string>
+    <string name="search_hint">Name, Text oder #Tag</string>
     <string name="search_nothing">Nichts gefunden</string>
     <string name="reading_vault_progress">Vault wird gelesen… %1$d / %2$d</string>
     <string name="backlinks">Verlinkt von (%1$d)</string>

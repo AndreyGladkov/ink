@@ -49,6 +49,16 @@ class NoteLayoutTest {
         }
     }
 
+    @Test fun aTableHeaderIsNotLeftAloneAtThePageEnd() {
+        val table = "| a | b |\n|---|---|\n" + (1..5).joinToString("\n") { "| $it | x |" }
+        val filler = (1..4).joinToString("\n\n") { "Line $it" }
+        for (height in 300..700 step 5) for (before in listOf(filler, "$filler\n\n## Heading")) {
+            val pages = layout("$before\n\n$table", height = height).pages
+            val header = pages.flatMap { it.slices }.single { it.piece is TablePiece && it.from == 0 }
+            assertTrue(header.to > 1, "$height")
+        }
+    }
+
     @Test fun theReadingPlaceFindsItsPageAgainAtAnotherSize() {
         val wide = layout(longNote)
         val place = wide.pages[2].place

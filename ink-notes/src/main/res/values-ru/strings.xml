@@ -15,11 +15,13 @@
     <string name="no_notes">Заметок пока нет</string>
     <string name="yesterday">вчера</string>
     <string name="note_unreadable">Эту заметку не удалось открыть</string>
+    <string name="note_loading">Открываю заметку…</string>
     <string name="note_empty">Заметка пуста</string>
 
     <string name="settings_vault">Хранилище</string>
     <string name="vault_folder">Папка: %1$s</string>
     <string name="search">Поиск</string>
+    <string name="search_hint">Название, текст или #тег</string>
     <string name="search_nothing">Ничего не найдено</string>
     <string name="reading_vault_progress">Читаю хранилище… %1$d / %2$d</string>
     <string name="backlinks">Ссылаются (%1$d)</string>

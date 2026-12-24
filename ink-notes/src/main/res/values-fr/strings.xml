@@ -14,11 +14,13 @@
     <string name="no_notes">Pas encore de notes</string>
     <string name="yesterday">hier</string>
     <string name="note_unreadable">Cette note ne peut pas être ouverte</string>
+    <string name="note_loading">Ouverture de la note…</string>
     <string name="note_empty">Cette note est vide</string>
     <string name="settings_vault">Coffre</string>
 
     <string name="vault_folder">Dossier : %1$s</string>
     <string name="search">Rechercher</string>
+    <string name="search_hint">Nom, texte ou #tag</string>
     <string name="search_nothing">Aucun résultat</string>
     <string name="reading_vault_progress">Lecture du coffre… %1$d / %2$d</string>
     <string name="backlinks">Liée depuis (%1$d)</string>

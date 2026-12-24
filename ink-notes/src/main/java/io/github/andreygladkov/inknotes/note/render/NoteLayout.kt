@@ -158,7 +158,8 @@ class NoteLayout(private val blocks: List<Block>, private val typography: Typogr
                     if (piece.lineTop(to + 1) - piece.lineTop(from) + padBottom > available) break
                     to++
                 }
-                if (to == from) {
+                val leavesHeaderAlone = piece is TablePiece && from == 0 && to == 1 && piece.lineCount > 1
+                if (to == from || leavesHeaderAlone && current.isNotEmpty()) {
                     if (current.isEmpty()) to = from + 1 else {
                         newPage()
                         continue

@@ -2,6 +2,7 @@ package io.github.andreygladkov.inknotes.note
 
 import android.app.Application
 import android.content.Intent
+import android.os.Looper
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
@@ -30,6 +31,9 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.shadows.ShadowToast
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.time.Duration
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.ExecutorService
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -72,6 +76,21 @@ class NoteActivityTest {
         assertTrue(pageLabel(activity).startsWith("1 / "))
         assertTrue(contentRoot(activity).find<InkTextView>().any { it.text.toString() == "Sample" })
         assertPureBlackAndWhite(render(contentRoot(activity)))
+    }
+
+    @Test fun aNoteThatTakesLongToOpenSaysSoUntilItIsShown() {
+        val mayRead = CountDownLatch(1)
+        val worker = NoteActivity::class.java.getDeclaredField("worker").apply { isAccessible = true }.get(null) as ExecutorService
+        worker.execute { mayRead.await() }
+        val activity = open(sample)
+        fun message() = contentRoot(activity).find<InkTextView>().filter { it.isShown }.map { it.text.toString() }
+        assertTrue("Открываю заметку…" !in message())
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1))
+        assertTrue("Открываю заметку…" in message())
+        mayRead.countDown()
+        waitForPages(activity)
+        assertTrue("Открываю заметку…" !in message())
+        assertEquals(View.VISIBLE, contentRoot(activity).find<NotePageView>().single().visibility)
     }
 
     @Test fun volumeKeysAndSideTapsTurnPages() {

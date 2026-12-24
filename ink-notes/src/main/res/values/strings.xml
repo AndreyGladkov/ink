@@ -17,11 +17,13 @@
     <string name="no_notes">No notes yet</string>
     <string name="yesterday">yesterday</string>
     <string name="note_unreadable">This note cannot be opened</string>
+    <string name="note_loading">Opening the note…</string>
     <string name="note_empty">This note is empty</string>
 
     <string name="settings_vault">Vault</string>
     <string name="vault_folder">Folder: %1$s</string>
     <string name="search">Search</string>
+    <string name="search_hint">Name, text or #tag</string>
     <string name="search_nothing">Nothing found</string>
     <string name="reading_vault_progress">Reading the vault… %1$d / %2$d</string>
     <string name="backlinks">Linked from (%1$d)</string>

@@ -10,6 +10,7 @@ import io.github.andreygladkov.ink.idleUntil
 import io.github.andreygladkov.ink.render
 import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkEditText
+import io.github.andreygladkov.ink.ui.InkTextView
 import io.github.andreygladkov.inknotes.note.NoteActivity
 import io.github.andreygladkov.inknotes.vault.TestVault
 import org.junit.Rule
@@ -52,6 +53,17 @@ class SearchActivityTest {
         assertPureBlackAndWhite(render(contentRoot(activity)))
         contentRoot(activity).find<InkButton>().first { it.text.startsWith("Shanghai") }.performClick()
         assertEquals(NoteActivity::class.java.name, shadowOf(activity).nextStartedActivity.component?.className)
+    }
+
+    @Test fun anEmptyFieldSaysWhatCanBeSearched() {
+        val vault = TestVault(temp.root)
+        vault.write("Diary.md", "Rest")
+        vault.choose(context)
+        val activity = Robolectric.buildActivity(SearchActivity::class.java, SearchActivity.intent(context)).setup().get()
+        fun says(text: String) = contentRoot(activity).find<InkTextView>().any { it.isShown && it.text.toString() == text }
+        waitFor { says("Название, текст или #тег") }
+        contentRoot(activity).find<InkEditText>().single().setText("pudong")
+        waitFor { says("Ничего не найдено") && !says("Название, текст или #тег") }
     }
 
     @Test fun aTagQueryIsSearchedAtOnce() {
