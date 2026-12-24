@@ -6,12 +6,19 @@ import android.content.Intent
 import android.view.ViewGroup
 import androidx.test.core.app.ApplicationProvider
 import io.github.andreygladkov.ink.A9_QUALIFIERS
+import io.github.andreygladkov.ink.SMALL_HEIGHT
+import io.github.andreygladkov.ink.SMALL_QUALIFIERS
+import io.github.andreygladkov.ink.SMALL_WIDTH
 import io.github.andreygladkov.ink.assertPureBlackAndWhite
 import io.github.andreygladkov.ink.contentRoot
+import io.github.andreygladkov.ink.eink.InkStyle
 import io.github.andreygladkov.ink.find
 import io.github.andreygladkov.ink.idleUntil
+import io.github.andreygladkov.ink.inkPrefs
+import io.github.andreygladkov.ink.menuItem
 import io.github.andreygladkov.ink.render
 import io.github.andreygladkov.ink.ui.InkButton
+import io.github.andreygladkov.ink.ui.InkPagedList
 import io.github.andreygladkov.ink.ui.InkTextView
 import io.github.andreygladkov.ink.windowLeft
 import io.github.andreygladkov.inkmusic.TestMusic
@@ -57,7 +64,8 @@ class ShelfActivityTest {
         assertEquals(listOf("Live\u00A0›", "01 a", "02 b"), rows(activity))
         assertPureBlackAndWhite(render(contentRoot(activity)))
 
-        assertTrue(pageButton(activity, "Играть").windowLeft() < pageButton(activity, "Перемешать").windowLeft())
+        val row = listOf("Назад", "Играть", "Перемешать").map { pageButton(activity, it).windowLeft() }
+        assertEquals(row.sorted(), row)
         pageButton(activity, "Играть").performClick()
         assertEquals(listOf("Rock/Live/x.mp3", "Rock/01 a.mp3", "Rock/02 b.mp3"), player.items.map { it.mediaId })
         assertTrue(player.playing)
@@ -65,6 +73,44 @@ class ShelfActivityTest {
 
         pageButton(activity, "Перемешать").performClick()
         assertTrue(player.shuffle)
+    }
+
+    @Test fun theArrowGoesBack() {
+        val music = TestMusic(temp.root)
+        music.write("Rock/a.mp3")
+        music.choose(context)
+        val activity = open(ShelfActivity.folderIntent(context, "Rock"))
+        pageButton(activity, "Назад").performClick()
+        assertTrue(activity.isFinishing)
+        assertTrue(player.items.isEmpty())
+    }
+
+    @Config(qualifiers = SMALL_QUALIFIERS)
+    @Test fun onASmallScreenInTheLargestTextTheButtonsAndThePageNumberFitTheRow() {
+        context.inkPrefs().edit().putFloat(InkStyle.PREF_TEXT_SIZE_SP, InkStyle.TEXT_SIZES_SP.max()).putInt(InkStyle.PREF_WEIGHT, 700).commit()
+        val music = TestMusic(temp.root)
+        repeat(99) { music.write("Rock/$it.mp3") }
+        music.choose(context)
+        val activity = open(ShelfActivity.folderIntent(context, "Rock"))
+        idleUntil { rows(activity).isNotEmpty() }
+        val root = contentRoot(activity)
+        val list = root.find<InkPagedList>().single()
+        val pages = list.pageCount
+        assertTrue(pages >= 10, "$pages")
+        pageButton(activity, "Следующая страница").performClick()
+        val picture = render(root, SMALL_WIDTH, SMALL_HEIGHT)
+        assertPureBlackAndWhite(picture)
+        val number = root.find<InkTextView>().single { it.text.toString() == "2 / $pages" }
+        assertEquals(1, number.lineCount)
+        assertTrue(number.paint.measureText(number.text.toString()) <= number.width, "${number.width}")
+        val row = listOf("Назад", "Предыдущая страница", "Следующая страница", "Действия").map { pageButton(activity, it) } + number
+        row.sortedBy { it.windowLeft() }.zipWithNext { a, b -> assertTrue(a.windowLeft() + a.width <= b.windowLeft(), "'${a.text}${a.contentDescription}' runs into '${b.text}${b.contentDescription}'") }
+        assertTrue(row.maxOf { it.windowLeft() + it.width } <= SMALL_WIDTH)
+
+        root.menuItem("Перемешать")
+        root.menuItem("Играть").performClick()
+        assertEquals(99, player.items.size)
+        assertFalse(player.shuffle)
     }
 
     @Test fun aPlaylistPlaysTheTracksItNamesInItsOrder() {

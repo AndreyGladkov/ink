@@ -63,7 +63,7 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        shelf = ShelfView(this, link, R.string.folder_empty)
+        shelf = ShelfView(this, link, R.string.folder_empty).apply { pages.addFooterView(play, atStart = true) }
         artists = TaggedList(this, R.string.no_artists)
         albums = TaggedList(this, R.string.folder_empty)
         books = BooksView(this, link, ::showReindexing)

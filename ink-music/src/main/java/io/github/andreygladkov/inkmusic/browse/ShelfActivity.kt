@@ -31,14 +31,19 @@ class ShelfActivity : Activity() {
     private lateinit var header: View
     private lateinit var shelf: ShelfView
     private lateinit var bar: NowPlayingBar
-    private val shuffle by lazy { InkActionMenu(this).apply { visibility = View.INVISIBLE } }
+    private val menu by lazy { InkActionMenu(this).apply { visibility = View.INVISIBLE } }
+
+    /** Beside the arrow and the page buttons a narrow screen has no room for both Play and Shuffle. */
+    private val isNarrow get() = resources.configuration.screenWidthDp < NARROW_SCREEN_DP
     private var tree: DocumentTree? = null
     private var library: Library? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         shelf = ShelfView(this, link, if (kind == KIND_PLAYLIST) R.string.playlist_empty else R.string.folder_empty)
-        shelf.pages.addFooterView(shuffle)
+        shelf.pages.addFooterView(InkHeader.back(this, ::finish), atStart = true)
+        if (!isNarrow) shelf.pages.addFooterView(shelf.play)
+        shelf.pages.addFooterView(menu)
         bar = NowPlayingBar(this, link)
         header = InkHeader.of(this, title(), null)
         InkWindow.setContent(this, LinearLayout(this).apply {
@@ -87,8 +92,8 @@ class ShelfActivity : Activity() {
         }
         InkHeader.setTitle(header, content.title)
         shelf.show(content, context)
-        shuffle.actions = listOfNotNull(shelf.shuffle)
-        shuffle.visibility = if (shelf.shuffle == null) View.INVISIBLE else View.VISIBLE
+        menu.actions = listOfNotNull(shelf.playAll.takeIf { isNarrow }, shelf.shuffle)
+        menu.visibility = if (menu.actions.isEmpty()) View.INVISIBLE else View.VISIBLE
     }
 
     private fun title(): String = when (kind) {
@@ -107,6 +112,7 @@ class ShelfActivity : Activity() {
         private const val KIND_PLAYLIST = "playlist"
         private const val KIND_ARTIST = "artist"
         private const val KIND_ALBUM = "album"
+        private const val NARROW_SCREEN_DP = 360
 
         fun folderIntent(context: Context, folder: String) = intent(context, KIND_FOLDER, folder)
 

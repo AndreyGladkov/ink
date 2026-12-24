@@ -11,28 +11,27 @@ import io.github.andreygladkov.inkmusic.play.PlayerActivity
 import io.github.andreygladkov.inkmusic.play.PlayerLink
 import io.github.andreygladkov.inkmusic.play.Queue
 
-/** A folder's or an album's rows, with Play at the start of their page row. */
+/** A folder's or an album's rows, with [play] or [playAll] and [shuffle] for the screen to put into their page row. */
 class ShelfView(private val activity: Activity, private val link: PlayerLink, @StringRes empty: Int) {
     private val entries = EntryList(activity, empty)
     private var queue: () -> List<MediaItem> = { emptyList() }
-    private val play = iconButton(activity, R.drawable.ic_play, activity.getString(R.string.play)).apply {
+    val play: View = iconButton(activity, R.drawable.ic_play, activity.getString(R.string.play)).apply {
         setOnClickListener { startQueue(shuffle = false) }
         visibility = View.INVISIBLE
     }
     val pages get() = entries.list
     val view: View get() = entries.view
 
-    /** Null while there is nothing to play. */
+    /** What [play] does, for a menu; like [shuffle], null while there is nothing to play. */
+    var playAll: InkAction? = null
+        private set
     var shuffle: InkAction? = null
         private set
-
-    init {
-        pages.addFooterView(play, atStart = true)
-    }
 
     fun show(shelf: Shelf, context: Shelf.Context) {
         val canPlay = shelf.tracks.isNotEmpty()
         play.visibility = if (canPlay) View.VISIBLE else View.INVISIBLE
+        playAll = if (canPlay) InkAction(R.drawable.ic_play, activity.getString(R.string.play)) { startQueue(shuffle = false) } else null
         shuffle = if (canPlay) InkAction(R.drawable.ic_shuffle, activity.getString(R.string.shuffle)) { startQueue(shuffle = true) } else null
         queue = { Queue.items(context.tree, context.catalog, shelf.tracks) }
         entries.show(shelf.entries)
@@ -40,6 +39,7 @@ class ShelfView(private val activity: Activity, private val link: PlayerLink, @S
 
     fun clear() {
         play.visibility = View.INVISIBLE
+        playAll = null
         shuffle = null
     }
 
