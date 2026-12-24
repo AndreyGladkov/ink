@@ -195,6 +195,22 @@ class PlayerActivityTest {
         assertPureBlackAndWhite(render(contentRoot(activity)))
     }
 
+    @Test fun untilThePlayerAnswersOnlyTheNavigationIsShown() {
+        player.load("a")
+        val answer = TestPlayer.connectLater(player)
+        val activity = Robolectric.buildActivity(PlayerActivity::class.java).setup().get()
+        val root = contentRoot(activity)
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(listOf("Назад", "Очередь"), root.find<InkButton>().filter { it.isShown }.map { it.contentDescription })
+        assertFalse(root.find<ProgressLine>().single().isShown)
+        assertEquals(emptyList(), texts(activity).filter { it.isNotEmpty() })
+
+        answer()
+        idleUntil { "a" in texts(activity) }
+        assertEquals(1, root.find<InkButton>().count { it.isShown && it.contentDescription == "Играть" })
+        assertTrue(root.find<ProgressLine>().single().isShown)
+    }
+
     @Test fun aQueueBroughtBackAfterARestartIsPreparedButNotPlayed() {
         player.load("Утро")
         player.prepared = false

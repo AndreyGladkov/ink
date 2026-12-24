@@ -148,7 +148,12 @@ class PlayerActivity : Activity() {
             addView(controls, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
             addView(pageRow(), LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
         })
+        chapter.visibility = View.GONE
+        showPlayback(false)
     }
+
+    private fun showPlayback(isShown: Boolean) =
+        listOf(title, detail, progress, position, controls, sound).forEach { it.visibility = if (isShown) View.VISIBLE else View.GONE }
 
     private fun pageRow() = LinearLayout(this).apply {
         addView(InkHeader.back(context, ::leave))
@@ -180,7 +185,7 @@ class PlayerActivity : Activity() {
     private fun show(player: Player) {
         val hasQueue = player.mediaItemCount > 0
         nothing.visibility = if (hasQueue) View.GONE else View.VISIBLE
-        listOf(title, detail, progress, position, controls, sound).forEach { it.visibility = if (hasQueue) View.VISIBLE else View.GONE }
+        showPlayback(hasQueue)
         if (!hasQueue) {
             problem.visibility = View.GONE
             chapter.visibility = View.GONE

@@ -130,6 +130,16 @@ class TestPlayer : SimpleBasePlayer(Looper.getMainLooper()) {
             }
         }
 
+        /** The next screen waits for [player] until the returned call, as for a service still starting. */
+        fun connectLater(player: TestPlayer): () -> Unit {
+            var answer: () -> Unit = {}
+            PlayerConnection.connect = { _, onReady ->
+                answer = { onReady(player) }
+                stayConnected
+            }
+            return { answer() }
+        }
+
         fun disconnect() {
             PlayerConnection.connect = serviceConnect
         }
