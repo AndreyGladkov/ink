@@ -30,9 +30,9 @@ class PackIconsScreen(private val activity: HomeActivity, private val pack: Icon
 
     private val tile: LabeledTile? = activity.layout.find(tileId)?.tile as? LabeledTile ?: activity.layout.app(tileId)
     private val padding = (PADDING_DP * resources.displayMetrics.density).roundToInt()
-    private val search = SearchHeader(activity, pack.label, R.string.search_icons, null) { showQuery() }
+    private val search = SearchHeader(activity, pack.label, R.string.search_icons) { showQuery() }
     private val overview = InkPagedList(activity)
-    private val grid = IconGrid(activity, pack.packageName, ::pick).apply { visibility = GONE }
+    private val grid = IconGrid(activity, pack.packageName, search.button(), ::pick).apply { visibility = GONE }
     private val empty = nothingFound(activity)
     private val loading = InkTextView(activity).apply {
         setText(R.string.loading)
@@ -46,6 +46,7 @@ class PackIconsScreen(private val activity: HomeActivity, private val pack: Icon
     init {
         orientation = VERTICAL
         addView(search)
+        overview.addFooterView(search.button())
         addView(FrameLayout(activity).apply {
             addView(overview)
             addView(grid)

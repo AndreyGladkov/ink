@@ -9,9 +9,12 @@ import android.widget.LinearLayout
 import androidx.core.view.isGone
 import androidx.core.view.isVisible
 import io.github.andreygladkov.ink.eink.InkStyle
+import io.github.andreygladkov.ink.inkPrefs
 import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkPagedList
-import io.github.andreygladkov.ink.ui.InkSegments
+import io.github.andreygladkov.ink.ui.InkTab
+import io.github.andreygladkov.ink.ui.InkTabBar
+import io.github.andreygladkov.ink.ui.InkTabRow
 import io.github.andreygladkov.ink.ui.InkTextView
 import io.github.andreygladkov.inklauncher.HomeActivity
 import io.github.andreygladkov.inklauncher.R
@@ -26,7 +29,10 @@ import java.text.Collator
 import kotlin.math.roundToInt
 
 class ScreenTimeScreen(private val activity: HomeActivity) : LinearLayout(activity), SideScreen {
-    private enum class Tab { DAYS, APPS }
+    private enum class Tab(override val title: Int, override val icon: Int) : InkTab {
+        DAYS(R.string.by_day, R.drawable.ic_tab_days),
+        APPS(R.string.by_app, R.drawable.ic_tab_apps),
+    }
 
     private class AppUsage(val packageName: String, val label: String, val millis: Long, val category: AppCategory)
 
@@ -64,6 +70,7 @@ class ScreenTimeScreen(private val activity: HomeActivity) : LinearLayout(activi
         }
     }
     private var tab = Tab.DAYS
+    private val tabBar = InkTabBar(activity, Tab.entries, activity.inkPrefs().getBoolean(InkTabBar.PREF_LABELS, InkTabBar.LABELS_BY_DEFAULT), ::showTab, floating = true)
     private var kinds: List<TimeKind> = TimeKind.shown(activity)
     private var period: UsagePeriod? = null
     private var days: List<DayUsage> = emptyList()
@@ -71,15 +78,14 @@ class ScreenTimeScreen(private val activity: HomeActivity) : LinearLayout(activi
 
     init {
         orientation = VERTICAL
-        addView(InkSegments(activity, listOf(R.string.by_day, R.string.by_app)) { index ->
-            tab = Tab.entries[index]
-            show(keepPage = false)
-        })
         addView(chartPanel, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
         addView(FrameLayout(activity).apply {
             addView(list)
             addView(access)
         }, LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f))
+        addView(InkTabRow(activity, tabBar), LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+        addView(list.detachFooter(), LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+        tabBar.select(tab)
         reload()
     }
 
@@ -111,6 +117,11 @@ class ScreenTimeScreen(private val activity: HomeActivity) : LinearLayout(activi
         if (!TimeKind.setShown(activity, kind, shown)) return
         kinds = TimeKind.shown(activity)
         show(keepPage = true)
+    }
+
+    private fun showTab(tab: Tab) {
+        this.tab = tab
+        show(keepPage = false)
     }
 
     private fun show(keepPage: Boolean) {

@@ -22,8 +22,7 @@ import io.github.andreygladkov.ink.R as InkR
 class AllAppsScreen(private val activity: HomeActivity, private val target: Spot?) : LinearLayout(activity), SideScreen {
     private val list = InkPagedList(activity)
     private val index = LetterIndexView(activity) { letter -> jumpTo(letter) }
-    private val search = SearchHeader(activity, activity.getString(if (target == null) R.string.all_apps else R.string.pick_app),
-        R.string.search_apps, null, hiddenUntilOpened = target == null) {
+    private val search = SearchHeader(activity, if (target == null) null else activity.getString(R.string.pick_app), R.string.search_apps) {
         show(keepPage = false)
         openOnlyMatch()
     }
@@ -36,8 +35,8 @@ class AllAppsScreen(private val activity: HomeActivity, private val target: Spot
         orientation = VERTICAL
         addView(search)
         list.addFooterView(footerButton(activity, R.drawable.ic_chevron_left, R.string.home) { activity.showHome() }, atStart = true)
+        list.addFooterView(search.button())
         if (target == null) {
-            list.addFooterView(search.magnifier)
             list.setPageNumberAction(InkR.drawable.ic_settings, activity.getString(InkR.string.settings)) { activity.openSettings() }
         }
         list.setAside(index)

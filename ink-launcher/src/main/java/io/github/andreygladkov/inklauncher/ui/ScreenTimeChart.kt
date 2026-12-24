@@ -47,7 +47,8 @@ class ScreenTimeChart(context: Context) : View(context) {
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        val wanted = (HEIGHT_DP * density).roundToInt()
+        val isShort = resources.configuration.screenHeightDp < SHORT_SCREEN_DP
+        val wanted = ((if (isShort) SHORT_HEIGHT_DP else HEIGHT_DP) * density).roundToInt()
         setMeasuredDimension(MeasureSpec.getSize(widthMeasureSpec), resolveSize(wanted, heightMeasureSpec))
     }
 
@@ -100,6 +101,8 @@ class ScreenTimeChart(context: Context) : View(context) {
 
     private companion object {
         const val HEIGHT_DP = 180f
+        const val SHORT_HEIGHT_DP = 128f
+        const val SHORT_SCREEN_DP = 600
         const val GAP_DP = 6f
         const val DOT_STEP_BORDERS = 3
         const val MIN_BORDERS = 3

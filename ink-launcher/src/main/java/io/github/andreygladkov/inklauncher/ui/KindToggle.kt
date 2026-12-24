@@ -28,9 +28,9 @@ class KindToggle(context: Context, val kind: TimeKind, onToggle: (TimeKind, Bool
     private val name = context.getString(kind.label)
     private val text = TextPaint().apply {
         isAntiAlias = false
-        textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, look.textSizeSp * InkStyle.SECONDARY_SCALE, resources.displayMetrics)
-        typeface = StemFit.typeface(textSize, look.weight)
+        color = look.foreground
     }
+    private val names = TimeKind.entries.map { context.getString(it.label) }
 
     var isOn: Boolean = true
         set(value) {
@@ -46,9 +46,20 @@ class KindToggle(context: Context, val kind: TimeKind, onToggle: (TimeKind, Bool
 
     private val box get() = (text.descent() - text.ascent()).roundToInt()
 
+    private fun widthOf(name: String) = (box + paddingPx) * 2 + text.measureText(name).roundToInt() + 2 * paddingPx
+
+    /** Fitted to the longest of the names, so the toggles beside each other keep one size. */
+    private fun fitText(widthPx: Int) {
+        SCALES.firstOrNull { scale ->
+            text.textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, look.textSizeSp * scale * InkStyle.SECONDARY_SCALE, resources.displayMetrics)
+            text.typeface = StemFit.typeface(text.textSize, look.weight)
+            names.maxOf(::widthOf) <= widthPx
+        }
+    }
+
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        val wanted = (box + paddingPx) * 2 + text.measureText(name).roundToInt() + 2 * paddingPx
-        setMeasuredDimension(resolveSize(wanted, widthMeasureSpec), resolveSize(box + 2 * paddingPx, heightMeasureSpec))
+        fitText(if (MeasureSpec.getMode(widthMeasureSpec) == MeasureSpec.UNSPECIFIED) Int.MAX_VALUE else MeasureSpec.getSize(widthMeasureSpec))
+        setMeasuredDimension(resolveSize(widthOf(name), widthMeasureSpec), resolveSize(box + 2 * paddingPx, heightMeasureSpec))
     }
 
     override fun setPressed(pressed: Boolean) {
@@ -101,6 +112,7 @@ class KindToggle(context: Context, val kind: TimeKind, onToggle: (TimeKind, Bool
     }
 
     private companion object {
+        val SCALES = listOf(1f, 0.9f, 0.8f, 0.7f, 0.6f)
         const val PADDING_DP = 8f
         const val TICK_BORDERS = 1.5f
     }
