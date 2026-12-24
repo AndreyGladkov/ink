@@ -36,6 +36,7 @@
     <string name="add_folder">Ordner</string>
     <string name="new_page">Neue Seite</string>
     <string name="launcher_settings">Launcher-Einstellungen</string>
+    <string name="pin_shortcut">„%1$s“ zum Startbildschirm hinzufügen?</string>
     <string name="add_to_home">Zum Startbildschirm</string>
     <string name="app_info">App-Info</string>
     <string name="uninstall">Deinstallieren</string>

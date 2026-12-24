@@ -7,6 +7,17 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class HomeLayoutTest {
+    @Test fun shortcutsAreCountedInFoldersTooAndLendTheirAppNoIcon() {
+        val bank = AppKey("bank", "bank.Main")
+        val pay = AppTile(1, bank, icon = CustomIcon.Text("₽"), shortcut = PinnedShortcut("pay", "Оплата"))
+        val layout = HomeLayout().place(pay, Spot(Sheet.Page(0), 0, 0))
+            .place(FolderTile(2, "Bank", listOf(AppTile(3, bank), AppTile(4, bank, shortcut = PinnedShortcut("qr", "QR")))), Spot(Sheet.Page(0), 1, 0))
+        assertEquals(mapOf("bank" to setOf("pay", "qr")), layout.shortcuts())
+        assertEquals(null, layout.iconOf(bank))
+        assertEquals(mapOf("bank" to setOf("qr")), layout.remove(1).shortcuts())
+        assertEquals(emptyMap(), layout.withoutPackage("bank").shortcuts())
+    }
+
     private val spec = GridSpec(columns = 4, rows = 7, pinnedTop = 4, pinnedBottom = 1)
 
     private fun app(id: Long, name: String = "app$id") = AppTile(id, AppKey("pkg.$name", "pkg.$name.Main"))

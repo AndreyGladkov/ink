@@ -36,6 +36,7 @@
     <string name="add_folder">Cartella</string>
     <string name="new_page">Nuova pagina</string>
     <string name="launcher_settings">Impostazioni launcher</string>
+    <string name="pin_shortcut">Aggiungere «%1$s» alla schermata Home?</string>
     <string name="add_to_home">Aggiungi alla Home</string>
     <string name="app_info">Info app</string>
     <string name="uninstall">Disinstalla</string>

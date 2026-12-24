@@ -22,6 +22,7 @@ import io.github.andreygladkov.ink.eink.InkStyle
 import io.github.andreygladkov.ink.inkPrefs
 import io.github.andreygladkov.ink.ui.InkWindow
 import io.github.andreygladkov.inklauncher.apps.AppCatalog
+import io.github.andreygladkov.inklauncher.apps.Shortcuts
 import io.github.andreygladkov.inklauncher.home.AppKey
 import io.github.andreygladkov.inklauncher.home.AppTile
 import io.github.andreygladkov.inklauncher.home.CustomIcon
@@ -75,6 +76,7 @@ class HomeActivity : Activity() {
     lateinit var screenTime: ScreenTimeKeeper
         private set
     val menus = TileMenus(this)
+    private val shortcuts by lazy { Shortcuts(this) }
 
     var layout = HomeLayout()
         private set
@@ -289,13 +291,24 @@ class HomeActivity : Activity() {
         if (next == layout) return
         changed?.let { home.followPage(keepPage - it.emptyPagesBefore(keepPage)) }
         layout = next
-        if (next != current) store.save(next)
+        if (next != current) {
+            store.save(next)
+            unpinMissing(current, next)
+        }
         CustomPictures.keepOnly(this, pictures(next))
         refresh()
     }
 
+    private fun unpinMissing(before: HomeLayout, after: HomeLayout) {
+        val left = after.shortcuts()
+        before.shortcuts().forEach { (pkg, ids) ->
+            val kept = left[pkg].orEmpty()
+            if (!kept.containsAll(ids)) shortcuts.keepOnly(pkg, kept)
+        }
+    }
+
     fun labelOf(tile: LabeledTile): String = when (tile) {
-        is AppTile -> tile.label ?: catalog.label(tile.app)
+        is AppTile -> tile.label ?: tile.shortcut?.name ?: catalog.label(tile.app)
         is FolderTile -> tile.name
     }
 
@@ -351,6 +364,11 @@ class HomeActivity : Activity() {
 
     fun launch(app: AppKey) {
         catalog.launch(app)
+    }
+
+    fun launch(tile: AppTile) {
+        val shortcut = tile.shortcut
+        if (shortcut == null || !shortcuts.launch(tile.app.packageName, shortcut.id)) launch(tile.app)
     }
 
     private fun returnToStart() {
@@ -549,11 +567,15 @@ class HomeActivity : Activity() {
 
     private fun pictures(layout: HomeLayout): Set<String> = layout.placed.flatMap { placed ->
         when (val tile = placed.tile) {
-            is AppTile -> listOf(tile.icon)
-            is FolderTile -> listOf(tile.icon) + tile.apps.map { it.icon }
+            is AppTile -> pictures(tile)
+            is FolderTile -> listOf(tile.icon?.let(::pictureOf)) + tile.apps.flatMap(::pictures)
             is WidgetTile, is ScreenTimeTile -> emptyList()
         }
-    }.mapNotNull { (it as? CustomIcon.Picture)?.file }.toSet()
+    }.filterNotNull().toSet()
+
+    private fun pictures(tile: AppTile): List<String?> = listOf(tile.icon?.let(::pictureOf), tile.shortcut?.picture)
+
+    private fun pictureOf(icon: CustomIcon): String? = (icon as? CustomIcon.Picture)?.file
 
     private fun restorePending(state: Bundle) {
         if (state.containsKey(STATE_ICON_TILE)) pendingIconTile = state.getLong(STATE_ICON_TILE)

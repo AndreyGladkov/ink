@@ -19,7 +19,11 @@ data class HomeLayout(
 
     fun app(id: Long): AppTile? = find(id)?.tile as? AppTile ?: folderOf(id)?.apps?.first { it.id == id }
 
-    fun iconOf(app: AppKey): CustomIcon? = appTiles().firstNotNullOfOrNull { tile -> tile.icon.takeIf { tile.app == app } }
+    fun iconOf(app: AppKey): CustomIcon? = appTiles().firstNotNullOfOrNull { tile -> tile.icon.takeIf { tile.app == app && tile.shortcut == null } }
+
+    /** The ids of the shortcuts on the home screen, by package. */
+    fun shortcuts(): Map<String, Set<String>> = appTiles().filter { it.shortcut != null }
+        .groupBy({ it.app.packageName }, { it.shortcut!!.id }).mapValues { (_, ids) -> ids.toSet() }
 
     private fun appTiles(): List<AppTile> = placed.flatMap { placed ->
         when (val tile = placed.tile) {

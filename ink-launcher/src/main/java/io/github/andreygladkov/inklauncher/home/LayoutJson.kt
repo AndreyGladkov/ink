@@ -55,7 +55,7 @@ object LayoutJson {
     )
 
     private fun tile(tile: Tile): JSONObject = when (tile) {
-        is AppTile -> labeled(tile, JSONObject().put("type", "app").put("app", tile.app.flatten()))
+        is AppTile -> labeled(tile, JSONObject().put("type", "app").put("app", tile.app.flatten()).putOpt("shortcut", tile.shortcut?.let(::shortcut)))
         is FolderTile -> labeled(tile, JSONObject().put("type", "folder").put("apps", JSONArray(tile.apps.map(::tile))))
         is WidgetTile -> JSONObject().put("type", "widget").put("id", tile.id).put("widgetId", tile.widgetId).put("provider", tile.provider.flatten())
             .put("monochrome", tile.monochrome)
@@ -74,7 +74,7 @@ object LayoutJson {
         val icon = json.optJSONObject("icon")?.let(::icon)
         val hidden = json.optBoolean("labelHidden")
         return when (json.getString("type")) {
-            "app" -> AppKey.unflatten(json.getString("app"))?.let { AppTile(id, it, label, icon, hidden) }
+            "app" -> AppKey.unflatten(json.getString("app"))?.let { AppTile(id, it, label, icon, hidden, json.optJSONObject("shortcut")?.let(::shortcut)) }
             "folder" -> {
                 val apps = json.getJSONArray("apps")
                 FolderTile(id, label.orEmpty(), (0 until apps.length()).mapNotNull { tile(apps.getJSONObject(it)) as? AppTile }, icon, hidden)
@@ -84,6 +84,11 @@ object LayoutJson {
             else -> null
         }
     }
+
+    private fun shortcut(shortcut: PinnedShortcut) = JSONObject().put("id", shortcut.id).put("name", shortcut.name).putOpt("picture", shortcut.picture)
+
+    private fun shortcut(json: JSONObject) =
+        PinnedShortcut(json.getString("id"), json.getString("name"), json.optString("picture").takeIf { json.has("picture") })
 
     private fun icon(icon: CustomIcon): JSONObject = when (icon) {
         is CustomIcon.Picture -> JSONObject().put("type", "picture").put("file", icon.file)

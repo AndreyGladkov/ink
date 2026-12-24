@@ -36,6 +36,7 @@
     <string name="add_folder">Dossier</string>
     <string name="new_page">Nouvelle page</string>
     <string name="launcher_settings">Paramètres du lanceur</string>
+    <string name="pin_shortcut">Ajouter « %1$s » à l\'écran d\'accueil ?</string>
     <string name="add_to_home">Ajouter à l\'accueil</string>
     <string name="app_info">Infos sur l\'appli</string>
     <string name="uninstall">Désinstaller</string>

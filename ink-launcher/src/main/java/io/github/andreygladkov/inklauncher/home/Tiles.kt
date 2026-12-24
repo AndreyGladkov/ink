@@ -32,13 +32,20 @@ sealed interface LabeledTile : Tile {
     val labelHidden: Boolean
 }
 
+/** A place inside an app that the app asked to pin; [picture] is the copy of its icon among the custom pictures. */
+data class PinnedShortcut(val id: String, val name: String, val picture: String? = null)
+
+/** Opens [app], or the [shortcut] pinned from it. */
 data class AppTile(
     override val id: Long,
     val app: AppKey,
     override val label: String? = null,
     override val icon: CustomIcon? = null,
     override val labelHidden: Boolean = false,
-) : LabeledTile
+    val shortcut: PinnedShortcut? = null,
+) : LabeledTile {
+    val shownIcon: CustomIcon? get() = icon ?: shortcut?.picture?.let(CustomIcon::Picture)
+}
 
 data class FolderTile(
     override val id: Long,
