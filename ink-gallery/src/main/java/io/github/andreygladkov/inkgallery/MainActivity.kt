@@ -59,14 +59,14 @@ class MainActivity : Activity() {
         }
         tabBar = InkTabBar(this, Tab.entries, inkPrefs().getBoolean(InkTabBar.PREF_LABELS, InkTabBar.LABELS_BY_DEFAULT), ::showTab, floating = true)
         pageRows = mapOf(Tab.PHOTOS to pageRow(grid.view), Tab.ALBUMS to pageRow(albums.view))
+        selection = GridSelection(this, grid, InkTabRow(this, tabBar), ::refresh)
         val bottom = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            addView(InkTabRow(this@MainActivity, tabBar), LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+            addView(selection.view, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
             addView(FrameLayout(this@MainActivity).apply {
                 pageRows.values.forEach { addView(it, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT)) }
             }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
         }
-        selection = GridSelection(this, grid, null, bottom, ::refresh)
         InkWindow.setContent(this, LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             addView(partialAccess(), LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
@@ -76,7 +76,7 @@ class MainActivity : Activity() {
                 addView(empty, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, Gravity.CENTER))
                 addView(noAccess(), FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, Gravity.CENTER))
             }, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
-            addView(selection.bottom, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+            addView(bottom, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
         })
         tabBar.select(tabBar.savedSelection(savedInstanceState) ?: Tab.PHOTOS)
     }

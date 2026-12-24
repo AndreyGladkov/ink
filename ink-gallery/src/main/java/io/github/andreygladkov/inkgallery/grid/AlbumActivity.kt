@@ -6,7 +6,6 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
-import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.LinearLayout
 import io.github.andreygladkov.ink.ui.InkHeader
 import io.github.andreygladkov.ink.ui.InkWindow
@@ -26,12 +25,11 @@ class AlbumActivity : Activity() {
         grid = PhotoGrid(this) { startActivity(ViewerActivity.open(this, it, albumId)) }
         val title = intent.getStringExtra(EXTRA_NAME) ?: getString(R.string.album_unnamed)
         val header = InkHeader.of(this, title, null)
-        selection = GridSelection(this, grid, header, grid.view.detachFooter(), ::reload)
+        selection = GridSelection(this, grid, header, ::reload)
         InkWindow.setContent(this, LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            addView(checkNotNull(selection.top))
+            addView(selection.view)
             addView(grid.view, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
-            addView(selection.bottom, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
         })
     }
 

@@ -5,14 +5,17 @@ import android.media.MediaPlayer
 import android.app.Activity
 import android.app.Application
 import android.content.Intent
+import android.graphics.drawable.ColorDrawable
 import android.os.Looper
 import android.view.TextureView
 import android.view.WindowManager
 import androidx.test.core.app.ApplicationProvider
 import io.github.andreygladkov.ink.A9_QUALIFIERS
 import io.github.andreygladkov.ink.contentRoot
+import io.github.andreygladkov.ink.eink.InkStyle
 import io.github.andreygladkov.ink.find
 import io.github.andreygladkov.ink.idleUntil
+import io.github.andreygladkov.ink.render
 import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkTextView
 import io.github.andreygladkov.inkgallery.A9
@@ -251,11 +254,22 @@ class VideoActivityTest {
         elapse(2_000)
         player.invokeErrorListener(MediaPlayer.MEDIA_ERROR_UNKNOWN, 0)
         assertEquals("clip.mp4", activity.time())
+        assertTheMessageHidesTheFrozenFrame(activity)
         elapse(3_000)
         activity.tapScreen()
         activity.tapScreen()
         assertEquals("clip.mp4", activity.time())
         assertFalse(activity.isPlaying)
         assertTrue(activity.window.attributes.flags and WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON == 0)
+    }
+
+    private fun assertTheMessageHidesTheFrozenFrame(activity: Activity) {
+        val root = contentRoot(activity)
+        render(root)
+        val frame = root.find<TextureView>().single()
+        val message = root.find<InkTextView>().single { it.text.toString() == "Это видео не воспроизвести" }
+        assertEquals(frame.width to frame.height, message.width to message.height)
+        assertEquals(InkStyle.of(activity).background, (message.background as ColorDrawable).color)
+        assertFalse(message.isClickable)
     }
 }
