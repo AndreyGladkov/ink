@@ -73,6 +73,7 @@ class Libraries private constructor(private val directory: String, val tags: Tag
             main.post { onDone(known) }
             return
         }
+        if (last?.first != tree.uri) isOutdated = false
         val running = Pending(isForced).apply { callbacks += onDone }
         pending[tree.uri] = running
         val store = context?.let { LibraryStore(File(File(it.filesDir, directory), digest(tree.uri.toString()))) }
@@ -81,7 +82,10 @@ class Libraries private constructor(private val directory: String, val tags: Tag
             main.post {
                 pending.remove(tree.uri)
                 when {
-                    found == null -> running.callbacks.forEach { it(null) }
+                    found == null -> {
+                        isOutdated = false
+                        running.callbacks.forEach { it(null) }
+                    }
                     found === cached(tree) -> {
                         isOutdated = false
                         running.callbacks.forEach { it(found) }

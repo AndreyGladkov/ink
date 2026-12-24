@@ -143,12 +143,58 @@ class LibrariesTest {
         val tree = music.treeOf(context)
         load(tree)
         music.root.resolve("Rock").deleteRecursively()
+        music.root.setLastModified(1_000_000)
         assertTrue(isOutdated(tree))
+    }
+
+    @Test fun aFolderThatCannotBeReadIsNotOutdated() {
+        val music = TestMusic(temp.root)
+        music.write("Rock/a.mp3")
+        music.choose(context)
+        val tree = music.treeOf(context)
+        load(tree)
+        music.root.deleteRecursively()
+        assertFalse(isOutdated(tree))
+    }
+
+    @Test fun choosingAnotherFolderForgetsThatTheOldOneChanged() {
+        val music = TestMusic(temp.root)
+        music.write("a.mp3")
+        music.choose(context)
+        load(music.treeOf(context))
+        music.root.setLastModified(1_000_000)
+        assertTrue(isOutdated(music.treeOf(context)))
+        val other = TestMusic(temp.root, "Other")
+        other.choose(context)
+        Libraries.music.refresh(other.treeOf(context)) {}
+        assertFalse(Libraries.music.isOutdated)
+        idleUntil { !Libraries.music.isWalking && !TagIndex.music.isUpdating }
+    }
+
+    @Test fun aFailedReadTakesTheOfferAway() {
+        val music = TestMusic(temp.root)
+        music.write("a.mp3")
+        music.choose(context)
+        val tree = music.treeOf(context)
+        load(tree)
+        music.root.setLastModified(1_000_000)
+        assertTrue(isOutdated(tree))
+        music.root.deleteRecursively()
+        load(tree, Libraries.music::reindex)
+        assertFalse(Libraries.music.isOutdated)
     }
 
     @Test fun aLibrarySavedWithoutDatesCountsAsOutdated() {
         val music = TestMusic(temp.root)
         assertTrue(LibraryScan.hasChanged(music.treeOf(context), Library("Music", emptyList(), emptyList())))
+    }
+
+    @Test fun aFolderWhoseDateWasNotKnownIsNotOutdated() {
+        val music = TestMusic(temp.root)
+        music.write("a.mp3")
+        val tree = music.treeOf(context)
+        val undated = Library("Music", emptyList(), emptyList(), folderDates = mapOf(tree.rootId to 0L))
+        assertFalse(LibraryScan.hasChanged(tree, undated))
     }
 
     private fun isOutdated(tree: DocumentTree): Boolean {
