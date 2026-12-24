@@ -14,13 +14,17 @@ data class Playlist(val path: String, val documentId: String) {
 
 private fun fileName(path: String) = path.substringAfterLast('/').substringBeforeLast('.')
 
-/** Folders that hold no music, even deep down, such as one with only covers, are left out of the listing. */
+/**
+ * Folders that hold no music, even deep down, such as one with only covers, are left out of the listing.
+ * [folderDates] tells when each folder, the root too, was last changed, by its document id.
+ */
 data class Library(
     val name: String,
     val folders: List<String>,
     val tracks: List<Track>,
     val playlists: List<Playlist> = emptyList(),
     val covers: Map<String, String> = emptyMap(),
+    val folderDates: Map<String, Long> = emptyMap(),
 ) {
     private val order = NaturalOrder()
     private val shownFolders: Set<String> by lazy {

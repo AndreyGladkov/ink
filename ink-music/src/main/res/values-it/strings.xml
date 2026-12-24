@@ -33,6 +33,7 @@
     <string name="tab_folders">Cartelle</string>
     <string name="tab_artists">Artisti</string>
     <string name="tab_albums">Album</string>
+    <string name="folder_changed">La cartella è cambiata. Rileggi</string>
     <string name="reindex">Rileggi la libreria</string>
     <string name="search">Cerca</string>
     <string name="search_hint">Artista, album o brano</string>

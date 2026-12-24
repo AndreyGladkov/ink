@@ -116,6 +116,48 @@ class LibrariesTest {
         assertEquals(listOf(listOf("a.mp3", "b.mp3")), told.map(::paths))
     }
 
+    @Test fun aFileAddedDeepInTheFolderOutdatesTheLibraryUntilItIsReadAgain() {
+        val music = TestMusic(temp.root)
+        music.write("Rock/Live/a.mp3")
+        music.choose(context)
+        val tree = music.treeOf(context)
+        load(tree)
+        assertFalse(isOutdated(tree))
+
+        music.write("Rock/Live/b.mp3")
+        music.root.resolve("Rock/Live").setLastModified(1_000_000)
+        assertTrue(isOutdated(tree))
+        Libraries.music.dropMemory()
+        load(tree)
+        assertTrue(isOutdated(tree))
+
+        load(tree, Libraries.music::reindex)
+        assertFalse(Libraries.music.isOutdated)
+        assertFalse(isOutdated(tree))
+    }
+
+    @Test fun aRemovedFolderOutdatesTheLibrary() {
+        val music = TestMusic(temp.root)
+        listOf("Rock/a.mp3", "b.mp3").forEach { music.write(it) }
+        music.choose(context)
+        val tree = music.treeOf(context)
+        load(tree)
+        music.root.resolve("Rock").deleteRecursively()
+        assertTrue(isOutdated(tree))
+    }
+
+    @Test fun aLibrarySavedWithoutDatesCountsAsOutdated() {
+        val music = TestMusic(temp.root)
+        assertTrue(LibraryScan.hasChanged(music.treeOf(context), Library("Music", emptyList(), emptyList())))
+    }
+
+    private fun isOutdated(tree: DocumentTree): Boolean {
+        var isDone = false
+        Libraries.music.checkForChanges(tree) { isDone = true }
+        idleUntil { isDone }
+        return Libraries.music.isOutdated
+    }
+
     private fun paths(library: Library) = library.tracks.map { it.path }.sorted()
 
     private fun load(tree: DocumentTree, how: (DocumentTree, (Library?) -> Unit) -> Unit = Libraries.music::refresh): List<Library> {

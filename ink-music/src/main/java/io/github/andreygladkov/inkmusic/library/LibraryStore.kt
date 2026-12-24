@@ -12,13 +12,15 @@ import java.io.IOException
 class LibraryStore(private val file: File) {
     fun load(): Library? = runCatching {
         DataInputStream(file.inputStream().buffered()).use { input ->
-            if (input.readInt() != VERSION) return null
+            val version = input.readInt()
+            if (version !in VERSION_WITHOUT_DATES..VERSION) return null
             Library(
                 name = input.readUTF(),
                 folders = input.readList { readUTF() },
                 tracks = input.readList { Track(readUTF(), readUTF(), readLong(), readLong()) },
                 playlists = input.readList { Playlist(readUTF(), readUTF()) },
                 covers = input.readList { readUTF() to readUTF() }.toMap(),
+                folderDates = if (version == VERSION_WITHOUT_DATES) emptyMap() else input.readList { readUTF() to readLong() }.toMap(),
             )
         }
     }.getOrNull()
@@ -44,6 +46,10 @@ class LibraryStore(private val file: File) {
                 writeUTF(it.key)
                 writeUTF(it.value)
             }
+            output.writeList(library.folderDates.entries.toList()) {
+                writeUTF(it.key)
+                writeLong(it.value)
+            }
         }
         if (!temporary.renameTo(file)) {
             temporary.delete()
@@ -60,6 +66,7 @@ class LibraryStore(private val file: File) {
     }
 
     private companion object {
-        const val VERSION = 1
+        const val VERSION_WITHOUT_DATES = 1
+        const val VERSION = 2
     }
 }

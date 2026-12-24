@@ -21,6 +21,7 @@ import io.github.andreygladkov.ink.ui.InkTextView
 import io.github.andreygladkov.ink.windowLeft
 import io.github.andreygladkov.inkmusic.browse.ShelfActivity
 import io.github.andreygladkov.inkmusic.library.Libraries
+import io.github.andreygladkov.inkmusic.library.MusicFolder
 import io.github.andreygladkov.inkmusic.library.TagIndex
 import io.github.andreygladkov.inkmusic.library.Tags
 import io.github.andreygladkov.inkmusic.play.PlayerActivity
@@ -252,6 +253,52 @@ class MainActivityTest {
         assertFalse(menu.isSelected)
     }
 
+    @Test fun aChangedFolderOffersToBeReadAgain() {
+        val music = TestMusic(temp.root)
+        music.write("a.mp3")
+        music.choose(context)
+        player.load("Утро")
+        val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+        val activity = controller.get()
+        idleUntil { rows(activity).isNotEmpty() }
+        assertFalse(button(activity, OFFER).isShown)
+        controller.pause().stop()
+        music.write("b.mp3")
+        music.root.setLastModified(1_000_000)
+
+        controller.start().resume()
+        idleUntil { button(activity, OFFER).isShown }
+        assertEquals(listOf("a"), rows(activity) - "Утро")
+        val root = contentRoot(activity)
+        val picture = render(root, root.width, root.height)
+        assertPureBlackAndWhite(picture)
+
+        button(activity, OFFER).performClick()
+        assertFalse(button(activity, OFFER).isShown)
+        idleUntil { !Libraries.music.isWalking && !TagIndex.music.isUpdating }
+        assertEquals(listOf("a", "b"), rows(activity) - "Утро")
+        assertFalse(button(activity, OFFER).isShown)
+    }
+
+    @Test fun changedBooksAreReadAgainWithoutAMusicFolder() {
+        val books = TestMusic(temp.root, "Books")
+        books.write("Dune/1.mp3")
+        books.choose(context, MusicFolder.Kind.BOOKS)
+        val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+        val activity = controller.get()
+        idleUntil { !Libraries.books.isWalking && !TagIndex.books.isUpdating }
+        controller.pause().stop()
+        books.write("Solaris/1.mp3")
+        books.root.setLastModified(1_000_000)
+
+        controller.start().resume()
+        idleUntil { button(activity, OFFER).isShown }
+        button(activity, OFFER).performClick()
+        idleUntil { !Libraries.books.isWalking && !TagIndex.books.isUpdating }
+        assertEquals(2, Libraries.books.cached(MusicFolder(context, MusicFolder.Kind.BOOKS).tree!!)!!.tracks.size)
+        assertFalse(button(activity, OFFER).isShown)
+    }
+
     private fun tab(activity: Activity, label: String) = tabBar(activity).find<InkButton>().single { (it.contentDescription ?: it.text).toString() == label }
 
 
@@ -263,4 +310,8 @@ class MainActivityTest {
     private fun row(activity: Activity, text: String) = contentRoot(activity).find<InkButton>().first { it.isShown && it.text.toString() == text }
 
     private fun button(activity: Activity, label: String) = contentRoot(activity).find<InkButton>().first { it.text.toString() == label }
+
+    private companion object {
+        const val OFFER = "Папка изменилась. Перечитать"
+    }
 }

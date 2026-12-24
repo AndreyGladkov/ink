@@ -19,6 +19,7 @@ import io.github.andreygladkov.ink.ui.BackToStart
 import io.github.andreygladkov.ink.ui.InkAction
 import io.github.andreygladkov.ink.ui.InkActionMenu
 import io.github.andreygladkov.ink.ui.InkButton
+import io.github.andreygladkov.ink.ui.InkHeader
 import io.github.andreygladkov.ink.ui.InkPagedList
 import io.github.andreygladkov.ink.ui.InkTabBar
 import io.github.andreygladkov.ink.ui.InkTabRow
@@ -53,6 +54,7 @@ class MainActivity : Activity() {
     private lateinit var albums: TaggedList
     private lateinit var books: BooksView
     private lateinit var bar: NowPlayingBar
+    private lateinit var outdated: View
     private lateinit var message: LinearLayout
     private lateinit var messageText: InkTextView
     private lateinit var chooseFolder: InkButton
@@ -66,8 +68,9 @@ class MainActivity : Activity() {
         shelf = ShelfView(this, link, R.string.folder_empty).apply { pages.addFooterView(play, atStart = true) }
         artists = TaggedList(this, R.string.no_artists)
         albums = TaggedList(this, R.string.folder_empty)
-        books = BooksView(this, link, ::showReindexing)
+        books = BooksView(this, link, ::showLibraryState)
         bar = NowPlayingBar(this, link)
+        outdated = outdated()
         tabBar = InkTabBar(this, Tab.entries, inkPrefs().getBoolean(InkTabBar.PREF_LABELS, InkTabBar.LABELS_BY_DEFAULT), ::selectTab, floating = true)
         pageRows = mapOf(
             Tab.FOLDERS to pageRow(shelf.pages, Tab.FOLDERS),
@@ -87,6 +90,7 @@ class MainActivity : Activity() {
                 addView(message(), FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, Gravity.CENTER))
                 addView(books.view)
             }, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
+            addView(outdated, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
             addView(bar.view, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
             addView(InkTabRow(this@MainActivity, tabBar), LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
             addView(FrameLayout(this@MainActivity).apply {
@@ -104,7 +108,7 @@ class MainActivity : Activity() {
         TagIndex.music.observe(onTags)
         refresh()
         books.start()
-        showReindexing()
+        showLibraryState()
     }
 
     override fun onResume() {
@@ -145,28 +149,35 @@ class MainActivity : Activity() {
                 found == null -> showMessage(R.string.folder_unavailable, canChoose = true)
                 found !== shown?.second -> show(tree, found)
             }
+            Libraries.music.checkForChanges(tree, ::showLibraryState)
         }
     }
 
     /** The button of the actions stays inverted while the folders are walked, which can take minutes for a large library. */
     private fun reindex() {
-        val tree = MusicFolder(this).tree ?: return
         if (Libraries.music.isReindexing || Libraries.books.isReindexing) return
+        MusicFolder(this).tree?.let(::reindexMusic)
+        books.reindex()
+        showLibraryState()
+    }
+
+    private fun reindexMusic(tree: DocumentTree) {
         Libraries.music.reindex(tree) { found ->
             if (isDestroyed) return@reindex
-            showReindexing()
+            showLibraryState()
             if (MusicFolder(this).tree?.uri != tree.uri) return@reindex
             when {
                 found == null -> showMessage(R.string.folder_unavailable, canChoose = true)
                 found !== shown?.second -> show(tree, found)
             }
         }
-        books.reindex()
-        showReindexing()
     }
 
-    private fun showReindexing() {
-        menus.values.forEach { it.isBusy = Libraries.music.isReindexing || Libraries.books.isReindexing }
+    private fun showLibraryState() {
+        val isReindexing = Libraries.music.isReindexing || Libraries.books.isReindexing
+        val isOutdated = Libraries.music.isOutdated || Libraries.books.isOutdated
+        menus.values.forEach { it.isBusy = isReindexing }
+        outdated.visibility = if (isOutdated && !isReindexing) View.VISIBLE else View.GONE
     }
 
     private fun show(tree: DocumentTree, library: Library) {
@@ -224,6 +235,20 @@ class MainActivity : Activity() {
         if (tab == Tab.BOOKS) return listOf(reindex)
         val search = InkAction(R.drawable.ic_search, getString(R.string.search)) { if (shown != null) startActivity(SearchActivity.intent(this)) }
         return listOfNotNull(shelf.shuffle.takeIf { tab == Tab.FOLDERS }, search, reindex)
+    }
+
+    private fun outdated() = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        addView(InkHeader.line(this@MainActivity))
+        addView(InkButton(this@MainActivity).apply {
+            setText(R.string.folder_changed)
+            icon = R.drawable.ic_refresh
+            iconPosition = InkButton.IconPosition.START
+            gravity = Gravity.START or Gravity.CENTER_VERTICAL
+            isBordered = false
+            setOnClickListener { reindex() }
+        }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+        visibility = View.GONE
     }
 
     private fun message() = LinearLayout(this).apply {

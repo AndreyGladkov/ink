@@ -27,6 +27,10 @@ class Libraries private constructor(private val directory: String, val tags: Tag
 
     val isReindexing: Boolean get() = pending.values.any { it.isForced || it.reindexAfter.isNotEmpty() }
 
+    /** Whether [checkForChanges] found the folder changed since it was last walked. */
+    var isOutdated = false
+        private set
+
     fun cached(tree: DocumentTree): Library? = last?.takeIf { it.first == tree.uri }?.second
 
     /** Told of every library handed over from now on, such as one a reindex found while a screen was open. */
@@ -40,11 +44,24 @@ class Libraries private constructor(private val directory: String, val tags: Tag
 
     /**
      * The library from memory, or else as saved last time; the folder is walked only when neither has it, since
-     * walking a large one takes minutes. Changes in the folder are found by [reindex].
+     * walking a large one takes minutes. [checkForChanges] tells whether the folder has changed, [reindex] finds how.
      */
     fun refresh(tree: DocumentTree, onDone: (Library?) -> Unit) = load(tree, onDone, isForced = false)
 
     fun reindex(tree: DocumentTree, onDone: (Library?) -> Unit) = load(tree, onDone, isForced = true)
+
+    /** Sets [isOutdated]; [onDone] is not called when another library has taken the place of the one checked. */
+    fun checkForChanges(tree: DocumentTree, onDone: () -> Unit) {
+        val library = cached(tree) ?: return
+        checker.execute {
+            val hasChanged = LibraryScan.hasChanged(tree, library)
+            main.post {
+                if (cached(tree) !== library) return@post
+                isOutdated = hasChanged
+                onDone()
+            }
+        }
+    }
 
     private fun load(tree: DocumentTree, onDone: (Library?) -> Unit, isForced: Boolean) {
         pending[tree.uri]?.let { running ->
@@ -65,7 +82,10 @@ class Libraries private constructor(private val directory: String, val tags: Tag
                 pending.remove(tree.uri)
                 when {
                     found == null -> running.callbacks.forEach { it(null) }
-                    found === cached(tree) -> running.callbacks.forEach { it(found) }
+                    found === cached(tree) -> {
+                        isOutdated = false
+                        running.callbacks.forEach { it(found) }
+                    }
                     else -> publish(tree, found, running.callbacks)
                 }
                 running.reindexAfter.forEachIndexed { index, callback ->
@@ -96,6 +116,7 @@ class Libraries private constructor(private val directory: String, val tags: Tag
 
     private fun publish(tree: DocumentTree, library: Library, callbacks: List<(Library?) -> Unit>) {
         last = tree.uri to library
+        isOutdated = false
         tags.update(tree, library)
         callbacks.toList().forEach { it(library) }
         listeners.toList().forEach { it(tree.uri, library) }
@@ -105,6 +126,7 @@ class Libraries private constructor(private val directory: String, val tags: Tag
 
     companion object {
         private val walker = Executors.newSingleThreadExecutor()
+        private val checker = Executors.newSingleThreadExecutor()
         private val main = Handler(Looper.getMainLooper())
         private var context: Context? = null
 
