@@ -1,0 +1,1 @@
+Widgets that ask for their settings first, such as the city for the weather, can be added on Android 14 and newer again: choosing one used to do nothing.
