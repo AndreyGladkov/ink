@@ -1,0 +1,154 @@
+package io.github.andreygladkov.inkbrowser
+
+import io.github.andreygladkov.inkbrowser.prompts.PagePrompts
+import io.github.andreygladkov.inkbrowser.tabs.Tab
+import org.mozilla.geckoview.AllowOrDeny
+import org.mozilla.geckoview.GeckoResult
+import org.mozilla.geckoview.GeckoSession
+import org.mozilla.geckoview.WebRequestError
+import org.mozilla.geckoview.WebResponse
+
+/** The engine's side of a [tab] while its page is kept in memory. */
+class LivePage(val tab: Tab, private val browser: Browser) {
+    val session = GeckoSession()
+    val link = PageLink(browser.inkDisplay::message) {
+        position = it
+        browser.onChanged(this)
+    }
+    val prompts = PagePrompts(browser.context, { tab.url }) { browser.onChanged(this) }
+    var position: PagePosition? = null
+        private set
+    /** Whether anything was opened here yet. */
+    var hasPage = false
+        private set
+
+    /** The address that did not open, for Reload to try again. */
+    var failedUrl: String? = null
+        private set
+    private var isNewPageDue = false
+    var isLoading = false
+        private set
+    var canGoBack = false
+        private set
+    var canGoForward = false
+        private set
+
+    init {
+        session.navigationDelegate = Navigation()
+        session.progressDelegate = Progress()
+        session.historyDelegate = History()
+        session.contentDelegate = Content()
+        session.promptDelegate = prompts
+    }
+
+    private inner class Navigation : GeckoSession.NavigationDelegate {
+        override fun onLocationChange(session: GeckoSession, url: String?, permissions: List<GeckoSession.PermissionDelegate.ContentPermission>, hasUserGesture: Boolean) {
+            if (url == null || url == BLANK) return
+            if (isNewPageDue && url.substringBefore('#') != tab.url.substringBefore('#')) tab.title = ""
+            tab.url = url
+            hasPage = true
+            isNewPageDue = false
+            tab.withoutHttps = null
+            nameVisit(url)
+            browser.onChanged(this@LivePage)
+        }
+
+        override fun onCanGoBack(session: GeckoSession, canGoBack: Boolean) {
+            this@LivePage.canGoBack = canGoBack
+            browser.onChanged(this@LivePage)
+        }
+
+        override fun onCanGoForward(session: GeckoSession, canGoForward: Boolean) {
+            this@LivePage.canGoForward = canGoForward
+            browser.onChanged(this@LivePage)
+        }
+
+        override fun onLoadRequest(session: GeckoSession, request: GeckoSession.NavigationDelegate.LoadRequest): GeckoResult<AllowOrDeny>? =
+            if (browser.openElsewhere(this@LivePage, request.uri, request.hasUserGesture)) GeckoResult.deny() else null
+
+        override fun onNewSession(session: GeckoSession, uri: String): GeckoResult<GeckoSession> = GeckoResult.fromValue(browser.openedBy(tab, uri))
+
+        override fun onLoadError(session: GeckoSession, uri: String?, error: WebRequestError): GeckoResult<String>? {
+            val plain = tab.withoutHttps
+            tab.withoutHttps = null
+            if (plain != null && Address.isSameSite(uri, plain) && error.code in NO_HTTPS) {
+                session.loadUri(plain)
+                return null
+            }
+            failedUrl = uri
+            browser.onFailed(this@LivePage)
+            return null
+        }
+    }
+
+    private inner class Progress : GeckoSession.ProgressDelegate {
+        override fun onPageStart(session: GeckoSession, url: String) {
+            isLoading = true
+            failedUrl = null
+            isNewPageDue = true
+            prompts.onNewPage()
+            browser.onChanged(this@LivePage)
+        }
+
+        override fun onPageStop(session: GeckoSession, success: Boolean) {
+            isLoading = false
+            browser.onChanged(this@LivePage)
+        }
+
+        override fun onSessionStateChange(session: GeckoSession, state: GeckoSession.SessionState) {
+            tab.state = state.toString()
+        }
+    }
+
+    private inner class History : GeckoSession.HistoryDelegate {
+        override fun onVisited(session: GeckoSession, url: String, lastVisitedURL: String?, flags: Int): GeckoResult<Boolean>? {
+            val isPage = flags and GeckoSession.HistoryDelegate.VISIT_TOP_LEVEL != 0
+            if (isPage && flags and LEFT_OUT == 0 && InkDisplay.siteOf(url) != null) {
+                browser.places.visit(url, System.currentTimeMillis())
+                nameVisit(url)
+            }
+            return null
+        }
+    }
+
+    private inner class Content : GeckoSession.ContentDelegate {
+        override fun onTitleChange(session: GeckoSession, title: String?) {
+            tab.title = title.orEmpty()
+            browser.places.name(tab.url, tab.title)
+            browser.onChanged(this@LivePage)
+        }
+
+        override fun onExternalResponse(session: GeckoSession, response: WebResponse) = browser.offer(this@LivePage, response)
+
+        override fun onContextMenu(session: GeckoSession, screenX: Int, screenY: Int, element: GeckoSession.ContentDelegate.ContextElement) {
+            val link = element.linkUri?.takeIf { InkDisplay.siteOf(it) != null }
+            val image = element.srcUri?.takeIf { element.type == GeckoSession.ContentDelegate.ContextElement.TYPE_IMAGE && InkDisplay.siteOf(it) != null }
+            val address = link ?: image ?: return
+            prompts.askToChoose(address.take(SHOWN_ADDRESS), listOfNotNull(
+                link?.let { R.string.link_open to { browser.openFrom(this@LivePage, it) } },
+                R.string.link_copy to { browser.copy(address) },
+                image?.let { R.string.image_open to { browser.openFrom(this@LivePage, it) } },
+                image?.let { R.string.image_save to { browser.saveImage(this@LivePage, it) } },
+            ))
+        }
+
+        override fun onCloseRequest(session: GeckoSession) = browser.close(tab)
+
+        override fun onCrash(session: GeckoSession) = browser.onStopped(this@LivePage)
+
+        override fun onKill(session: GeckoSession) = browser.onStopped(this@LivePage)
+    }
+
+    /** A page that changes its own address keeps its title, of which the engine tells only once. */
+    private fun nameVisit(url: String) {
+        if (url == tab.url && tab.title.isNotEmpty()) browser.places.name(url, tab.title)
+    }
+
+    private companion object {
+        val NO_HTTPS = setOf(WebRequestError.ERROR_CONNECTION_REFUSED, WebRequestError.ERROR_NET_TIMEOUT, WebRequestError.ERROR_NET_RESET)
+        const val SHOWN_ADDRESS = 120
+        const val BLANK = "about:blank"
+        const val LEFT_OUT = GeckoSession.HistoryDelegate.VISIT_REDIRECT_SOURCE or GeckoSession.HistoryDelegate.VISIT_REDIRECT_SOURCE_PERMANENT or
+            GeckoSession.HistoryDelegate.VISIT_UNRECOVERABLE_ERROR
+    }
+}

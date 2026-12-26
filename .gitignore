@@ -6,3 +6,4 @@ local.properties
 .DS_Store
 build
 __pycache__
+ink-browser/src/main/assets/ink-display

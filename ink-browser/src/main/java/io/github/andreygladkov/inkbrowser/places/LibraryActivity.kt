@@ -1,0 +1,152 @@
+package io.github.andreygladkov.inkbrowser.places
+
+import android.os.Bundle
+import android.text.format.Formatter
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+import android.widget.LinearLayout
+import io.github.andreygladkov.ink.inkPrefs
+import io.github.andreygladkov.ink.ui.InkHeader
+import io.github.andreygladkov.ink.ui.InkPagedActivity
+import io.github.andreygladkov.ink.ui.InkPagedItems
+import io.github.andreygladkov.ink.ui.InkSettings
+import io.github.andreygladkov.ink.ui.InkTab
+import io.github.andreygladkov.ink.ui.InkTabBar
+import io.github.andreygladkov.ink.ui.confirmBeforeAction
+import io.github.andreygladkov.ink.ui.iconButton
+import io.github.andreygladkov.inkbrowser.Browser
+import io.github.andreygladkov.inkbrowser.InkDisplay
+import io.github.andreygladkov.inkbrowser.R
+import io.github.andreygladkov.ink.R as InkR
+
+/** The open tabs, the bookmarks and the history. */
+class LibraryActivity : InkPagedActivity() {
+    enum class Kind(override val title: Int, override val icon: Int) : InkTab {
+        TABS(R.string.tabs, R.drawable.ic_tabs),
+        BOOKMARKS(R.string.bookmarks, R.drawable.ic_bookmark),
+        HISTORY(R.string.history, R.drawable.ic_history),
+        DOWNLOADS(R.string.downloads, R.drawable.ic_download),
+    }
+
+    private val browser by lazy { Browser.of(this) }
+    private var kind = Kind.TABS
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        savedInstanceState?.getString(STATE_KIND)?.let { kind = Kind.valueOf(it) }
+        super.onCreate(savedInstanceState)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(STATE_KIND, kind.name)
+    }
+
+    private val onDownload: () -> Unit = { if (kind == Kind.DOWNLOADS) rebuild() }
+
+    override fun onStart() {
+        super.onStart()
+        browser.downloads.listen(onDownload)
+        onDownload()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        browser.downloads.stopListening(onDownload)
+        browser.save()
+    }
+
+    override fun startAction(): View = InkHeader.button(this, R.drawable.ic_add, getString(R.string.tab_new)) {
+        browser.openBlank()
+        finish()
+    }
+
+    override fun endAction(): View = InkHeader.back(this, ::finish)
+
+    override fun bottomBar(): View = InkTabBar(this, Kind.entries, inkPrefs().getBoolean(InkTabBar.PREF_LABELS, InkTabBar.LABELS_BY_DEFAULT), onSelect = { chosen ->
+        if (chosen != kind) {
+            kind = chosen
+            rebuildFromTop()
+        }
+    }, floating = true).apply { select(kind) }
+
+    override fun InkPagedItems.build() {
+        section(getString(kind.title))
+        when (kind) {
+            Kind.TABS -> addTabs()
+            Kind.BOOKMARKS -> addPlaces(browser.places.bookmarks(), R.string.bookmarks_empty, R.string.bookmark_remove, browser.places::removeBookmark)
+            Kind.HISTORY -> addHistory()
+            Kind.DOWNLOADS -> addDownloads()
+        }
+    }
+
+    private fun InkPagedItems.addTabs() {
+        val tabs = browser.tabs.all.filterNot { it.isBlank }
+        if (tabs.isEmpty()) return hint(R.string.tabs_empty)
+        tabs.forEach { tab ->
+            item {
+                row(tab.name, tab.url, R.string.tab_close, isChosen = tab === browser.tabs.current, onOpen = { browser.select(tab) }) { browser.close(tab) }
+            }
+        }
+    }
+
+    private fun InkPagedItems.addHistory() {
+        val history = browser.places.history()
+        if (history.isNotEmpty()) item {
+            InkSettings.rowButton(this@LibraryActivity, getString(R.string.history_clear)) { }.apply {
+                confirmBeforeAction(R.string.history_clear_confirm) {
+                    browser.places.clearHistory()
+                    rebuildFromTop()
+                }
+            }
+        }
+        addPlaces(history, R.string.history_empty, R.string.history_remove, browser.places::removeVisit)
+    }
+
+    private fun InkPagedItems.addPlaces(places: List<Place>, empty: Int, remove: Int, onRemove: (String) -> Unit) {
+        if (places.isEmpty()) return hint(empty)
+        places.forEach { place ->
+            item { row(place.title.ifBlank { place.url }, place.url, remove, isChosen = false, onOpen = { browser.openInNewTab(place.url) }) { onRemove(place.url) } }
+        }
+    }
+
+    private fun InkPagedItems.addDownloads() {
+        val downloads = browser.downloads
+        val saved = downloads.saved()
+        if (downloads.running.isEmpty() && saved.isEmpty()) return hint(R.string.downloads_empty)
+        downloads.running.forEach { running ->
+            item { removable(PageNameView(this@LibraryActivity, running.offer.name, running.percent?.let { "$it %" } ?: getString(R.string.loading)), InkR.string.editor_cancel) { downloads.cancel(running) } }
+        }
+        saved.forEach { file ->
+            item {
+                PageNameView(this@LibraryActivity, file.name, Formatter.formatShortFileSize(this@LibraryActivity, file.size)).apply { setOnClickListener { downloads.open(file.uri, file.type) } }
+            }
+        }
+    }
+
+    private fun InkPagedItems.hint(text: Int) = item { InkSettings.hint(this@LibraryActivity, getString(text)) }
+
+    private fun row(title: String, url: String, remove: Int, isChosen: Boolean, onOpen: () -> Unit, onRemove: () -> Unit) =
+        removable(PageNameView(this, title, InkDisplay.hostOf(url) ?: url, isChosen).apply {
+            setOnClickListener {
+                onOpen()
+                finish()
+            }
+        }, remove, onRemove)
+
+    private fun removable(name: PageNameView, remove: Int, onRemove: () -> Unit) = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        addView(name, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+        addView(iconButton(this@LibraryActivity, InkR.drawable.ic_close, getString(remove)).apply {
+            setOnClickListener {
+                onRemove()
+                rebuild()
+            }
+        })
+    }
+
+    private companion object {
+        const val STATE_KIND = "library_kind"
+    }
+}
