@@ -1,0 +1,1 @@
+A dismissed notification no longer comes straight back: the summary of a chat or mail app, which used to appear in its place, now goes together with its last notification.

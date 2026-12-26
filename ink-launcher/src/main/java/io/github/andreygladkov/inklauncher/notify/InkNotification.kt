@@ -30,6 +30,16 @@ object NotificationGroups {
         return all.filter { !it.isOngoing && !it.isForegroundService && !(it.isGroupSummary && (it.packageName to it.group) in withChildren) }
     }
 
+    /**
+     * The summary left without children among [all] once [dismissed] is gone. The system shade cancels it together
+     * with the last child, but for a listener the system does not, and it would show up in the child's place.
+     */
+    fun summaryLeftBy(dismissed: InkNotification, all: List<InkNotification>): InkNotification? {
+        if (dismissed.group == null || dismissed.isGroupSummary) return null
+        val rest = all.filter { it.key != dismissed.key && it.packageName == dismissed.packageName && it.group == dismissed.group }
+        return rest.singleOrNull()?.takeIf { it.isGroupSummary && it.isClearable && !it.isForegroundService }
+    }
+
     fun of(all: List<InkNotification>): List<NotificationGroup> = shown(all)
         .groupBy { it.packageName }
         .map { (pkg, items) -> NotificationGroup(pkg, items.sortedByDescending { it.postedAt }) }
