@@ -1,0 +1,31 @@
+diff --git a/td/telegram/ConfigManager.cpp b/td/telegram/ConfigManager.cpp
+index a9dd505d8..d20de4ba7 100644
+--- a/td/telegram/ConfigManager.cpp
++++ b/td/telegram/ConfigManager.cpp
+@@ -712,6 +712,12 @@ class ConfigRecoverer final : public Actor {
+     if (close_flag_) {
+       return;
+     }
++    if (G()->get_option_integer("enabled_proxy_id") != 0) {
++      VLOG(config_recoverer) << "Skip config recoverer, because it connects around the enabled proxy";
++      simple_config_query_.reset();
++      full_config_query_.reset();
++      return;
++    }
+     if (Session::is_high_loaded()) {
+       VLOG(config_recoverer) << "Skip config recoverer under high load";
+       set_timeout_in(Random::fast(200, 300));
+diff --git a/td/telegram/net/ConnectionCreator.cpp b/td/telegram/net/ConnectionCreator.cpp
+index 47c339eb8..aaabb3208 100644
+--- a/td/telegram/net/ConnectionCreator.cpp
++++ b/td/telegram/net/ConnectionCreator.cpp
+@@ -627,6 +627,9 @@ void ConnectionCreator::request_raw_connection(DcId dc_id, bool allow_media_only
+ 
+ void ConnectionCreator::request_raw_connection_by_ip(IPAddress ip_address, mtproto::TransportType transport_type,
+                                                      Promise<unique_ptr<mtproto::RawConnection>> promise) {
++  if (active_proxy_id_ != 0) {
++    return promise.set_error(400, "Direct connections are not allowed while a proxy is enabled");
++  }
+   TRY_RESULT_PROMISE(promise, socket_fd, SocketFd::open(ip_address));
+ 
+   auto connection_promise = PromiseCreator::lambda([actor_id = actor_id(this), promise = std::move(promise),

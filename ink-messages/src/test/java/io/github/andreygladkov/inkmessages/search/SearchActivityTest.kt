@@ -1,5 +1,7 @@
 package io.github.andreygladkov.inkmessages.search
 
+import io.github.andreygladkov.ink.ui.ConversationRow
+import io.github.andreygladkov.ink.ui.BubbleView
 import android.os.Looper
 import io.github.andreygladkov.ink.A9_QUALIFIERS
 import io.github.andreygladkov.ink.assertPureBlackAndWhite
@@ -14,11 +16,9 @@ import io.github.andreygladkov.inkmessages.TestData
 import io.github.andreygladkov.inkmessages.TestData.INBOX
 import io.github.andreygladkov.inkmessages.TestData.SENT
 import io.github.andreygladkov.inkmessages.TestData.context
-import io.github.andreygladkov.inkmessages.conversations.ConversationRow
 import io.github.andreygladkov.inkmessages.data.FakePhoneLookupProvider
 import io.github.andreygladkov.inkmessages.data.FakeTelephonyProvider
 import io.github.andreygladkov.inkmessages.thread.BubbleRow
-import io.github.andreygladkov.inkmessages.thread.BubbleView
 import io.github.andreygladkov.inkmessages.thread.ThreadActivity
 import org.junit.Before
 import org.junit.runner.RunWith

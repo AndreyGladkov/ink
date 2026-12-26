@@ -1,5 +1,7 @@
 package io.github.andreygladkov.inkmessages.search
 
+import io.github.andreygladkov.ink.ui.MessageDates
+import io.github.andreygladkov.ink.ui.ConversationRow
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
@@ -23,13 +25,11 @@ import io.github.andreygladkov.ink.ui.InkPagedList
 import io.github.andreygladkov.ink.ui.InkTextView
 import io.github.andreygladkov.ink.ui.InkWindow
 import io.github.andreygladkov.inkmessages.Labels
-import io.github.andreygladkov.inkmessages.MessageDates
 import io.github.andreygladkov.inkmessages.R
 import io.github.andreygladkov.inkmessages.contacts.Blocking
 import io.github.andreygladkov.inkmessages.contacts.ContactDirectory
 import io.github.andreygladkov.inkmessages.conversations.Conversation
 import io.github.andreygladkov.inkmessages.conversations.ConversationRepository
-import io.github.andreygladkov.inkmessages.conversations.ConversationRow
 import io.github.andreygladkov.inkmessages.data.Loader
 import io.github.andreygladkov.inkmessages.data.TelephonyStore
 import io.github.andreygladkov.inkmessages.thread.ThreadActivity

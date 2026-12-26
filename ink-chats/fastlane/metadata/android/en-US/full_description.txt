@@ -1,0 +1,17 @@
+Ink Chats is an unofficial Telegram client for Android phones with e-ink screens, built for the Hisense A9 as a companion to the other Ink apps. It uses the Telegram API and is not affiliated with Telegram.
+
+Every pixel is pure black or white, with no antialiasing and no animations, and chats turn in pages instead of scrolling.
+
+<ul>
+<li>Private chats, groups and channels, with tabs for favorites and your Telegram folders.</li>
+<li>Replies, copying, deleting and drafts shared with your other devices.</li>
+<li>Photos in black and white with zoom; files are opened or saved.</li>
+<li>Voice messages: listen at up to 2× and record.</li>
+<li>Search across chats, messages and public channels.</li>
+<li>MTProto, SOCKS5 and HTTP proxies; while one is on, the app connects only through it.</li>
+<li>Notifications without Google services.</li>
+</ul>
+
+There are no calls, stories or secret chats. A new account can only be created in the official app.
+
+Monetization: channels show Telegram's own sponsored messages, as Telegram requires of every client. The author gets nothing from them, and the app has no ads or payments of its own.

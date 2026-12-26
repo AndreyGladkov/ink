@@ -1,5 +1,7 @@
 package io.github.andreygladkov.inkmessages.conversations
 
+import io.github.andreygladkov.ink.ui.MessageDates
+import io.github.andreygladkov.ink.ui.ConversationRow
 import android.content.Context
 import android.view.Gravity
 import android.view.View
@@ -11,7 +13,6 @@ import io.github.andreygladkov.ink.ui.InkTextView
 import io.github.andreygladkov.ink.ui.Picking
 import io.github.andreygladkov.inkmessages.Category
 import io.github.andreygladkov.inkmessages.Labels
-import io.github.andreygladkov.inkmessages.MessageDates
 import io.github.andreygladkov.inkmessages.R
 import kotlin.math.roundToInt
 

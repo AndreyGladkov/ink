@@ -1,5 +1,6 @@
 package io.github.andreygladkov.inkmessages
 
+import io.github.andreygladkov.ink.ui.ConversationRow
 import android.Manifest
 import android.app.Application
 import android.os.Looper
@@ -25,7 +26,6 @@ import io.github.andreygladkov.inkmessages.TestData.MMS_INBOX
 import io.github.andreygladkov.inkmessages.TestData.SENT
 import io.github.andreygladkov.inkmessages.TestData.context
 import io.github.andreygladkov.inkmessages.conversations.ConversationListScreen
-import io.github.andreygladkov.inkmessages.conversations.ConversationRow
 import io.github.andreygladkov.inkmessages.data.FakePhoneLookupProvider
 import io.github.andreygladkov.inkmessages.data.FakeTelephonyProvider
 import io.github.andreygladkov.inkmessages.settings.SettingsActivity

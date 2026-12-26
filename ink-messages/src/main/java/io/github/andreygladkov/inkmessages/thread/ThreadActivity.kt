@@ -1,5 +1,6 @@
 package io.github.andreygladkov.inkmessages.thread
 
+import io.github.andreygladkov.ink.ui.MessageDates
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.ActivityNotFoundException
@@ -41,7 +42,6 @@ import io.github.andreygladkov.ink.ui.InkTitleView
 import io.github.andreygladkov.ink.ui.InkWindow
 import io.github.andreygladkov.ink.ui.iconButton
 import io.github.andreygladkov.inkmessages.Labels
-import io.github.andreygladkov.inkmessages.MessageDates
 import io.github.andreygladkov.inkmessages.R
 import io.github.andreygladkov.inkmessages.compose.ComposeActivity
 import io.github.andreygladkov.inkmessages.contacts.Blocking
