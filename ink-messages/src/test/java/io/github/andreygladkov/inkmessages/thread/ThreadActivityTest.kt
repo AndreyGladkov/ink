@@ -1,5 +1,6 @@
 package io.github.andreygladkov.inkmessages.thread
 
+import io.github.andreygladkov.ink.ui.BubbleView
 import android.app.NotificationManager
 import androidx.core.app.NotificationCompat
 import io.github.andreygladkov.ink.A9_QUALIFIERS

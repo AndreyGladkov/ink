@@ -211,7 +211,12 @@ class SharedSettingsTest {
 
     private fun sentBroadcasts() = shadowOf(context).broadcastIntents.filter { it.action == SharedSettings.ACTION }
 
-    private fun later() = shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1))
+    /** Settings are stamped by System.currentTimeMillis(), which Robolectric leaves real, unlike the looper's clock. */
+    private fun later() {
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1))
+        val before = System.currentTimeMillis()
+        while (System.currentTimeMillis() == before) Thread.sleep(1)
+    }
 
     private fun sentBy(changedFromNow: Long, put: Bundle.() -> Unit) = Bundle().apply {
         put()

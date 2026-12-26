@@ -1,5 +1,6 @@
 package io.github.andreygladkov.inkmessages.thread
 
+import io.github.andreygladkov.ink.ui.BubbleView
 import android.app.Application
 import android.content.ClipboardManager
 import android.content.Intent

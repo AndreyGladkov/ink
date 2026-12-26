@@ -1,5 +1,6 @@
 package io.github.andreygladkov.inkmessages
 
+import io.github.andreygladkov.ink.ui.MessageDates
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity

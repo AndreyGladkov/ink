@@ -24,40 +24,6 @@
     <string name="attachment_video">[Vídeo]</string>
     <string name="attachment_mms">[MMS]</string>
 
-    <string name="date_today">Hoy</string>
-    <string name="date_yesterday">Ayer</string>
-    <string name="date_yesterday_short">ayer</string>
-    <string name="date_day_month">%1$d %2$s</string>
-    <string name="date_day_month_year">%1$d %2$s de %3$d</string>
-    <string-array name="months_short">
-        <item>ene</item>
-        <item>feb</item>
-        <item>mar</item>
-        <item>abr</item>
-        <item>may</item>
-        <item>jun</item>
-        <item>jul</item>
-        <item>ago</item>
-        <item>sept</item>
-        <item>oct</item>
-        <item>nov</item>
-        <item>dic</item>
-    </string-array>
-    <string-array name="months_full">
-        <item>de enero</item>
-        <item>de febrero</item>
-        <item>de marzo</item>
-        <item>de abril</item>
-        <item>de mayo</item>
-        <item>de junio</item>
-        <item>de julio</item>
-        <item>de agosto</item>
-        <item>de septiembre</item>
-        <item>de octubre</item>
-        <item>de noviembre</item>
-        <item>de diciembre</item>
-    </string-array>
-
     <string name="settings_start_category">Abrir al iniciar</string>
     <string name="start_last">La última abierta</string>
     <string name="me">Yo</string>

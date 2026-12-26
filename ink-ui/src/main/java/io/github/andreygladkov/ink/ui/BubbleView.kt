@@ -1,16 +1,15 @@
-package io.github.andreygladkov.inkmessages.thread
+package io.github.andreygladkov.ink.ui
 
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.PointF
+import android.text.SpannableString
 import android.text.Spanned
+import android.text.TextPaint
 import android.text.style.ClickableSpan
-import android.view.Gravity
+import android.text.style.URLSpan
 import android.view.MotionEvent
-import android.view.View
-import android.widget.LinearLayout
-import io.github.andreygladkov.ink.ui.InkTextView
 import kotlin.math.roundToInt
 
 class BubbleView(context: Context, borderDp: Float) : InkTextView(context) {
@@ -35,8 +34,45 @@ class BubbleView(context: Context, borderDp: Float) : InkTextView(context) {
     }
 
     override fun setText(text: CharSequence?, type: BufferType?) {
-        super.setText(text, type)
+        super.setText(withOwnUnderlines(text), type)
         isClickable = hasLinks()
+    }
+
+    private fun withOwnUnderlines(text: CharSequence?): CharSequence? {
+        val links = (text as? Spanned)?.getSpans(0, text.length, URLSpan::class.java).orEmpty()
+        if (links.isEmpty()) return text
+        return SpannableString(text).apply {
+            links.forEach { link ->
+                val start = getSpanStart(link)
+                val end = getSpanEnd(link)
+                removeSpan(link)
+                setSpan(PlainLink(link.url), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
+        }
+    }
+
+    /** The framework's own underline comes out antialiased, and so grey, on any paint. */
+    private class PlainLink(url: String) : URLSpan(url) {
+        override fun updateDrawState(paint: TextPaint) = Unit
+    }
+
+    private fun drawUnderlines(canvas: Canvas) {
+        val layout = layout ?: return
+        val spanned = text as? Spanned ?: return
+        val thickness = density.roundToInt().coerceAtLeast(1)
+        fill.color = style.foreground
+        for (link in spanned.getSpans(0, spanned.length, ClickableSpan::class.java)) {
+            val start = spanned.getSpanStart(link)
+            val end = spanned.getSpanEnd(link)
+            for (line in layout.getLineForOffset(start)..layout.getLineForOffset(end)) {
+                val from = if (start > layout.getLineStart(line)) layout.getPrimaryHorizontal(start) else layout.getLineLeft(line)
+                val to = if (end < layout.getLineEnd(line)) layout.getPrimaryHorizontal(end) else layout.getLineRight(line)
+                val left = totalPaddingLeft + minOf(from, to).roundToInt()
+                val right = totalPaddingLeft + maxOf(from, to).roundToInt()
+                val top = totalPaddingTop + layout.getLineBaseline(line) + thickness
+                canvas.drawRect(left.toFloat(), top.toFloat(), right.toFloat(), (top + thickness).toFloat(), fill)
+            }
+        }
     }
 
     private fun hasLinks(): Boolean {
@@ -90,6 +126,7 @@ class BubbleView(context: Context, borderDp: Float) : InkTextView(context) {
         val inner = (radius - b).coerceAtLeast(0f)
         canvas.drawRoundRect(b, b, width - b, height - b, inner, inner, fill)
         super.onDraw(canvas)
+        drawUnderlines(canvas)
     }
 
     companion object {
@@ -98,71 +135,5 @@ class BubbleView(context: Context, borderDp: Float) : InkTextView(context) {
         private const val HIGHLIGHT_DP = 3f
 
         fun highlightPx(density: Float) = (HIGHLIGHT_DP * density).roundToInt()
-    }
-}
-
-/** A message: its pictures and attachment buttons first, then the text bubble, then an optional footer. */
-class BubbleRow(context: Context, isOutgoing: Boolean, body: CharSequence, footer: View?, private val attachments: List<View> = emptyList()) : LinearLayout(context) {
-    private val density = resources.displayMetrics.density
-    private val bubble = BubbleView(context, borderDp(isOutgoing)).apply { text = body }
-    private val images = attachments.filterIsInstance<MmsImageView>()
-
-    var isHighlighted = false
-        set(value) {
-            field = value
-            bubble.isHighlighted = value
-            images.forEach { it.isHighlighted = value }
-        }
-
-    /** Children with their own tap handling swallow long presses, so each of them forwards it. */
-    fun setOnMessageLongClick(action: () -> Unit) {
-        val listener = OnLongClickListener {
-            action()
-            true
-        }
-        setOnLongClickListener(listener)
-        bubble.setOnLongClickListener(listener)
-        attachments.forEach { it.setOnLongClickListener(listener) }
-    }
-
-    init {
-        orientation = VERTICAL
-        gravity = if (isOutgoing) Gravity.END else Gravity.START
-        val horizontal = (SIDE_PADDING_DP * density).roundToInt()
-        val vertical = (ROW_PADDING_DP * density).roundToInt()
-        setPadding(horizontal, vertical, horizontal, vertical)
-        attachments.forEachIndexed { index, view ->
-            val gap = if (index > 0) (ATTACHMENT_GAP_DP * density).roundToInt() else 0
-            addView(view, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply { topMargin = gap })
-        }
-        if (body.isNotEmpty() || attachments.isEmpty()) {
-            val gap = if (attachments.isNotEmpty()) (ATTACHMENT_GAP_DP * density).roundToInt() else 0
-            addView(bubble, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply { topMargin = gap })
-        }
-        if (footer != null) {
-            addView(footer, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply { topMargin = (FOOTER_GAP_DP * density).roundToInt() })
-        }
-    }
-
-    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        val available = MeasureSpec.getSize(widthMeasureSpec) - paddingLeft - paddingRight
-        val max = (available * MAX_WIDTH_FRACTION).roundToInt()
-        if (MeasureSpec.getMode(widthMeasureSpec) != MeasureSpec.UNSPECIFIED) {
-            if (bubble.maxWidth != max) bubble.maxWidth = max
-            images.forEach { it.maxWidthPx = max }
-        }
-        super.onMeasure(widthMeasureSpec, heightMeasureSpec)
-    }
-
-    companion object {
-        const val SIDE_PADDING_DP = 8f
-        private const val INCOMING_BORDER_DP = 1f
-        private const val OUTGOING_BORDER_DP = 2f
-        private const val ATTACHMENT_GAP_DP = 4f
-        private const val ROW_PADDING_DP = 4f
-        private const val FOOTER_GAP_DP = 2f
-        private const val MAX_WIDTH_FRACTION = 0.94f
-
-        fun borderDp(isOutgoing: Boolean) = if (isOutgoing) OUTGOING_BORDER_DP else INCOMING_BORDER_DP
     }
 }
