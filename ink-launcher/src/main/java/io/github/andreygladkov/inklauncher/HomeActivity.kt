@@ -465,7 +465,7 @@ class HomeActivity : Activity() {
         val info = widgets.info(id) ?: return cancelWidget()
         if (info.configure == null) return placeWidget()
         try {
-            widgets.startAppWidgetConfigureActivityForResult(this, id, 0, REQUEST_CONFIGURE_WIDGET, null)
+            widgets.startAppWidgetConfigureActivityForResult(this, id, 0, REQUEST_CONFIGURE_WIDGET, StartRight.lent())
         } catch (_: ActivityNotFoundException) {
             placeWidget()
         }
@@ -474,7 +474,7 @@ class HomeActivity : Activity() {
     /** The widget stays as it is whatever the result: it redraws itself if its settings changed. */
     fun reconfigureWidget(widgetId: Int) {
         try {
-            widgets.startAppWidgetConfigureActivityForResult(this, widgetId, 0, REQUEST_RECONFIGURE_WIDGET, null)
+            widgets.startAppWidgetConfigureActivityForResult(this, widgetId, 0, REQUEST_RECONFIGURE_WIDGET, StartRight.lent())
         } catch (_: ActivityNotFoundException) {
         }
     }

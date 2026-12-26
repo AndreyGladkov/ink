@@ -600,6 +600,7 @@ class HomeActivityTest {
     @Config(shadows = [RecordingAppWidgetHost::class])
     @Test fun onlyAReconfigurableWidgetWithItsConfigureScreenOffersToBeConfiguredAgain() {
         RecordingAppWidgetHost.configured.clear()
+        RecordingAppWidgetHost.lentRight.clear()
         val reconfigurable = AppWidgetProviderInfo.WIDGET_FEATURE_RECONFIGURABLE
         val weather = placeWidget(addWidget(mail, "Погода", configurable = true, features = reconfigurable), Spot(Sheet.Page(0), 0, 0, 2, 1))
         val traffic = placeWidget(addWidget(maps, "Пробки", configurable = true), Spot(Sheet.Page(0), 0, 1, 2, 1))
@@ -618,6 +619,7 @@ class HomeActivityTest {
         button(activity, "Настроить…").performClick()
         assertTrue(contentRoot(activity).find<ActionSheet>().isEmpty())
         assertEquals(listOf(weather), RecordingAppWidgetHost.configured)
+        assertEquals(listOf(weather), RecordingAppWidgetHost.lentRight)
     }
 
     @Test fun widgetsAreFoundByTheirNameOrTheirAppsName() {
