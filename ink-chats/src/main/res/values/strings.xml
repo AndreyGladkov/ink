@@ -95,6 +95,9 @@
     <string name="tab_channels">Channels</string>
     <string name="tab_own">Own tab</string>
     <string name="tab_new">New tab</string>
+    <string name="tabs">Tabs</string>
+    <string name="tabs_arrange">Arrange tabs</string>
+    <string name="tab_move_up">Move “%1$s” up</string>
     <string name="tab_edit">Edit the tab</string>
     <string name="tab_delete">Delete the tab</string>
     <string name="tab_delete_confirm">Delete? Chats stay</string>

@@ -90,6 +90,9 @@
     <string name="tab_channels">Каналы</string>
     <string name="tab_own">Своя вкладка</string>
     <string name="tab_new">Новая вкладка</string>
+    <string name="tabs">Вкладки</string>
+    <string name="tabs_arrange">Настроить вкладки</string>
+    <string name="tab_move_up">Поднять «%1$s» выше</string>
     <string name="tab_edit">Изменить вкладку</string>
     <string name="tab_delete">Удалить вкладку</string>
     <string name="tab_delete_confirm">Удалить? Чаты останутся</string>

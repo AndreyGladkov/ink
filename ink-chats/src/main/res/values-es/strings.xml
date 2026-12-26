@@ -90,6 +90,9 @@
     <string name="tab_channels">Canales</string>
     <string name="tab_own">Pestaña propia</string>
     <string name="tab_new">Nueva pestaña</string>
+    <string name="tabs">Pestañas</string>
+    <string name="tabs_arrange">Organizar pestañas</string>
+    <string name="tab_move_up">Subir «%1$s»</string>
     <string name="tab_edit">Editar la pestaña</string>
     <string name="tab_delete">Eliminar la pestaña</string>
     <string name="tab_delete_confirm">¿Eliminar? Los chats quedan</string>

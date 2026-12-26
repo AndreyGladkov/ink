@@ -90,6 +90,9 @@
     <string name="tab_channels">Canaux</string>
     <string name="tab_own">Onglet personnel</string>
     <string name="tab_new">Nouvel onglet</string>
+    <string name="tabs">Onglets</string>
+    <string name="tabs_arrange">Organiser les onglets</string>
+    <string name="tab_move_up">Monter « %1$s »</string>
     <string name="tab_edit">Modifier l’onglet</string>
     <string name="tab_delete">Supprimer l’onglet</string>
     <string name="tab_delete_confirm">Supprimer ? Les chats restent</string>

@@ -43,6 +43,8 @@ import io.github.andreygladkov.inkchats.settings.SettingsActivity
 import io.github.andreygladkov.inkchats.tabs.ChatTab
 import io.github.andreygladkov.inkchats.tabs.Favorites
 import io.github.andreygladkov.inkchats.tabs.TabEditActivity
+import io.github.andreygladkov.inkchats.tabs.TabOrder
+import io.github.andreygladkov.inkchats.tabs.TabsActivity
 import org.drinkless.tdlib.TdApi
 import io.github.andreygladkov.ink.R as InkR
 
@@ -130,9 +132,9 @@ class MainActivity : Activity() {
         showTabs()
     }
 
-    /** The bar is made again only when the folders changed; [tabToOpen] waits for a folder TDLib has yet to tell of. */
+    /** The bar is made again only when the tabs changed; [tabToOpen] waits for a folder TDLib has yet to tell of. */
     private fun showTabs() {
-        val current = ChatTab.all(session.chats)
+        val current = TabOrder.shown(this, session.chats)
         val wanted = current.find { it.key == tabToOpen }
         if (wanted != null) tabToOpen = null
         if (current == tabs) {
@@ -155,6 +157,7 @@ class MainActivity : Activity() {
             InkAction(R.drawable.ic_search, getString(R.string.search)) { startActivity(SearchActivity.intent(this)) },
             TabEditActivity.intent(this, chosen)?.let { edit -> InkAction(R.drawable.ic_edit, getString(R.string.tab_edit)) { editTab(edit) } },
             InkAction(R.drawable.ic_add, getString(R.string.tab_new)) { editTab(TabEditActivity.create(this)) },
+            InkAction(R.drawable.ic_reorder, getString(R.string.tabs_arrange)) { startActivity(Intent(this, TabsActivity::class.java)) },
             (chosen as? ChatTab.Folder)?.let { folder ->
                 InkAction(InkR.drawable.ic_delete, getString(R.string.tab_delete), getString(R.string.tab_delete_confirm)) { session.send(TdApi.DeleteChatFolder(folder.id, longArrayOf())) }
             },

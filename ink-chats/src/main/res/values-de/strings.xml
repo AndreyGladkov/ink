@@ -90,6 +90,9 @@
     <string name="tab_channels">Kanäle</string>
     <string name="tab_own">Eigener Tab</string>
     <string name="tab_new">Neuer Tab</string>
+    <string name="tabs">Tabs</string>
+    <string name="tabs_arrange">Tabs anordnen</string>
+    <string name="tab_move_up">„%1$s“ nach oben</string>
     <string name="tab_edit">Tab bearbeiten</string>
     <string name="tab_delete">Tab löschen</string>
     <string name="tab_delete_confirm">Löschen? Chats bleiben</string>

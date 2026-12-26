@@ -9,7 +9,7 @@ Every pixel is pure black or white, with no antialiasing and no animations.
 ## Features
 
 - Private chats, groups and channels. A chat opens on its first unread message, and only the messages shown are marked as read.
-- Tabs: All, Favorites, Private, Groups, Channels and your Telegram folders. A new tab with chosen chats is a folder, so it appears on your other devices too; favorites stay on the phone.
+- Tabs: All, Favorites, Private, Groups, Channels and your Telegram folders. A new tab with chosen chats is a folder, so it appears on your other devices too; favorites stay on the phone. Tabs can be reordered and hidden.
 - Text messages, replies, copying, deleting, drafts shared with other devices, «sent» and «read» marks.
 - Photos in black and white, full screen with zoom. Files such as PDF are downloaded, opened in another app or saved to Downloads. Videos open in another app.
 - Voice messages: listening at 1×, 1.5× and 2×, and recording.
@@ -66,7 +66,7 @@ Bundled components: TDLib (Boost Software License 1.0), OpenSSL 3 (Apache Licens
 Каждый пиксель чисто чёрный или белый, без сглаживания и анимаций.
 
 - Личные чаты, группы и каналы. Чат открывается на первом непрочитанном сообщении, прочитанными отмечаются только показанные.
-- Вкладки: «Все», «Избранное», «Личные», «Группы», «Каналы» и ваши папки Telegram. Новая вкладка с выбранными чатами — это папка, она появится и на других устройствах; избранное хранится на телефоне.
+- Вкладки: «Все», «Избранное», «Личные», «Группы», «Каналы» и ваши папки Telegram. Новая вкладка с выбранными чатами — это папка, она появится и на других устройствах; избранное хранится на телефоне. Порядок вкладок можно менять, лишние скрыть.
 - Текстовые сообщения, ответы, копирование, удаление, общие с другими устройствами черновики, отметки «отправлено» и «прочитано».
 - Фото в чёрно-белом, на весь экран и с увеличением. Файлы, например PDF, скачиваются, открываются в другом приложении или сохраняются в «Загрузки». Видео открываются в другом приложении.
 - Голосовые: слушать на 1×, 1,5× и 2× и записывать.

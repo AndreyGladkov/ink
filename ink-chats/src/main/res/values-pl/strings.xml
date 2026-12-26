@@ -90,6 +90,9 @@
     <string name="tab_channels">Kanały</string>
     <string name="tab_own">Własna karta</string>
     <string name="tab_new">Nowa karta</string>
+    <string name="tabs">Karty</string>
+    <string name="tabs_arrange">Ułóż karty</string>
+    <string name="tab_move_up">Przesuń „%1$s” w górę</string>
     <string name="tab_edit">Edytuj kartę</string>
     <string name="tab_delete">Usuń kartę</string>
     <string name="tab_delete_confirm">Usunąć? Czaty zostaną</string>

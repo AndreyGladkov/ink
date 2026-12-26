@@ -24,11 +24,14 @@ import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkEditText
 import io.github.andreygladkov.ink.ui.InkPagedList
 import io.github.andreygladkov.ink.ui.InkTextView
+import io.github.andreygladkov.ink.ui.InkToggleRow
 import io.github.andreygladkov.inkchats.chats.MainActivity
 import io.github.andreygladkov.inkchats.tabs.ChatTab
 import io.github.andreygladkov.inkchats.tabs.Favorites
 import io.github.andreygladkov.inkchats.tabs.FolderEdit
 import io.github.andreygladkov.inkchats.tabs.TabEditActivity
+import io.github.andreygladkov.inkchats.tabs.TabOrder
+import io.github.andreygladkov.inkchats.tabs.TabsActivity
 import org.drinkless.tdlib.TdApi
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -147,9 +150,9 @@ class TabsTest {
     fun `only tabs of chosen chats can be edited`() {
         val activity = main()
         fun actions() = contentRoot(activity).openMenu().map { it.text.toString() }
-        assertEquals(listOf("Поиск", "Новая вкладка"), actions())
+        assertEquals(listOf("Поиск", "Новая вкладка", "Настроить вкладки"), actions())
         openTab(activity, "Избранное")
-        assertEquals(listOf("Поиск", "Изменить вкладку", "Новая вкладка"), actions())
+        assertEquals(listOf("Поиск", "Изменить вкладку", "Новая вкладка", "Настроить вкладки"), actions())
     }
 
     @Test
@@ -267,6 +270,58 @@ class TabsTest {
         settle(activity)
         assertTrue(left < 0)
         assertTrue(contentRoot(activity).find<InkTextView>().none { it.isShown && it.text.toString() == "Загрузка…" })
+    }
+
+    private fun arranging() = Robolectric.buildActivity(TabsActivity::class.java).setup().get().also(::settle)
+
+    private fun ViewGroup.raise(tab: String) = find<InkButton>().single { it.contentDescription == "Поднять «$tab» выше" }.performClick()
+
+    private fun ViewGroup.toggle(tab: String) = find<InkToggleRow>().single { it.contentDescription == tab }.performClick()
+
+    @Test
+    fun `tabs are moved up and hidden, and the main screen follows on return`() {
+        folders(5 to "Семья")
+        val main = Robolectric.buildActivity(MainActivity::class.java).setup()
+        settle(main.get())
+        openTab(main.get(), "Группы")
+        main.pause()
+        val activity = arranging()
+        repeat(3) {
+            contentRoot(activity).raise("Семья")
+            settle(activity)
+        }
+        contentRoot(activity).toggle("Группы")
+        contentRoot(activity).toggle("Избранное")
+        assertTrue(contentRoot(activity).find<InkToggleRow>().none { it.contentDescription == "Все" })
+        assertDrawnBlackAndWhite(contentRoot(activity))
+        main.resume()
+        settle(main.get())
+        assertEquals(listOf("Семья", "Все", "Личные", "Каналы"), tabLabels(main.get()))
+        assertEquals("Все", selectedTab(main.get()))
+        contentRoot(activity).toggle("Избранное")
+        assertEquals(listOf("Семья", "Все", "Избранное", "Личные", "Каналы"), TabOrder.shown(activity, activity.session.chats).map { it.label(activity) })
+    }
+
+    @Test
+    fun `a new folder takes its usual place and a late one keeps the place it was given`() {
+        val app = TestChatsApp.get()
+        fun names() = TabOrder.all(app, app.session.chats).map { it.label(app) }
+        folders(5 to "Семья")
+        TabOrder.moveUp(app, app.session.chats, ChatTab.Folder(5, "Семья"))
+        folders()
+        TabOrder.moveUp(app, app.session.chats, ChatTab.Kind.CHANNELS)
+        assertEquals(listOf("Все", "Избранное", "Личные", "Каналы", "Группы"), names())
+        folders(5 to "Семья", 6 to "Работа")
+        assertEquals(listOf("Все", "Избранное", "Семья", "Работа", "Личные", "Каналы", "Группы"), names())
+    }
+
+    @Test
+    fun `logging out brings the tabs back to their usual order`() {
+        val app = TestChatsApp.get()
+        TabOrder.moveUp(app, app.session.chats, ChatTab.Kind.CHANNELS)
+        TabOrder.setHidden(app, ChatTab.Kind.GROUPS, true)
+        telegram.authorize(TdApi.AuthorizationStateLoggingOut())
+        assertEquals(ChatTab.Kind.entries.toList<ChatTab>(), TabOrder.shown(app, app.session.chats))
     }
 
     @Test

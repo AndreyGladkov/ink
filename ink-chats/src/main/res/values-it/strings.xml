@@ -90,6 +90,9 @@
     <string name="tab_channels">Canali</string>
     <string name="tab_own">Scheda personale</string>
     <string name="tab_new">Nuova scheda</string>
+    <string name="tabs">Schede</string>
+    <string name="tabs_arrange">Organizza le schede</string>
+    <string name="tab_move_up">Sposta su «%1$s»</string>
     <string name="tab_edit">Modifica la scheda</string>
     <string name="tab_delete">Elimina la scheda</string>
     <string name="tab_delete_confirm">Eliminare? Le chat restano</string>

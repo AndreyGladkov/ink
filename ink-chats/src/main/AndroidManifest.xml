@@ -57,6 +57,10 @@
             android:windowSoftInputMode="stateHidden|adjustResize"
             android:exported="false" />
         <activity
+            android:name=".tabs.TabsActivity"
+            android:screenOrientation="portrait"
+            android:exported="false" />
+        <activity
             android:name=".settings.SettingsActivity"
             android:screenOrientation="portrait"
             android:exported="false" />

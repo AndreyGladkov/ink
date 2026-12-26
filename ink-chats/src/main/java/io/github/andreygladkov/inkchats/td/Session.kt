@@ -13,6 +13,7 @@ import io.github.andreygladkov.inkchats.BuildConfig
 import io.github.andreygladkov.inkchats.media.Recording
 import io.github.andreygladkov.inkchats.media.VoiceRecorder
 import io.github.andreygladkov.inkchats.tabs.Favorites
+import io.github.andreygladkov.inkchats.tabs.TabOrder
 import org.drinkless.tdlib.TdApi
 import java.io.File
 import java.util.Locale
@@ -90,6 +91,7 @@ class Session(
             is TdApi.AuthorizationStateLoggingOut -> {
                 context.inkPrefs().edit { putBoolean(PREF_LOGGED_IN, false) }
                 Favorites.set(context, emptySet())
+                TabOrder.clear(context)
                 unsentVoices.clear()
                 VoiceRecorder.folder(context).deleteRecursively()
             }
