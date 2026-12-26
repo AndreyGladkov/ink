@@ -55,7 +55,7 @@ object NotificationFeed {
     }
 
     fun dismiss(notification: InkNotification) {
-        listener?.cancelNotification(notification.key)
+        listener?.dismiss(notification.key)
     }
 
     fun dismissAll() {

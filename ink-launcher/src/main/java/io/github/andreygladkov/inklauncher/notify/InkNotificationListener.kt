@@ -9,6 +9,8 @@ import android.service.notification.StatusBarNotification
 
 class InkNotificationListener : NotificationListenerService() {
     private val main = Handler(Looper.getMainLooper())
+    private val dismissed = mutableSetOf<String>()
+    private val leavingSummaries = mutableSetOf<String>()
 
     override fun onListenerConnected() {
         NotificationFeed.connect(this)
@@ -19,17 +21,43 @@ class InkNotificationListener : NotificationListenerService() {
         main.post { NotificationFeed.disconnect(this) }
     }
 
-    override fun onNotificationPosted(sbn: StatusBarNotification, rankingMap: RankingMap) = republish()
+    override fun onNotificationPosted(sbn: StatusBarNotification, rankingMap: RankingMap) {
+        leavingSummaries -= sbn.key
+        republish()
+    }
 
-    override fun onNotificationRemoved(sbn: StatusBarNotification, rankingMap: RankingMap) = republish()
+    override fun onNotificationRemoved(sbn: StatusBarNotification, rankingMap: RankingMap) {
+        leavingSummaries -= sbn.key
+        if (dismissed.remove(sbn.key)) cancelSummaryLeftBy(sbn)
+        republish()
+    }
 
     override fun onNotificationRankingUpdate(rankingMap: RankingMap) = republish()
 
+    fun dismiss(key: String) {
+        dismissed += key
+        cancelNotification(key)
+    }
+
+    /**
+     * Decided only after the removal, from what is posted by then: cancelling a summary makes the system cancel all of
+     * its children, including one that came since the list was drawn.
+     */
+    private fun cancelSummaryLeftBy(removed: StatusBarNotification) {
+        val summary = NotificationGroups.summaryLeftBy(removed.toInk(null), active()) ?: return
+        leavingSummaries += summary.key
+        cancelNotification(summary.key)
+    }
+
     private fun republish() {
+        val notifications = active().filter { it.key !in leavingSummaries }
+        main.post { NotificationFeed.publish(notifications) }
+    }
+
+    private fun active(): List<InkNotification> {
         val active = runCatching { activeNotifications?.toList().orEmpty() }.getOrDefault(emptyList())
         val ranking = runCatching { currentRanking }.getOrNull()
-        val notifications = active.map { it.toInk(ranking) }
-        main.post { NotificationFeed.publish(notifications) }
+        return active.map { it.toInk(ranking) }
     }
 
     private fun StatusBarNotification.toInk(rankingMap: RankingMap?): InkNotification {

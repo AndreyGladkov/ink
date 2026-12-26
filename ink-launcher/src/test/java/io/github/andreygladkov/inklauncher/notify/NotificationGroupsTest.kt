@@ -2,6 +2,7 @@ package io.github.andreygladkov.inklauncher.notify
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 class NotificationGroupsTest {
     private fun note(key: String, pkg: String, at: Long, silent: Boolean = false, ongoing: Boolean = false, service: Boolean = false, summary: Boolean = false, group: String? = null) =
@@ -32,6 +33,18 @@ class NotificationGroupsTest {
         assertEquals(listOf("m1"), NotificationGroups.shown(withChildren).map { it.key })
         val alone = listOf(note("sum", "chat", 30, summary = true, group = "g"))
         assertEquals(listOf("sum"), NotificationGroups.shown(alone).map { it.key })
+    }
+
+    @Test fun onlyTheLastChildLeavesItsClearableSummary() {
+        val summary = note("sum", "chat", 30, summary = true, group = "g")
+        val child = note("m1", "chat", 20, group = "g")
+        val others = listOf(note("other", "chat", 10, group = "h"), note("mail", "mail", 5, group = "g"), note("plain", "chat", 1))
+        assertEquals(summary, NotificationGroups.summaryLeftBy(child, listOf(summary, child) + others))
+        assertNull(NotificationGroups.summaryLeftBy(child, listOf(summary, child, note("m2", "chat", 15, group = "g"))))
+        assertNull(NotificationGroups.summaryLeftBy(child, listOf(summary.copy(isClearable = false), child)))
+        assertNull(NotificationGroups.summaryLeftBy(child, listOf(summary.copy(isForegroundService = true), child)))
+        assertNull(NotificationGroups.summaryLeftBy(summary, listOf(summary)))
+        assertNull(NotificationGroups.summaryLeftBy(note("plain", "chat", 1), listOf(summary, note("plain", "chat", 1))))
     }
 
     @Test fun silentOnesAreShownButNotCounted() {
