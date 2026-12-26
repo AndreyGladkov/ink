@@ -1,0 +1,1 @@
+Tasks in notes are easy to read: a date such as “Dec 23, 2:00 PM” stands small under the task, white on black when overdue, and a done task says when it was done. Obsidian marks used to be shown as written. The ↗ sign stays with its link. A note has a Back button at the bottom left.
