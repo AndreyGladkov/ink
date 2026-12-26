@@ -11,6 +11,8 @@ import io.github.andreygladkov.inknotes.note.markdown.NoteParser
 import io.github.andreygladkov.inknotes.vault.Note
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.GraphicsMode
+import java.time.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -19,6 +21,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class BlockBuilderTest {
     private val context = ApplicationProvider.getApplicationContext<Application>()
     private val typography = Typography(40f, 500, -16777216, -1, 1f, 2f)
@@ -28,7 +31,7 @@ class BlockBuilderTest {
     private fun build(markdown: String, existing: Set<String>? = null, backlinks: List<Note> = emptyList()) = BlockBuilder(context, typography, { target ->
         loaded += target
         if (target == "photo.png") LoadedImage(picture, "doc-photo") else null
-    }, NoteLinks { existing == null || it in existing }).build(NoteParser.parse(markdown), backlinks)
+    }, NoteLinks { existing == null || it in existing }, LocalDate.of(2026, 12, 26)).build(NoteParser.parse(markdown), backlinks)
 
     private fun texts(blocks: List<Block>) = blocks.filterIsInstance<TextBlock>().map { it.text.toString() }
 
@@ -49,7 +52,7 @@ class BlockBuilderTest {
 
     @Test fun inlineStylesBecomeSpans() {
         val text = (build("a ~~gone~~ ==marked== [[Plan#Steps|steps]] [site](https://x.org)").single() as TextBlock).text
-        assertEquals("a gone marked steps site ↗", text.toString())
+        assertEquals("a gone marked steps site\u00A0↗", text.toString())
         assertTrue(spansIn<Strike>(text, "gone").isNotEmpty())
         assertTrue(spansIn<BackgroundColorSpan>(text, "marked").isNotEmpty())
         assertEquals(LinkTarget.Note("Plan#Steps"), spansIn<LinkSpan>(text, "steps").single().target)
@@ -89,7 +92,7 @@ class BlockBuilderTest {
         assertEquals("doc-photo", assertIs<ImageBlock>(blocks[1]).documentId)
         assertEquals("after", (blocks[2] as TextBlock).text.toString())
         assertEquals("[gone.png]", (blocks[3] as TextBlock).text.toString())
-        assertEquals("remote ↗", (blocks[4] as TextBlock).text.toString())
+        assertEquals("remote\u00A0↗", (blocks[4] as TextBlock).text.toString())
         assertEquals(listOf("photo.png", "gone.png"), loaded)
     }
 
@@ -119,7 +122,7 @@ class BlockBuilderTest {
 
     @Test fun aLinkedImageIsOneLink() {
         val text = (build("[![build](https://img.shields.io/x.svg)](https://ci.example)").single() as TextBlock).text
-        assertEquals("build ↗", text.toString())
+        assertEquals("build\u00A0↗", text.toString())
         assertEquals(LinkTarget.Web("https://ci.example"), spansIn<LinkSpan>(text, "build").single().target)
     }
 
@@ -153,7 +156,43 @@ class BlockBuilderTest {
 
     @Test fun tasksKnowTheirLineInTheFile() {
         val blocks = build("---\ntags: [a]\n---\nIntro\n\n- [ ] one\n- [x] two").filterIsInstance<TextBlock>().filter { it.task != null }
-        assertEquals(listOf(Task(5, "- [ ] one"), Task(6, "- [x] two")), blocks.map { it.task })
+        assertEquals(listOf(Task(5, "- [ ] one", isDone = false), Task(6, "- [x] two", isDone = true)), blocks.map { it.task })
+    }
+
+    @Test fun aTasksDatesAreReadableUnderItsWords() {
+        val blocks = build("""
+            - [ ] Забрать ⏰ 2026-12-23 14:00 📅 2026-12-23
+            - [x] Ягоды ✅ 2026-12-04
+              100 г клюквы
+            - [x] Лев 📅 2026-11-24 ✅ 2025-11-25
+            - [ ] Счётчик 🔁 every month 📅 2026-12-27 ^id
+            - [ ] Позвонить ⏰ 2026-12-26 9:30 ⏳ 2027-01-02
+        """.trimIndent())
+        assertEquals(listOf(
+            "Забрать\n\u00A0Dec 23, 2:00 PM\u00A0",
+            "Ягоды\nDone Dec 4\n100 г клюквы",
+            "Лев\nDone Nov 25, 2025",
+            "Счётчик\nTomorrow · 🔁\u00A0every month",
+            "Позвонить\nReminder: today, 9:30 AM · ⏳\u00A0Jan 2, 2027",
+        ), texts(blocks).map { it.replace('\u202F', ' ') })
+        val overdue = (blocks[0] as TextBlock).text
+        assertTrue(spansIn<BackgroundColorSpan>(overdue, "Dec 23").isNotEmpty())
+        assertTrue(spansIn<BackgroundColorSpan>((blocks[3] as TextBlock).text, "Tomorrow").isEmpty())
+        assertEquals(listOf("^id"), blocks[3].anchors)
+        assertEquals("- [x] Ягоды ✅ 2026-12-04", (blocks[1] as TextBlock).task?.source)
+    }
+
+    @Test fun aDateIsAsCloseToItsTaskWithADescriptionAsWithout() {
+        val heights = build("- [x] Ягоды ✅ 2026-12-04\n- [x] Ягоды ✅ 2026-12-04\n  100 г").map { block ->
+            staticLayout((block as TextBlock).text, textPaint(typography), 600, typography).let { it.getLineBaseline(1) - it.getLineBaseline(0) }
+        }
+        assertEquals(heights[0], heights[1])
+    }
+
+    @Test fun datesThatCannotBeReadAndThoseOutsideTasksStayAsWritten() {
+        assertEquals(listOf("Дело 📅 2026-13-45"), texts(build("- [ ] Дело 📅 2026-13-45")))
+        assertEquals(listOf("Встреча 📅 2026-12-23"), texts(build("- Встреча 📅 2026-12-23")))
+        assertEquals(listOf("Dec 28"), texts(build("- [ ] 📅 2026-12-28")))
     }
 
     @Test fun backlinksComeLastAsLinks() {

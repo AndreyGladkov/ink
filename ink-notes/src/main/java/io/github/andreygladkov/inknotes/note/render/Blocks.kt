@@ -12,7 +12,7 @@ sealed class Block(val containers: List<Container>, val gap: Gap) {
     val anchors = mutableListOf<String>()
 }
 
-data class Task(val line: Int, val source: String)
+data class Task(val line: Int, val source: String, val isDone: Boolean)
 
 class TextBlock(
     containers: List<Container>,

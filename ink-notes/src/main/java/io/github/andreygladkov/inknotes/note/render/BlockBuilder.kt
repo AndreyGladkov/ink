@@ -18,6 +18,7 @@ import io.github.andreygladkov.inknotes.note.markdown.MathBlock
 import io.github.andreygladkov.inknotes.note.markdown.ObsidianSyntax
 import io.github.andreygladkov.inknotes.note.markdown.ParsedNote
 import io.github.andreygladkov.inknotes.note.markdown.Tag
+import io.github.andreygladkov.inknotes.note.markdown.TaskFields
 import io.github.andreygladkov.inknotes.note.markdown.WikiLink
 import io.github.andreygladkov.inknotes.vault.Attachment
 import io.github.andreygladkov.inknotes.vault.Note
@@ -45,6 +46,7 @@ import org.commonmark.node.StrongEmphasis
 import org.commonmark.node.Text
 import org.commonmark.node.ThematicBreak
 import java.net.URLDecoder
+import java.time.LocalDate
 import org.commonmark.ext.gfm.tables.TableBlock as MarkdownTable
 
 class LoadedImage(val bitmap: Bitmap, val documentId: String)
@@ -62,7 +64,9 @@ class BlockBuilder(
     private val typography: Typography,
     private val images: ImageLoader,
     private val links: NoteLinks = NoteLinks { true },
+    today: LocalDate = LocalDate.now(),
 ) {
+    private val taskLabels = TaskLabels(context, today)
     private val blocks = mutableListOf<Block>()
     private val containers = mutableListOf<Container>()
     private var nextContainerId = 0
@@ -140,7 +144,8 @@ class BlockBuilder(
     private fun paragraph(node: Paragraph) {
         val first = blocks.size
         val inline = Inline(canHoldBlocks = true)
-        inline.children(node)
+        val task = pendingTask
+        if (task == null) inline.children(node) else inline.task(node, task.isDone)
         inline.flush()
         if (pendingAnchors.isNotEmpty() && blocks.size > first) blocks.last().anchors += pendingAnchors
         pendingAnchors.clear()
@@ -174,7 +179,7 @@ class BlockBuilder(
             task.unlink()
             pendingTask = item.sourceSpans.firstOrNull()?.let { span ->
                 val line = bodyLine + span.lineIndex
-                Task(line, sourceLines.getOrElse(line) { "" })
+                Task(line, sourceLines.getOrElse(line) { "" }, task.isChecked)
             }
             val box = SpannableStringBuilder("☐")
             box.setSpan(IconSpan(context, if (task.isChecked) R.drawable.ic_check_box else R.drawable.ic_check_box_outline), 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
@@ -253,7 +258,7 @@ class BlockBuilder(
     }
 
     private inner class Inline(
-        private val scale: Float = 1f,
+        private var scale: Float = 1f,
         private var isBold: Boolean = false,
         private var isItalic: Boolean = false,
         private var isMono: Boolean = false,
@@ -273,6 +278,28 @@ class BlockBuilder(
         }
 
         fun children(node: Node) = generateSequence(node.firstChild) { it.next }.toList().forEach(::node)
+
+        /** The dates are written at the end of the task's own line, so they are shown under it, above the lines that describe it. */
+        fun task(node: Node, isDone: Boolean) {
+            val nodes = generateSequence(node.firstChild) { it.next }.toList()
+            val ownLine = nodes.takeWhile { it !is SoftLineBreak && it !is HardLineBreak }
+            val labels = taskLabels.of(TaskFields.takeFrom(ownLine), isDone)
+            ownLine.forEach(::node)
+            val description = nodes.drop(ownLine.size + 1)
+            if (labels.isNotEmpty()) {
+                if (text().isNotEmpty()) append("\n")
+                styled({ scale = InkStyle.SECONDARY_SCALE }) {
+                    labels.forEachIndexed(::label)
+                    if (description.isNotEmpty()) append("\n")
+                }
+            } else if (description.isNotEmpty()) append("\n")
+            description.forEach(::node)
+        }
+
+        private fun label(index: Int, label: TaskLabel) {
+            if (index > 0) append(" · ")
+            if (label.isOverdue) styled({ isHighlighted = true }) { append("\u00A0${label.text}\u00A0") } else append(label.text)
+        }
 
         private fun node(node: Node) {
             when (node) {
@@ -300,14 +327,14 @@ class BlockBuilder(
                 val target = if (WEB.containsMatchIn(destination)) LinkTarget.Web(destination) else LinkTarget.Note(decode(destination).removeSuffix(".md"))
                 styled({ link = target }) {
                     append(images.joinToString(" ") { label(it as Image) })
-                    if (target is LinkTarget.Web) append(" ↗")
+                    if (target is LinkTarget.Web) append(WEB_MARK)
                 }
                 return
             }
             if (WEB.containsMatchIn(destination)) {
                 styled({ link = LinkTarget.Web(destination) }) {
                     children(node)
-                    append(" ↗")
+                    append(WEB_MARK)
                 }
             } else {
                 val target = decode(destination).removeSuffix(".md")
@@ -343,7 +370,7 @@ class BlockBuilder(
             val label = label(node)
             when {
                 canHoldBlocks -> embed { addImageOrWeb(node.destination, label) }
-                REMOTE.containsMatchIn(node.destination) -> styled({ link = LinkTarget.Web(node.destination) }) { append("$label ↗") }
+                REMOTE.containsMatchIn(node.destination) -> styled({ link = LinkTarget.Web(node.destination) }) { append("$label$WEB_MARK") }
                 WEB.containsMatchIn(node.destination) -> styled({ isItalic = true }) { append("[$label]") }
                 else -> styled({ isItalic = true }) { append("[$label]") }
             }
@@ -355,7 +382,7 @@ class BlockBuilder(
             if (!WEB.containsMatchIn(destination)) return addImage(decode(destination), label)
             if (!REMOTE.containsMatchIn(destination)) return addMissingImage(label)
             val line = Inline()
-            line.styled({ link = LinkTarget.Web(destination) }) { line.append("$label ↗") }
+            line.styled({ link = LinkTarget.Web(destination) }) { line.append("$label$WEB_MARK") }
             addText(line.text())
         }
 
@@ -393,6 +420,7 @@ class BlockBuilder(
         inline fun styled(change: Inline.() -> Unit, content: () -> Unit) {
             val saved = listOf(isBold, isItalic, isMono, isStruck, isHighlighted)
             val savedLink = link
+            val savedScale = scale
             change()
             content()
             isBold = saved[0]
@@ -401,12 +429,14 @@ class BlockBuilder(
             isStruck = saved[3]
             isHighlighted = saved[4]
             link = savedLink
+            scale = savedScale
         }
     }
 
     companion object {
         private val BULLETS = listOf("•", "◦", "▪")
         private const val CODE_SCALE = 0.9f
+        private const val WEB_MARK = "\u00A0↗"
         private val WEB = Regex("^[a-z][a-z0-9+.-]*:", RegexOption.IGNORE_CASE)
         private val REMOTE = Regex("^https?://", RegexOption.IGNORE_CASE)
         private val HTML_COMMENT = Regex("<!--[\\s\\S]*?-->")
