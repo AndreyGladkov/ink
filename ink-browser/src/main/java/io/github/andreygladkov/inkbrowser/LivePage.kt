@@ -22,10 +22,17 @@ class LivePage(val tab: Tab, private val browser: Browser) {
     var hasPage = false
         private set
 
-    /** The address that did not open, for Reload to try again. */
-    var failedUrl: String? = null
-        private set
-    private var isNewPageDue = false
+    private val wasKept = tab.state != null
+
+    /** A tab that never showed anything, not even before the app was started anew. */
+    val isEmpty get() = !hasPage && !wasKept
+    val opening = Opening()
+
+    /** Nothing can be turned behind the words on why a page did not open. */
+    val turnable get() = position.takeIf { opening.failure == null }
+
+    /** Whether the page before a failed one is already being brought back, lest without a network Back does so forever. */
+    private var isReturning = false
     var isLoading = false
         private set
     var canGoBack = false
@@ -44,11 +51,14 @@ class LivePage(val tab: Tab, private val browser: Browser) {
     private inner class Navigation : GeckoSession.NavigationDelegate {
         override fun onLocationChange(session: GeckoSession, url: String?, permissions: List<GeckoSession.PermissionDelegate.ContentPermission>, hasUserGesture: Boolean) {
             if (url == null || url == BLANK) return
-            if (isNewPageDue && url.substringBefore('#') != tab.url.substringBefore('#')) tab.title = ""
+            val isAwaited = opening.isAwaited
+            if (opening.arrive(url, tab.url.takeIf { hasPage })) {
+                if (isAwaited && url.substringBefore('#') != tab.url.substringBefore('#')) tab.title = ""
+                tab.withoutHttps = null
+                isReturning = false
+            }
             tab.url = url
             hasPage = true
-            isNewPageDue = false
-            tab.withoutHttps = null
             nameVisit(url)
             browser.onChanged(this@LivePage)
         }
@@ -71,12 +81,8 @@ class LivePage(val tab: Tab, private val browser: Browser) {
         override fun onLoadError(session: GeckoSession, uri: String?, error: WebRequestError): GeckoResult<String>? {
             val plain = tab.withoutHttps
             tab.withoutHttps = null
-            if (plain != null && Address.isSameSite(uri, plain) && error.code in NO_HTTPS) {
-                session.loadUri(plain)
-                return null
-            }
-            failedUrl = uri
-            browser.onFailed(this@LivePage)
+            val instead = opening.fail(uri ?: opening.url ?: tab.url, error.code, plain)
+            if (instead != null) session.loadUri(instead) else browser.onChanged(this@LivePage)
             return null
         }
     }
@@ -84,19 +90,20 @@ class LivePage(val tab: Tab, private val browser: Browser) {
     private inner class Progress : GeckoSession.ProgressDelegate {
         override fun onPageStart(session: GeckoSession, url: String) {
             isLoading = true
-            failedUrl = null
-            isNewPageDue = true
+            opening.begin(url)
+            session.flushSessionState()
             prompts.onNewPage()
             browser.onChanged(this@LivePage)
         }
 
         override fun onPageStop(session: GeckoSession, success: Boolean) {
             isLoading = false
+            opening.end()
             browser.onChanged(this@LivePage)
         }
 
         override fun onSessionStateChange(session: GeckoSession, state: GeckoSession.SessionState) {
-            tab.state = state.toString()
+            if (hasPage) tab.state = state.toString()
         }
     }
 
@@ -115,6 +122,12 @@ class LivePage(val tab: Tab, private val browser: Browser) {
         override fun onTitleChange(session: GeckoSession, title: String?) {
             tab.title = title.orEmpty()
             browser.places.name(tab.url, tab.title)
+            browser.onChanged(this@LivePage)
+        }
+
+        override fun onFirstContentfulPaint(session: GeckoSession) {
+            if (opening.isAwaited) return
+            opening.end()
             browser.onChanged(this@LivePage)
         }
 
@@ -139,13 +152,47 @@ class LivePage(val tab: Tab, private val browser: Browser) {
         override fun onKill(session: GeckoSession) = browser.onStopped(this@LivePage)
     }
 
+    fun stop() {
+        session.stop()
+        opening.stop(leftWithout = tab.url.takeIf { !hasPage })
+        tab.withoutHttps = null
+        browser.onChanged(this)
+    }
+
+    fun reload() {
+        val failed = opening.failure
+        tab.withoutHttps = failed?.withoutHttps
+        when {
+            !hasPage && (failed == null || failed.url == tab.url) -> showKept()
+            failed != null -> session.loadUri(failed.url)
+            else -> session.reload()
+        }
+    }
+
+    fun showKept() {
+        val state = tab.state?.let(GeckoSession.SessionState::fromString)
+        if (state != null && state.isNotEmpty()) session.restoreState(state) else session.loadUri(tab.url)
+    }
+
+    /**
+     * Back from a page that did not open. GeckoView leaves it out of the history, so its own way back would skip the page before it.
+     * The engine tells its state only now and then, so what is kept may be of an older page than the last one read.
+     */
+    fun returnFromFailure(): Boolean {
+        val failed = opening.failure ?: return false
+        if (!hasPage || isReturning || failed.url == tab.url) return false
+        isReturning = true
+        val state = tab.state?.let(GeckoSession.SessionState::fromString)
+        if (state?.getOrNull(state.currentIndex)?.uri == tab.url) showKept() else session.loadUri(tab.url)
+        return true
+    }
+
     /** A page that changes its own address keeps its title, of which the engine tells only once. */
     private fun nameVisit(url: String) {
         if (url == tab.url && tab.title.isNotEmpty()) browser.places.name(url, tab.title)
     }
 
     private companion object {
-        val NO_HTTPS = setOf(WebRequestError.ERROR_CONNECTION_REFUSED, WebRequestError.ERROR_NET_TIMEOUT, WebRequestError.ERROR_NET_RESET)
         const val SHOWN_ADDRESS = 120
         const val BLANK = "about:blank"
         const val LEFT_OUT = GeckoSession.HistoryDelegate.VISIT_REDIRECT_SOURCE or GeckoSession.HistoryDelegate.VISIT_REDIRECT_SOURCE_PERMANENT or

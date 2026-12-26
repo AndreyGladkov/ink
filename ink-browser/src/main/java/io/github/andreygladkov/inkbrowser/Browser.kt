@@ -29,7 +29,6 @@ import kotlin.concurrent.thread
 class Browser private constructor(val context: Context) {
     interface Screen {
         fun onPageChanged()
-        fun onLoadFailed()
         fun onDownloadStarted()
     }
 
@@ -96,19 +95,26 @@ class Browser private constructor(val context: Context) {
 
     fun reload() {
         val page = current
-        val failed = page?.failedUrl
-        if (failed != null) page.session.loadUri(failed)
-        else if (page != null) page.session.reload()
+        if (page != null) page.reload()
         else {
             wasStopped = null
             showCurrent()
         }
     }
 
+    /** A tab opened for a page that was not waited for has nothing to show. */
+    fun stop() {
+        val page = current ?: return
+        if (page.isEmpty && page.tab.openerId?.let(tabs::find) != null) close(page.tab) else page.stop()
+    }
+
     /** False when there is nothing before this page, not even the tab it was opened from. */
     fun goBack(): Boolean {
         val tab = tabs.current
-        if (current?.canGoBack == true) current?.session?.goBack()
+        val page = current
+        if (page != null && page.hasPage && page.opening.isAwaited) page.stop()
+        else if (page?.returnFromFailure() == true) return true
+        else if (page?.canGoBack == true) page.session.goBack()
         else if (tab.openerId?.let(tabs::find) != null) close(tab)
         else return false
         return true
@@ -132,7 +138,7 @@ class Browser private constructor(val context: Context) {
         val size = offer.size?.let { Formatter.formatShortFileSize(context, it) }
         page.prompts.askToSave(InkDisplay.hostOf(response.uri), offer.name, size) { answer ->
             if (answer == PagePrompts.SaveAnswer.SAVE) save(offer, body) else thread { runCatching { body.close() } }
-            if (answer != PagePrompts.SaveAnswer.DROPPED && !page.hasPage) close(page.tab)
+            if (answer != PagePrompts.SaveAnswer.DROPPED && page.isEmpty) close(page.tab)
         }
     }
 
@@ -172,10 +178,6 @@ class Browser private constructor(val context: Context) {
 
     fun onChanged(page: LivePage) {
         if (page.tab === tabs.current) screen?.onPageChanged()
-    }
-
-    fun onFailed(page: LivePage) {
-        if (page.tab === tabs.current) screen?.onLoadFailed()
     }
 
     /** The system took the page's process back or it crashed: a hidden one is opened again when chosen, the shown one on Reload, lest it crash on and on. */
@@ -219,8 +221,7 @@ class Browser private constructor(val context: Context) {
     private fun bringUp(tab: Tab) {
         val session = connected(tab).session
         session.open(engine.runtime)
-        val state = tab.state?.let(GeckoSession.SessionState::fromString)
-        if (state != null && state.isNotEmpty()) session.restoreState(state) else session.loadUri(tab.url)
+        live[tab.id]?.showKept()
     }
 
     private fun connected(tab: Tab) = LivePage(tab, this).also { page ->

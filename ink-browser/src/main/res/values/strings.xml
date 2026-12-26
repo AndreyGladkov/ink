@@ -6,6 +6,15 @@
     <string name="forward">Forward</string>
     <string name="reload">Reload</string>
     <string name="loading">Loading…</string>
+    <string name="opening">Opening %1$s…</string>
+    <string name="stop">Stop</string>
+    <string name="retry">Try again</string>
+    <string name="failed_stopped">Loading was stopped.</string>
+    <string name="failed_timeout">The site does not answer. It may be down, or not reachable from this network.</string>
+    <string name="failed_unknown_host">There is no site at this address. Check how it is written.</string>
+    <string name="failed_offline">No internet connection.</string>
+    <string name="failed_connection">The connection to the site was refused or cut off.</string>
+    <string name="failed_security">No secure connection to the site could be made, so the page was not opened.</string>
     <string name="load_failed">The page did not open. Check the address and the network.</string>
     <string name="tabs">Tabs</string>
     <string name="tabs_count">Tabs: %1$d</string>

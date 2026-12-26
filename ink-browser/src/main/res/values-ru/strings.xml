@@ -5,6 +5,15 @@
     <string name="forward">Вперёд</string>
     <string name="reload">Обновить</string>
     <string name="loading">Загрузка…</string>
+    <string name="opening">Открывается %1$s…</string>
+    <string name="stop">Остановить</string>
+    <string name="retry">Повторить</string>
+    <string name="failed_stopped">Загрузка остановлена.</string>
+    <string name="failed_timeout">Сайт не отвечает. Возможно, он не работает или недоступен из этой сети.</string>
+    <string name="failed_unknown_host">Сайта с таким адресом нет. Проверьте, как он написан.</string>
+    <string name="failed_offline">Нет подключения к интернету.</string>
+    <string name="failed_connection">Сайт отклонил или оборвал соединение.</string>
+    <string name="failed_security">Не удалось установить защищённое соединение, поэтому страница не открыта.</string>
     <string name="load_failed">Страница не открылась. Проверьте адрес и сеть.</string>
     <string name="tabs">Вкладки</string>
     <string name="tabs_count">Вкладки: %1$d</string>

@@ -16,7 +16,6 @@ import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.FrameLayout
 import android.widget.LinearLayout
-import android.widget.Toast
 import androidx.core.content.edit
 import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
@@ -43,12 +42,14 @@ class MainActivity : Activity(), Browser.Screen {
     private lateinit var page: PageView
     private lateinit var address: InkEditText
     private lateinit var addressRow: View
+    private lateinit var failure: FailureView
     private lateinit var suggestions: SuggestionList
     private var known = emptyList<Place>()
     private lateinit var row: PageRow
     private lateinit var menu: InkActionMenu
     private lateinit var prompts: PromptPanel
     private var shownTab: Pair<Long, Boolean>? = null
+    private var filledIn = ""
     private var wantsKeyboard = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -66,6 +67,7 @@ class MainActivity : Activity(), Browser.Screen {
                 postDelayed(suggest, SUGGEST_AFTER_MS)
             }
         }
+        failure = FailureView(this) { browser.reload() }
         suggestions = SuggestionList(this) { url ->
             hideAddress()
             browser.open(url)
@@ -77,12 +79,13 @@ class MainActivity : Activity(), Browser.Screen {
         }
         menu = InkActionMenu(this)
         row = PageRow(this, InkHeader.button(this, R.drawable.ic_search, getString(R.string.address)) { if (addressRow.isVisible) hideAddress() else showAddress() },
-            menu, ::turn) { toEnd -> browser.current?.link?.jump(toEnd) }
+            menu, { browser.stop() }, ::turn) { toEnd -> browser.current?.link?.jump(toEnd) }
         prompts = PromptPanel(this, { browser.fileRequest.choose(this, it) }, { browser.fileRequest.takePhoto(this, it) })
         val screen = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             addView(FrameLayout(this@MainActivity).apply {
                 addView(page)
+                addView(failure, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
                 addView(suggestions, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, Gravity.BOTTOM))
             }, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
             addView(InkHeader.line(this@MainActivity))
@@ -144,8 +147,10 @@ class MainActivity : Activity(), Browser.Screen {
             if (shown?.session?.isOpen == true) page.setSession(shown.session)
         }
         page.visibility = if (shown == null) View.INVISIBLE else View.VISIBLE
-        page.canTurnBySwipe = shown?.position?.isZoomed == false
-        row.show(shown?.position, shown?.isLoading ?: !browser.tabs.current.isBlank, if (browser.isCurrentStopped) getString(R.string.page_stopped) else null)
+        page.canTurnBySwipe = shown?.turnable?.isZoomed == false
+        row.show(shown?.turnable, shown?.isLoading ?: !browser.tabs.current.isBlank,
+            shown?.opening?.url?.let { InkDisplay.hostOf(it) ?: it }, if (browser.isCurrentStopped) getString(R.string.page_stopped) else null)
+        failure.show(shown?.opening?.failure)
         showMenu()
         val question = shown?.prompts?.question
         if (question != null && addressRow.isVisible) hideAddress()
@@ -166,8 +171,6 @@ class MainActivity : Activity(), Browser.Screen {
         page.requestApplyInsets()
     }
 
-    override fun onLoadFailed() = Toast.makeText(this, R.string.load_failed, Toast.LENGTH_LONG).show()
-
     /** Without the permission a file is still saved, only its progress is not seen outside the app, so it is asked for once. */
     override fun onDownloadStarted() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || inkPrefs().getBoolean(PREF_NOTIFICATIONS_ASKED, false)) return
@@ -186,13 +189,14 @@ class MainActivity : Activity(), Browser.Screen {
     /** Typing goes on for a moment before the panel is redrawn for it. */
     private val suggest = Runnable {
         val typed = address.text.toString()
-        suggestions.show(if (addressRow.isVisible && typed != browser.tabs.current.url) Suggestions.of(typed, known) else emptyList())
+        suggestions.show(if (addressRow.isVisible && typed != filledIn) Suggestions.of(typed, known) else emptyList())
     }
 
     private fun showAddress() {
         known = browser.places.bookmarks() + browser.places.history()
         addressRow.isVisible = true
-        address.setText(browser.tabs.current.url)
+        filledIn = browser.current?.opening?.failure?.url ?: browser.tabs.current.url
+        address.setText(filledIn)
         address.selectAll()
         address.requestFocus()
         wantsKeyboard = true
@@ -257,13 +261,13 @@ class MainActivity : Activity(), Browser.Screen {
             if (event.repeatCount == 0) prompts.turnPage(by)
             return true
         }
-        if (browser.current?.position == null) return super.onKeyDown(keyCode, event)
+        if (browser.current?.turnable == null) return super.onKeyDown(keyCode, event)
         if (event.repeatCount == 0) turn(by)
         return true
     }
 
     override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean =
-        pageOf(keyCode) != null && browser.current?.position != null || super.onKeyUp(keyCode, event)
+        pageOf(keyCode) != null && browser.current?.turnable != null || super.onKeyUp(keyCode, event)
 
     private fun pageOf(keyCode: Int): Int? = when (keyCode) {
         KeyEvent.KEYCODE_VOLUME_DOWN -> 1
