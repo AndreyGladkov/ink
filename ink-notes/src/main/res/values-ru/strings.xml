@@ -14,6 +14,10 @@
     <string name="folder_empty">Здесь нет заметок</string>
     <string name="no_notes">Заметок пока нет</string>
     <string name="yesterday">вчера</string>
+    <string name="today">сегодня</string>
+    <string name="tomorrow">завтра</string>
+    <string name="task_done_on">Выполнено %1$s</string>
+    <string name="task_reminder_on">Напомнить: %1$s</string>
     <string name="note_unreadable">Эту заметку не удалось открыть</string>
     <string name="note_loading">Открываю заметку…</string>
     <string name="note_empty">Заметка пуста</string>

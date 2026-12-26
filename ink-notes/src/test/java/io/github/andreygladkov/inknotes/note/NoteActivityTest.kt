@@ -15,6 +15,7 @@ import io.github.andreygladkov.ink.idleUntil
 import io.github.andreygladkov.ink.render
 import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkTextView
+import io.github.andreygladkov.ink.windowLeft
 import io.github.andreygladkov.inknotes.MainActivity
 import io.github.andreygladkov.inknotes.index.NoteIndex
 import io.github.andreygladkov.inknotes.note.render.NoteLayout
@@ -141,6 +142,18 @@ class NoteActivityTest {
         val second = Robolectric.buildActivity(NoteActivity::class.java, NoteActivity.intent(context, note)).setup().get()
         waitForSettledPages(second)
         assertTrue(pageLabel(second).startsWith("3 / "))
+    }
+
+    @Test fun theArrowAtTheLeftClosesTheNoteForGood() {
+        val activity = open("Text")
+        waitForPages(activity)
+        val root = contentRoot(activity)
+        val back = root.find<InkButton>().single { it.contentDescription == "Назад" }
+        val search = root.find<InkButton>().single { it.contentDescription == "Поиск" }
+        assertTrue(back.isShown && back.windowLeft() < root.width / 4 && search.windowLeft() > root.width / 2)
+        back.performClick()
+        assertTrue(activity.isFinishing)
+        assertNull(shadowOf(Robolectric.buildActivity(MainActivity::class.java).setup().get()).nextStartedActivity)
     }
 
     @Test fun anOpenNoteIsReopenedOnLaunchUntilClosedWithBack() {

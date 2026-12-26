@@ -13,6 +13,10 @@
     <string name="folder_empty">Aucune note ici</string>
     <string name="no_notes">Pas encore de notes</string>
     <string name="yesterday">hier</string>
+    <string name="today">aujourd\'hui</string>
+    <string name="tomorrow">demain</string>
+    <string name="task_done_on">Terminée : %1$s</string>
+    <string name="task_reminder_on">Rappel : %1$s</string>
     <string name="note_unreadable">Cette note ne peut pas être ouverte</string>
     <string name="note_loading">Ouverture de la note…</string>
     <string name="note_empty">Cette note est vide</string>
