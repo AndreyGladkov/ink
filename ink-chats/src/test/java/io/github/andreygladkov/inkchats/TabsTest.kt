@@ -1,0 +1,323 @@
+package io.github.andreygladkov.inkchats
+
+import android.app.Activity
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.view.ViewGroup
+import io.github.andreygladkov.ink.A9_QUALIFIERS
+import io.github.andreygladkov.ink.SMALL_HEIGHT
+import io.github.andreygladkov.ink.SMALL_QUALIFIERS
+import io.github.andreygladkov.ink.SMALL_WIDTH
+import io.github.andreygladkov.ink.contentRoot
+import io.github.andreygladkov.ink.find
+import io.github.andreygladkov.ink.inkPrefs
+import io.github.andreygladkov.ink.menuItem
+import io.github.andreygladkov.ink.openMenu
+import io.github.andreygladkov.ink.openTab
+import io.github.andreygladkov.ink.render
+import io.github.andreygladkov.ink.selectedTab
+import io.github.andreygladkov.ink.tabBar
+import io.github.andreygladkov.ink.tabLabels
+import io.github.andreygladkov.ink.ui.ConversationRow
+import io.github.andreygladkov.ink.ui.InkButton
+import io.github.andreygladkov.ink.ui.InkEditText
+import io.github.andreygladkov.ink.ui.InkPagedList
+import io.github.andreygladkov.ink.ui.InkTextView
+import io.github.andreygladkov.inkchats.chats.MainActivity
+import io.github.andreygladkov.inkchats.tabs.ChatTab
+import io.github.andreygladkov.inkchats.tabs.Favorites
+import io.github.andreygladkov.inkchats.tabs.FolderEdit
+import io.github.andreygladkov.inkchats.tabs.TabEditActivity
+import org.drinkless.tdlib.TdApi
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.time.Duration
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(application = TestChatsApp::class, qualifiers = A9_QUALIFIERS)
+class TabsTest {
+    private val telegram = TestChatsApp.connected()
+    private val me = 1L
+    private val bot = 13L
+
+    init {
+        telegram.update(TdApi.UpdateOption("my_id", TdApi.OptionValueInteger(me)))
+        telegram.update(TdApi.UpdateUser(Samples.user(bot, "Погода").apply { type = TdApi.UserTypeBot() }))
+        add(Samples.privateChat(order = 9))
+        add(Samples.chat(me, "Мое Имя", TdApi.ChatTypePrivate(me), 8))
+        add(Samples.chat(bot, "Погода", TdApi.ChatTypePrivate(bot), 7))
+        add(Samples.chat(Samples.GROUP, "Дача", TdApi.ChatTypeSupergroup(100, false), 6, unread = 3))
+        add(Samples.chat(Samples.CHANNEL, "Новости", TdApi.ChatTypeSupergroup(200, true), 5))
+        telegram.authorize(TdApi.AuthorizationStateReady())
+    }
+
+    private fun add(chat: TdApi.Chat) = telegram.update(TdApi.UpdateNewChat(chat))
+
+    private fun name(text: String) = TdApi.ChatFolderName(TdApi.FormattedText(text, emptyArray()), false)
+
+    private fun folders(vararg folders: Pair<Int, String>) = telegram.update(
+        TdApi.UpdateChatFolders(folders.map { TdApi.ChatFolderInfo(it.first, name(it.second), null, -1, false, false) }.toTypedArray(), 0, false))
+
+    private fun put(chatId: Long, folder: Int, order: Long = 1) =
+        telegram.update(TdApi.UpdateChatPosition(chatId, TdApi.ChatPosition(TdApi.ChatListFolder(folder), order, false, null)))
+
+    private fun settle(activity: Activity, width: Int = 824, height: Int = 1648): ViewGroup = contentRoot(activity).also {
+        repeat(3) { _ ->
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1))
+            render(it, width, height)
+        }
+    }
+
+    private fun main() = Robolectric.buildActivity(MainActivity::class.java).setup().get().also(::settle)
+
+    private fun edit(tab: ChatTab?) = Robolectric.buildActivity(TabEditActivity::class.java,
+        tab?.let { TabEditActivity.intent(TestChatsApp.get(), it) } ?: TabEditActivity.create(TestChatsApp.get())).setup().get().also(::settle)
+
+    private fun ViewGroup.titles() = find<ConversationRow>().map { it.title.title }
+
+    private fun ViewGroup.row(title: String) = find<ConversationRow>().single { it.title.title == title }
+
+    private fun ViewGroup.save() = find<InkButton>().single { it.contentDescription == "Сохранить" }.performClick()
+
+    @Test
+    fun `each tab shows its own chats`() {
+        folders(5 to "Семья")
+        put(Samples.GROUP, 5)
+        Favorites.set(TestChatsApp.get(), setOf(Samples.CHANNEL))
+        val activity = main()
+        assertEquals(listOf("Все", "Избранное", "Личные", "Семья", "Группы", "Каналы"), tabLabels(activity))
+        fun on(tab: String): List<String> {
+            openTab(activity, tab)
+            return settle(activity).titles()
+        }
+        assertEquals(listOf("Анна", "Сохранённые сообщения", "Погода", "Дача", "Новости"), settle(activity).titles())
+        assertEquals(listOf("Сохранённые сообщения", "Новости"), on("Избранное"))
+        assertEquals(listOf("Анна"), on("Личные"))
+        assertEquals(listOf("Дача"), on("Семья"))
+        assertEquals(listOf("Дача"), on("Группы"))
+        assertEquals(listOf("Новости"), on("Каналы"))
+        assertDrawnBlackAndWhite(contentRoot(activity))
+    }
+
+    @Test
+    fun `back returns to all chats`() {
+        val activity = main()
+        openTab(activity, "Группы")
+        @Suppress("DEPRECATION") activity.onBackPressed()
+        assertEquals("Все", selectedTab(activity))
+        assertFalse(activity.isFinishing)
+    }
+
+    @Test
+    fun `a folder made on another device appears, and one deleted there gives way to all chats`() {
+        val activity = main()
+        folders(5 to "Семья")
+        put(Samples.GROUP, 5)
+        openTab(activity, "Семья")
+        assertEquals(listOf("Дача"), settle(activity).titles())
+        folders()
+        assertEquals("Все", selectedTab(activity))
+        assertEquals(5, settle(activity).titles().size)
+    }
+
+    @Test
+    fun `deleting a tab asks first and leaves its chats`() {
+        folders(5 to "Семья")
+        val activity = main()
+        openTab(activity, "Семья")
+        val item = contentRoot(activity).menuItem("Удалить вкладку")
+        item.performClick()
+        assertTrue(telegram.sent<TdApi.DeleteChatFolder>().isEmpty())
+        item.performClick()
+        val deleted = telegram.sent<TdApi.DeleteChatFolder>().single()
+        assertEquals(5 to 0, deleted.chatFolderId to deleted.leaveChatIds.size)
+    }
+
+    @Test
+    fun `only tabs of chosen chats can be edited`() {
+        val activity = main()
+        fun actions() = contentRoot(activity).openMenu().map { it.text.toString() }
+        assertEquals(listOf("Поиск", "Новая вкладка"), actions())
+        openTab(activity, "Избранное")
+        assertEquals(listOf("Поиск", "Изменить вкладку", "Новая вкладка"), actions())
+    }
+
+    @Test
+    fun `a new tab takes a name and the ticked chats`() {
+        val root = contentRoot(edit(null))
+        root.save()
+        assertTrue(root.find<InkTextView>().any { it.isShown && it.text.toString() == "Дайте вкладке название" })
+        root.find<InkEditText>().single { it.contentDescription == "Название вкладки" }.setText("Семья")
+        root.save()
+        assertTrue(telegram.sent<TdApi.CreateChatFolder>().isEmpty())
+        root.row("Дача").performClick()
+        root.find<InkEditText>().single { it.contentDescription == "Найти чат" }.setText("анн")
+        assertEquals(listOf("Анна"), root.titles())
+        root.row("Анна").performClick()
+        root.save()
+        val folder = telegram.sent<TdApi.CreateChatFolder>().single().folder
+        assertEquals("Семья", folder.name.text.text)
+        assertEquals(-1, folder.colorId)
+        assertEquals(setOf(Samples.GROUP, Samples.ANNA), folder.includedChatIds.toSet())
+    }
+
+    @Test
+    fun `editing a folder starts from its chats`() {
+        folders(5 to "Семья")
+        put(Samples.GROUP, 5)
+        telegram.answer = { if (it is TdApi.GetChatFolder) FolderEdit.create("Семья", setOf(Samples.GROUP)) else null }
+        val activity = edit(ChatTab.Folder(5, "Семья"))
+        val root = contentRoot(activity)
+        assertEquals("Дача", root.titles().first())
+        assertEquals(listOf(true, false), listOf("Дача", "Новости").map { root.row(it).picked })
+        root.row("Дача").performClick()
+        root.row("Новости").performClick()
+        root.save()
+        assertEquals(listOf(Samples.CHANNEL), telegram.sent<TdApi.EditChatFolder>().single().folder.includedChatIds.toList())
+        assertTrue(activity.isFinishing)
+    }
+
+    @Test
+    fun `a name with emoji is kept whole while the chats are edited`() {
+        val family = "👨‍👩‍👧 Семья"
+        folders(5 to family)
+        telegram.answer = { if (it is TdApi.GetChatFolder) FolderEdit.create(family, setOf(Samples.GROUP)) else null }
+        val root = contentRoot(edit(ChatTab.Folder(5, family)))
+        root.row("Новости").performClick()
+        root.save()
+        assertEquals(family, telegram.sent<TdApi.EditChatFolder>().single().folder.name.text.text)
+        root.find<InkEditText>().single { it.contentDescription == "Название вкладки" }.run {
+            setText("очень длинное имя")
+            assertEquals("очень длинно", text.toString())
+        }
+    }
+
+    @Test
+    fun `a slow save is sent once and may be repeated after a refusal`() {
+        var answer: ((TdApi.Object) -> Unit)? = null
+        telegram.hold = { query, onResult -> (query is TdApi.CreateChatFolder).also { if (it) answer = onResult } }
+        val activity = edit(null)
+        val root = contentRoot(activity)
+        root.find<InkEditText>().single { it.contentDescription == "Название вкладки" }.setText("Семья")
+        root.row("Дача").performClick()
+        root.save()
+        root.save()
+        assertEquals(1, telegram.sent<TdApi.CreateChatFolder>().size)
+        answer!!(TdApi.Error(400, "too many"))
+        root.save()
+        assertEquals(2, telegram.sent<TdApi.CreateChatFolder>().size)
+        assertFalse(activity.isFinishing)
+    }
+
+    @Test
+    fun `an editor restored before the login is back waits for it and keeps what was entered`() {
+        val first = Robolectric.buildActivity(TabEditActivity::class.java, TabEditActivity.create(TestChatsApp.get())).setup()
+        settle(first.get())
+        contentRoot(first.get()).find<InkEditText>().single { it.contentDescription == "Название вкладки" }.setText("Семья")
+        contentRoot(first.get()).row("Дача").performClick()
+        val saved = Bundle().also { first.saveInstanceState(it) }
+        telegram.authorize(TdApi.AuthorizationStateWaitTdlibParameters())
+        telegram.sent.clear()
+        val second = Robolectric.buildActivity(TabEditActivity::class.java, TabEditActivity.create(TestChatsApp.get())).setup(saved).get()
+        settle(second)
+        assertTrue(telegram.sent<TdApi.LoadChats>().isEmpty())
+        telegram.authorize(TdApi.AuthorizationStateReady())
+        settle(second)
+        assertEquals(true, contentRoot(second).row("Дача").picked)
+        contentRoot(second).save()
+        assertEquals("Семья", telegram.sent<TdApi.CreateChatFolder>().single().folder.name.text.text)
+    }
+
+    @Test
+    fun `a tab goes on loading after another tab's list has ended`() {
+        folders(5 to "Семья")
+        val waiting = mutableListOf<Pair<TdApi.LoadChats, (TdApi.Object) -> Unit>>()
+        telegram.hold = { query, onResult -> (query is TdApi.LoadChats).also { if (query is TdApi.LoadChats) waiting += query to onResult } }
+        val activity = main()
+        waiting.removeAt(0).second(TdApi.Ok())
+        waiting.clear()
+        openTab(activity, "Семья")
+        settle(activity)
+        openTab(activity, "Каналы")
+        settle(activity)
+        waiting.toList().also { waiting.clear() }.forEach { it.second(TdApi.Error(404, "Not Found")) }
+        assertTrue(waiting.any { it.first.chatList is TdApi.ChatListMain } || telegram.sent<TdApi.LoadChats>().last().chatList is TdApi.ChatListMain)
+    }
+
+    @Test
+    fun `a scrolled tab with nothing to show loads on until the end`() {
+        TestChatsApp.get().inkPrefs().edit().putBoolean(InkPagedList.PREF_SCROLL, true).commit()
+        var left = 4
+        telegram.hold = { query, onResult ->
+            (query is TdApi.LoadChats).also { if (it) Handler(Looper.getMainLooper()).post { onResult(if (left-- > 0) TdApi.Ok() else TdApi.Error(404, "Not Found")) } }
+        }
+        telegram.update(TdApi.UpdateChatPosition(Samples.CHANNEL, TdApi.ChatPosition(TdApi.ChatListMain(), 0, false, null)))
+        val activity = main()
+        openTab(activity, "Каналы")
+        settle(activity)
+        assertTrue(left < 0)
+        assertTrue(contentRoot(activity).find<InkTextView>().none { it.isShown && it.text.toString() == "Загрузка…" })
+    }
+
+    @Test
+    fun `favorites are kept on the phone`() {
+        val root = contentRoot(edit(ChatTab.Kind.FAVORITES))
+        assertFalse("Сохранённые сообщения" in root.titles())
+        root.row("Дача").performClick()
+        root.save()
+        assertEquals(setOf(Samples.GROUP), Favorites.get(TestChatsApp.get()))
+    }
+
+    @Test
+    fun `a chat leaves a folder made by a rule only by being excluded`() {
+        val byRule = FolderEdit.create("Все группы", emptySet()).apply {
+            includeGroups = true
+            pinnedChatIds = longArrayOf(1)
+        }
+        val edited = FolderEdit.apply(byRule, "Все группы", mapOf(1L to false, 2L to true))
+        assertEquals(listOf(emptyList(), listOf(2L), listOf(1L)), listOf(edited.pinnedChatIds, edited.includedChatIds, edited.excludedChatIds).map { it.toList() })
+        assertEquals(listOf(1L) to emptyList(), byRule.pinnedChatIds.toList() to byRule.includedChatIds.toList())
+        val returned = FolderEdit.apply(edited, "Группы", mapOf(1L to true))
+        assertEquals(listOf(2L, 1L) to emptyList(), returned.includedChatIds.toList() to returned.excludedChatIds.toList())
+        assertEquals("Группы" to true, returned.name.text.text to returned.includeGroups)
+    }
+
+    @Test
+    @Config(qualifiers = SMALL_QUALIFIERS)
+    fun `many tabs fit a small screen and every one can be reached`() {
+        folders(*(1..10).map { it to "Папка номер$it" }.toTypedArray())
+        val activity = main()
+        settle(activity, SMALL_WIDTH, SMALL_HEIGHT)
+        val bar = tabBar(activity)
+        val seen = mutableListOf(selectedTab(activity))
+        while (bar.step(1)) {
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(100))
+            assertDrawnBlackAndWhite(contentRoot(activity))
+            val shown = bar.find<InkButton>().filter { it.isShown }
+            assertEquals(5, shown.size)
+            assertTrue(shown.any { it.isSelected } && shown.last().right <= bar.width && bar.width <= SMALL_WIDTH, "${selectedTab(activity)}: ${bar.width}")
+            seen += selectedTab(activity)
+        }
+        assertEquals(tabLabels(activity), seen)
+    }
+
+    @Test
+    fun `an empty folder with a rule can be renamed`() {
+        folders(7 to "Новые")
+        telegram.answer = { if (it is TdApi.GetChatFolder) FolderEdit.create("Новые", emptySet()).apply { includeGroups = true; excludeRead = true } else null }
+        val root = contentRoot(edit(ChatTab.Folder(7, "Новые")))
+        root.find<InkEditText>().single { it.contentDescription == "Название вкладки" }.setText("Свежие")
+        root.save()
+        assertEquals("Свежие", telegram.sent<TdApi.EditChatFolder>().single().folder.name.text.text)
+    }
+}
