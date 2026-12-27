@@ -5,6 +5,7 @@ import io.github.andreygladkov.inkbrowser.tabs.Tab
 import org.mozilla.geckoview.AllowOrDeny
 import org.mozilla.geckoview.GeckoResult
 import org.mozilla.geckoview.GeckoSession
+import org.mozilla.geckoview.GeckoSession.FinderResult
 import org.mozilla.geckoview.WebRequestError
 import org.mozilla.geckoview.WebResponse
 
@@ -31,6 +32,9 @@ class LivePage(val tab: Tab, private val browser: Browser) {
     /** Nothing can be turned behind the words on why a page did not open. */
     val turnable get() = position.takeIf { opening.failure == null }
 
+    /** Not while another page is on its way, as the matches would be gone with this one. */
+    val canBeSearched get() = hasPage && opening.failure == null && !opening.isAwaited
+
     /** Whether the page before a failed one is already being brought back, lest without a network Back does so forever. */
     private var isReturning = false
     var isLoading = false
@@ -46,11 +50,13 @@ class LivePage(val tab: Tab, private val browser: Browser) {
         session.historyDelegate = History()
         session.contentDelegate = Content()
         session.promptDelegate = prompts
+        session.permissionDelegate = PagePermissions(browser.location, prompts, browser::askAndroidForLocation) { browser.onChanged(this) }
     }
 
     private inner class Navigation : GeckoSession.NavigationDelegate {
         override fun onLocationChange(session: GeckoSession, url: String?, permissions: List<GeckoSession.PermissionDelegate.ContentPermission>, hasUserGesture: Boolean) {
             if (url == null || url == BLANK) return
+            browser.location.onSiteOpened(permissions)
             val isAwaited = opening.isAwaited
             if (opening.arrive(url, tab.url.takeIf { hasPage })) {
                 if (isAwaited && url.substringBefore('#') != tab.url.substringBefore('#')) tab.title = ""
@@ -151,6 +157,22 @@ class LivePage(val tab: Tab, private val browser: Browser) {
 
         override fun onKill(session: GeckoSession) = browser.onStopped(this@LivePage)
     }
+
+    val words = object : FindBar.Words {
+        override fun find(words: String, isBackwards: Boolean, onFound: (FindBar.Matches) -> Unit) {
+            session.finder.displayFlags = GeckoSession.FINDER_DISPLAY_HIGHLIGHT_ALL
+            session.finder.find(words, if (isBackwards) GeckoSession.FINDER_FIND_BACKWARDS else 0).accept { found -> found?.let { onFound(matches(it)) } }
+        }
+
+        override fun clear() = session.finder.clear()
+    }
+
+    /** The engine adds up the counts of the page's frames, where one with too many matches to count goes for -1. */
+    private fun matches(found: FinderResult) = FindBar.Matches(found.current, when {
+        !found.found -> 0
+        found.total < found.current.coerceAtLeast(1) -> -1
+        else -> found.total
+    })
 
     fun stop() {
         session.stop()

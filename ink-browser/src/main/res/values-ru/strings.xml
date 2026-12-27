@@ -93,4 +93,15 @@
     <string name="link_copy">Скопировать адрес</string>
     <string name="image_open">Открыть картинку</string>
     <string name="image_save">Скачать картинку</string>
+    <string name="find">Найти на странице</string>
+    <string name="find_previous">Предыдущее совпадение</string>
+    <string name="find_next">Следующее совпадение</string>
+    <string name="find_nothing">Не найдено</string>
+    <string name="find_close">Закрыть поиск</string>
+    <string name="location">Геопозиция</string>
+    <string name="location_ask">Сообщить сайту, где вы находитесь? Изменить ответ можно в меню страницы.</string>
+    <string name="location_allow">Разрешить</string>
+    <string name="location_refuse">Отказать</string>
+    <string name="location_not_granted">Android не даёт браузеру узнать геопозицию. Её можно разрешить в настройках приложения.</string>
+    <string name="location_off">Геопозиция выключена в настройках Android.</string>
 </resources>

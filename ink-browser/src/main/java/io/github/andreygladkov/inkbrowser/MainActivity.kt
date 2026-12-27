@@ -46,8 +46,10 @@ class MainActivity : Activity(), Browser.Screen {
     private lateinit var suggestions: SuggestionList
     private var known = emptyList<Place>()
     private lateinit var row: PageRow
+    private lateinit var find: FindBar
     private lateinit var menu: InkActionMenu
     private lateinit var prompts: PromptPanel
+    override val activity get() = this
     private var shownTab: Pair<Long, Boolean>? = null
     private var filledIn = ""
     private var wantsKeyboard = false
@@ -80,6 +82,10 @@ class MainActivity : Activity(), Browser.Screen {
         menu = InkActionMenu(this)
         row = PageRow(this, InkHeader.button(this, R.drawable.ic_search, getString(R.string.address)) { if (addressRow.isVisible) hideAddress() else showAddress() },
             menu, { browser.stop() }, ::turn) { toEnd -> browser.current?.link?.jump(toEnd) }
+        find = FindBar(this) {
+            row.isVisible = true
+            page.requestFocus()
+        }
         prompts = PromptPanel(this, { browser.fileRequest.choose(this, it) }, { browser.fileRequest.takePhoto(this, it) })
         val screen = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -90,6 +96,7 @@ class MainActivity : Activity(), Browser.Screen {
             }, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
             addView(InkHeader.line(this@MainActivity))
             addView(addressRow, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+            addView(find, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
             addView(row, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
         }
         InkWindow.setContent(this, FrameLayout(this).apply {
@@ -124,6 +131,8 @@ class MainActivity : Activity(), Browser.Screen {
 
     override fun onDestroy() {
         super.onDestroy()
+        find.close()
+        if (isFinishing) browser.location.onAndroidAnswered()
         page.releaseSession()
     }
 
@@ -140,8 +149,13 @@ class MainActivity : Activity(), Browser.Screen {
         if (requestCode == FileRequest.REQUEST) browser.fileRequest.onResult(resultCode, data)
     }
 
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        if (requestCode == SiteLocation.REQUEST) browser.location.onAndroidAnswered()
+    }
+
     override fun onPageChanged() {
         val shown = browser.current
+        if (page.session !== shown?.session || shown?.canBeSearched != true) find.close()
         if (page.session !== shown?.session) {
             page.releaseSession()
             if (shown?.session?.isOpen == true) page.setSession(shown.session)
@@ -153,7 +167,10 @@ class MainActivity : Activity(), Browser.Screen {
         failure.show(shown?.opening?.failure)
         showMenu()
         val question = shown?.prompts?.question
-        if (question != null && addressRow.isVisible) hideAddress()
+        if (question != null) {
+            if (addressRow.isVisible) hideAddress()
+            find.close()
+        }
         showQuestion(question)
         val tab = browser.tabs.current
         val showing = tab.id to tab.isBlank
@@ -190,6 +207,13 @@ class MainActivity : Activity(), Browser.Screen {
     private val suggest = Runnable {
         val typed = address.text.toString()
         suggestions.show(if (addressRow.isVisible && typed != filledIn) Suggestions.of(typed, known) else emptyList())
+    }
+
+    private fun showFind() {
+        val shown = browser.current ?: return
+        if (addressRow.isVisible) hideAddress()
+        row.isVisible = false
+        find.open(shown.words)
     }
 
     private fun showAddress() {
@@ -233,7 +257,9 @@ class MainActivity : Activity(), Browser.Screen {
             InkAction(R.drawable.ic_tabs, getString(R.string.tabs_count, browser.tabs.all.count { !it.isBlank })) { startActivity(Intent(this, LibraryActivity::class.java)) },
             InkAction(R.drawable.ic_add, getString(R.string.tab_new)) { browser.openBlank() }.takeIf { !tab.isBlank },
             bookmarkAction().takeIf { !tab.isBlank },
+            InkAction(R.drawable.ic_find, getString(R.string.find)) { showFind() }.takeIf { browser.current?.canBeSearched == true },
             colorsAction().takeIf { browser.inkDisplay.isOn && InkDisplay.siteOf(tab.url) != null },
+            locationAction(),
             InkAction(R.drawable.ic_forward, getString(R.string.forward)) { browser.current?.session?.goForward() }.takeIf { browser.current?.canGoForward == true },
             InkAction(R.drawable.ic_refresh, getString(R.string.reload)) { browser.reload() }.takeIf { !tab.isBlank },
             InkAction(InkR.drawable.ic_settings, getString(InkR.string.settings)) { startActivity(Intent(this, SettingsActivity::class.java)) },
@@ -249,6 +275,15 @@ class MainActivity : Activity(), Browser.Screen {
         }.apply { isOn = isKept }
     }
 
+    /** Only for a site that was answered once, to change the mind about it. */
+    private fun locationAction(): InkAction? {
+        val url = browser.tabs.current.url
+        val isAllowed = browser.location.isAllowed(url) ?: return null
+        return InkAction(R.drawable.ic_location, getString(R.string.location)) {
+            browser.changeLocation(url, !isAllowed, this)
+        }.apply { isOn = isAllowed }
+    }
+
     private fun colorsAction(): InkAction {
         val url = browser.tabs.current.url
         val hasOwnColors = browser.inkDisplay.hasOwnColors(url)
@@ -261,13 +296,17 @@ class MainActivity : Activity(), Browser.Screen {
             if (event.repeatCount == 0) prompts.turnPage(by)
             return true
         }
+        if (find.isOpen) {
+            if (event.repeatCount == 0) find.turn(by)
+            return true
+        }
         if (browser.current?.turnable == null) return super.onKeyDown(keyCode, event)
         if (event.repeatCount == 0) turn(by)
         return true
     }
 
     override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean =
-        pageOf(keyCode) != null && browser.current?.turnable != null || super.onKeyUp(keyCode, event)
+        pageOf(keyCode) != null && (find.isOpen || browser.current?.turnable != null) || super.onKeyUp(keyCode, event)
 
     private fun pageOf(keyCode: Int): Int? = when (keyCode) {
         KeyEvent.KEYCODE_VOLUME_DOWN -> 1
@@ -281,6 +320,7 @@ class MainActivity : Activity(), Browser.Screen {
         val tab = browser.tabs.current
         when {
             prompts.isVisible -> prompts.cancel()
+            find.isOpen -> find.close()
             addressRow.isVisible && !tab.isBlank -> hideAddress()
             tab.isBlank && browser.tabs.all.size > 1 -> browser.close(tab)
             !browser.goBack() -> @Suppress("DEPRECATION") super.onBackPressed()

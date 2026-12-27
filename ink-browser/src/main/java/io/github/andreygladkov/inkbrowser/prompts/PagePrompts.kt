@@ -132,6 +132,13 @@ class PagePrompts(private val context: Context, private val url: () -> String, p
             onCancel = { finish { onAnswer(SaveAnswer.REFUSE) } }) { finish { onAnswer(SaveAnswer.SAVE) } }
     }
 
+    enum class Answer { YES, NO, DROPPED }
+
+    fun askForLocation(from: String, onAnswer: (Answer) -> Unit) = askOwn({ onAnswer(Answer.DROPPED) }) { finish ->
+        Question.Message(InkDisplay.hostOf(from)?.let(::asking) ?: asker(), context.getString(R.string.location_ask), R.string.location_allow, R.string.location_refuse,
+            onCancel = { finish { onAnswer(Answer.NO) } }) { finish { onAnswer(Answer.YES) } }
+    }
+
     fun askToChoose(title: String, choices: List<Pair<Int, () -> Unit>>) = askOwn({}) { finish ->
         Question.Choice(title, choices.map { (label, _) -> Option("$label", context.getString(label)) }, onCancel = { finish {} }) { (chosen) ->
             finish { choices.first { (label, _) -> "$label" == chosen }.second() }

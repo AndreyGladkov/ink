@@ -1,5 +1,6 @@
 package io.github.andreygladkov.inkbrowser
 
+import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -30,6 +31,7 @@ class Browser private constructor(val context: Context) {
     interface Screen {
         fun onPageChanged()
         fun onDownloadStarted()
+        val activity: Activity
     }
 
     private val engine by lazy { Engine(context) }
@@ -42,6 +44,7 @@ class Browser private constructor(val context: Context) {
     val places = Places(context)
     val inkDisplay = InkDisplay(context)
     val fileRequest = FileRequest(context)
+    val location = SiteLocation(context) { url, value -> engine.keepLocationAnswer(url, value) }
     val downloads = Downloads(context)
     val tabs: Tabs = restore()
     var screen: Screen? = null
@@ -174,6 +177,14 @@ class Browser private constructor(val context: Context) {
         } catch (_: ActivityNotFoundException) {
         }
         return true
+    }
+
+    fun askAndroidForLocation(onAnswer: (Boolean) -> Unit) = location.askAndroid(screen?.activity, onAnswer)
+
+    /** A page already following the phone goes on being told where it is, whatever the engine keeps, until it is loaded again. */
+    fun changeLocation(url: String, isAllowed: Boolean, activity: Activity) = location.change(url, isAllowed, activity) {
+        if (!isAllowed) live.values.filter { SiteLocation.isSameSite(it.tab.url, url) }.forEach { it.session.reload() }
+        screen?.onPageChanged()
     }
 
     fun onChanged(page: LivePage) {

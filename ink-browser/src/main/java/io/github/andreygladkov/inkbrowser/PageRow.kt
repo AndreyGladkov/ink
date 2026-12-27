@@ -67,7 +67,7 @@ class PageRow(context: Context, start: View, end: View, onStop: () -> Unit, priv
         }
     }
 
-    private companion object {
+    companion object {
         const val ICON_DP = 32f
     }
 }
