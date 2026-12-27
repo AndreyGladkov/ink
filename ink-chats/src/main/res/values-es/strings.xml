@@ -8,6 +8,9 @@
     <string name="start_failed">Telegram no se ha iniciado: %1$s</string>
     <string name="start_again">Reintentar</string>
     <string name="chats_empty">Aún no hay chats</string>
+    <string name="write">Mensaje nuevo</string>
+    <string name="contacts_search">Buscar contactos</string>
+    <string name="contacts_empty">Aún no hay contactos</string>
     <string name="chat_empty">Aún no hay mensajes</string>
     <string name="chat_missing">No se pudo abrir el chat</string>
     <string name="message_field">Mensaje</string>

@@ -35,6 +35,7 @@ import io.github.andreygladkov.inkchats.MessageLabels
 import io.github.andreygladkov.inkchats.R
 import io.github.andreygladkov.inkchats.chat.ChatActivity
 import io.github.andreygladkov.inkchats.connectionLabel
+import io.github.andreygladkov.inkchats.contacts.ContactsActivity
 import io.github.andreygladkov.inkchats.login.LoginActivity
 import io.github.andreygladkov.inkchats.proxy.ProxiesActivity
 import io.github.andreygladkov.inkchats.search.SearchActivity
@@ -96,6 +97,9 @@ class MainActivity : Activity() {
                 setOnClickListener { openProxies() }
             }.also(::addFooterView)
             menu = InkActionMenu(this@MainActivity).also(::addFooterView)
+            addFooterView(iconButton(this@MainActivity, R.drawable.ic_edit, getString(R.string.write)).apply {
+                setOnClickListener { startActivity(Intent(this@MainActivity, ContactsActivity::class.java)) }
+            }, atStart = true)
             setPageNumberAction(InkR.drawable.ic_settings, getString(InkR.string.settings)) {
                 startActivity(Intent(this@MainActivity, SettingsActivity::class.java))
             }

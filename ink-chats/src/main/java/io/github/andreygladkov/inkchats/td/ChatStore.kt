@@ -26,6 +26,8 @@ class ChatStore {
 
     fun userName(id: Long): String = users[id]?.let { "${it.firstName} ${it.lastName}".trim() }.orEmpty()
 
+    fun username(id: Long): String = users[id]?.usernames?.activeUsernames?.firstOrNull().orEmpty()
+
     fun senderName(sender: TdApi.MessageSender): String = when (sender) {
         is TdApi.MessageSenderUser -> userName(sender.userId)
         is TdApi.MessageSenderChat -> chats[sender.chatId]?.title.orEmpty()

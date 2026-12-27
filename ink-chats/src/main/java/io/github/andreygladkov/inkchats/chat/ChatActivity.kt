@@ -18,6 +18,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+import android.view.WindowManager
 import android.view.inputmethod.InputMethodManager
 import android.widget.FrameLayout
 import android.widget.LinearLayout
@@ -85,6 +86,7 @@ class ChatActivity : LookActivity() {
     private var isLoading = false
     private var isResumed = false
     private var isFound = false
+    private var isToWrite = false
     private var isOpen = false
     private var shownDraft: String? = null
     private var shownReply = 0L
@@ -196,6 +198,10 @@ class ChatActivity : LookActivity() {
             addView(join, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
             addView(pageRow, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
         }, underKeyboard = pageRow)
+        if (savedInstanceState == null && intent.getBooleanExtra(EXTRA_WRITE, false)) {
+            isToWrite = true
+            window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE or WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+        }
         session.observe(observer)
         openChat()
     }
@@ -532,6 +538,10 @@ class ChatActivity : LookActivity() {
         composeBar.canRecord = session.chats.canSendVoice(chat)
         composeBar.isVisible = session.chats.canWrite(chat) && !voiceBar.isVisible
         replyBar.isVisible = replyingTo != 0L && (composeBar.isVisible || voiceBar.isVisible)
+        if (isToWrite && composeBar.isVisible) {
+            isToWrite = false
+            composeBar.field.requestFocus()
+        }
     }
 
     private fun updateMenu() {
@@ -917,6 +927,7 @@ class ChatActivity : LookActivity() {
     companion object {
         private const val EXTRA_CHAT_ID = "chat_id"
         private const val EXTRA_MESSAGE_ID = "message_id"
+        private const val EXTRA_WRITE = "write"
         private const val REQUEST_MICROPHONE = 1
         private const val DOWNLOAD_PRIORITY = 16
         private const val LOAD_COUNT = 40
@@ -931,6 +942,9 @@ class ChatActivity : LookActivity() {
         fun intent(context: Context, chatId: Long, messageId: Long = 0): Intent = Intent(context, ChatActivity::class.java)
             .putExtra(EXTRA_CHAT_ID, chatId)
             .putExtra(EXTRA_MESSAGE_ID, messageId)
+
+        /** The keyboard is open at once. */
+        fun toWrite(context: Context, chatId: Long): Intent = intent(context, chatId).putExtra(EXTRA_WRITE, true)
 
         fun stack(context: Context, chatId: Long): Array<Intent> = arrayOf(
             Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP), intent(context, chatId))
