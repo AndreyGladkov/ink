@@ -32,7 +32,7 @@ interface AdActions {
 @SuppressLint("ViewConstructor")
 class AdView(context: Context, private val ad: Ad, private val actions: AdActions) : LinearLayout(context), ViewTreeObserver.OnPreDrawListener {
     private val words = BubbleView(context, BORDER_DP).apply {
-        text = ad.body.copy(links = ad.body.links.map { it.copy(isDisguised = true) }).spanned { actions.onAdOpened(ad, it, isPicture = false) }
+        text = ad.body.spanned { actions.onAdOpened(ad, it.url, isPicture = false) }
         isVisible = ad.body.text.isNotEmpty()
     }
     private val title = InkTextView(context).apply {

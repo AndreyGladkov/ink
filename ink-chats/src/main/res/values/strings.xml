@@ -77,6 +77,8 @@
     <string name="settings_connection">Connection</string>
     <string name="settings_background">Stay connected in the background</string>
     <string name="settings_background_hint">Messages come without Google services, over the app’s own connection. Off: only while the app is open.</string>
+    <string name="settings_hide_connection">Hide “%1$s”</string>
+    <string name="settings_hide_connection_hint">Turn off “%1$s” on the page that opens. Messages will still come.</string>
     <string name="settings_allow_doze">Allow it while the phone sleeps</string>
     <string name="settings_account">Account</string>
     <string name="settings_log_out">Log out</string>
@@ -166,6 +168,8 @@
     <string name="link_open">Open %1$s</string>
     <string name="link_cancel">Don’t open</string>
     <string name="link_no_app">No app opens this link</string>
+    <string name="button_copied">Copied</string>
+    <string name="button_unsupported">This button doesn’t work here</string>
     <string name="ad_sponsored">Sponsored</string>
     <string name="ad_recommended">Recommended</string>
     <string name="ad_fullscreen">Full screen</string>

@@ -72,6 +72,8 @@
     <string name="settings_connection">Connessione</string>
     <string name="settings_background">Resta connesso in background</string>
     <string name="settings_background_hint">I messaggi arrivano senza servizi Google, tramite la connessione dell’app. Disattivato: solo con l’app aperta.</string>
+    <string name="settings_hide_connection">Nascondi «%1$s»</string>
+    <string name="settings_hide_connection_hint">Disattiva «%1$s» nella pagina che si apre. I messaggi continueranno ad arrivare.</string>
     <string name="settings_allow_doze">Consenti durante lo standby</string>
     <string name="settings_account">Account</string>
     <string name="settings_log_out">Esci</string>
@@ -160,6 +162,8 @@
     <string name="link_open">Apri %1$s</string>
     <string name="link_cancel">Non aprire</string>
     <string name="link_no_app">Nessuna app apre questo link</string>
+    <string name="button_copied">Copiato</string>
+    <string name="button_unsupported">Questo pulsante non funziona qui</string>
     <string name="ad_sponsored">Sponsorizzato</string>
     <string name="ad_recommended">Consigliato</string>
     <string name="ad_fullscreen">Schermo intero</string>

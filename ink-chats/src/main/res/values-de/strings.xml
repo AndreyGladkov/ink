@@ -72,6 +72,8 @@
     <string name="settings_connection">Verbindung</string>
     <string name="settings_background">Im Hintergrund verbunden bleiben</string>
     <string name="settings_background_hint">Nachrichten kommen ohne Google-Dienste über die eigene Verbindung der App. Aus: nur bei geöffneter App.</string>
+    <string name="settings_hide_connection">„%1$s“ ausblenden</string>
+    <string name="settings_hide_connection_hint">Schalten Sie „%1$s“ auf der nächsten Seite aus. Nachrichten kommen weiterhin an.</string>
     <string name="settings_allow_doze">Auch im Ruhezustand erlauben</string>
     <string name="settings_account">Konto</string>
     <string name="settings_log_out">Abmelden</string>
@@ -160,6 +162,8 @@
     <string name="link_open">%1$s öffnen</string>
     <string name="link_cancel">Nicht öffnen</string>
     <string name="link_no_app">Keine App öffnet diesen Link</string>
+    <string name="button_copied">Kopiert</string>
+    <string name="button_unsupported">Diese Schaltfläche funktioniert hier nicht</string>
     <string name="ad_sponsored">Gesponsert</string>
     <string name="ad_recommended">Empfohlen</string>
     <string name="ad_fullscreen">Vollbild</string>

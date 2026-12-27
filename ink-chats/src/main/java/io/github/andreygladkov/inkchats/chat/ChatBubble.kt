@@ -11,12 +11,14 @@ import io.github.andreygladkov.ink.eink.InkStyle
 import io.github.andreygladkov.ink.ui.BubbleView
 import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkTextView
+import io.github.andreygladkov.inkchats.Link
 import io.github.andreygladkov.inkchats.R
 import io.github.andreygladkov.inkchats.media.BubbleMedia
 import kotlin.math.roundToInt
 
-class ChatBubble(context: Context, message: ChatMessage, sender: String?, private val media: View?, footer: View?, onReply: () -> Unit = {}, onDisguisedLink: (String) -> Unit = {}) : LinearLayout(context) {
-    private val bubble = BubbleView(context, borderDp(message)).apply { text = message.body.spanned(onDisguisedLink) }
+class ChatBubble(context: Context, message: ChatMessage, sender: String?, private val media: View?, footer: View?, onReply: () -> Unit = {}, onLink: (Link) -> Unit = {}, onButton: (MessageButton) -> Unit = {}) : LinearLayout(context) {
+    private val bubble = BubbleView(context, borderDp(message)).apply { text = message.body.spanned(onLink) }
+    private val buttons = message.buttons.takeIf { it.isNotEmpty() }?.let { MessageButtons(context, it, onButton) }
 
     init {
         orientation = VERTICAL
@@ -44,6 +46,7 @@ class ChatBubble(context: Context, message: ChatMessage, sender: String?, privat
         if (media == null || message.body.text.isNotEmpty()) {
             addView(bubble, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply { if (media != null) topMargin = dp(MEDIA_GAP_DP) })
         }
+        buttons?.let { addView(it, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply { topMargin = dp(MEDIA_GAP_DP) }) }
         footer?.let { addView(it, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply { topMargin = dp(GAP_DP) }) }
     }
 
@@ -63,6 +66,7 @@ class ChatBubble(context: Context, message: ChatMessage, sender: String?, privat
         }
         setOnLongClickListener(listener)
         children.forEach { it.setOnLongClickListener(listener) }
+        buttons?.setOnButtonLongClick(listener)
         (media as? ViewGroup)?.children?.forEach { it.setOnLongClickListener(listener) }
     }
 
@@ -70,6 +74,7 @@ class ChatBubble(context: Context, message: ChatMessage, sender: String?, privat
         val max = ((MeasureSpec.getSize(widthMeasureSpec) - paddingLeft - paddingRight) * MAX_WIDTH_FRACTION).roundToInt()
         if (MeasureSpec.getMode(widthMeasureSpec) != MeasureSpec.UNSPECIFIED && bubble.maxWidth != max) bubble.maxWidth = max
         (media as? BubbleMedia)?.maxWidthPx = max
+        buttons?.layoutParams?.width = max
         super.onMeasure(widthMeasureSpec, heightMeasureSpec)
     }
 

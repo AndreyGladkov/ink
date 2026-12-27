@@ -21,11 +21,17 @@ import org.drinkless.tdlib.TdApi
 class SettingsActivity : InkSettingsActivity() {
     private val runsInDoze get() = getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName)
 
+    private val showsConnection get() = ConnectionService.isWanted(this) && ConnectionService.isNotificationShown(this)
+
     override val appTab = AppTab(R.string.settings_tab_chats, R.drawable.ic_tab_chats) {
         section(getString(R.string.settings_connection))
         item { InkSettings.rowButton(this@SettingsActivity, getString(R.string.proxies)) { startActivity(Intent(this@SettingsActivity, ProxiesActivity::class.java)) } }
         item { backgroundRow() }
         item { InkSettings.hint(this@SettingsActivity, getString(R.string.settings_background_hint)) }
+        if (showsConnection) {
+            item { InkSettings.rowButton(this@SettingsActivity, getString(R.string.settings_hide_connection, getString(R.string.service_running))) { startActivity(ConnectionService.notificationSettings(this@SettingsActivity)) } }
+            item { InkSettings.hint(this@SettingsActivity, getString(R.string.settings_hide_connection_hint, getString(R.string.channel_connection))) }
+        }
         if (!runsInDoze) item { InkSettings.rowButton(this@SettingsActivity, getString(R.string.settings_allow_doze), ::askToRunInDoze) }
         if (session.isReady) {
             section(getString(R.string.settings_account))
@@ -33,7 +39,7 @@ class SettingsActivity : InkSettingsActivity() {
         }
     }
 
-    override fun outsideState(): Any = runsInDoze to session.isReady
+    override fun outsideState(): Any = listOf(runsInDoze, showsConnection, session.isReady)
 
     override fun aboutNotes() = listOf(getString(R.string.about_api), getString(R.string.about_license))
 
@@ -46,6 +52,7 @@ class SettingsActivity : InkSettingsActivity() {
     private fun backgroundRow(): View = InkSettings.onOff(this, R.string.settings_background, inkPrefs().getBoolean(ConnectionService.PREF_BACKGROUND, true)) { isOn ->
         inkPrefs().edit { putBoolean(ConnectionService.PREF_BACKGROUND, isOn) }
         if (isOn) ConnectionService.startIfWanted(this) else ConnectionService.stop(this)
+        window.decorView.post(::rebuildIfChanged)
     }
 
     // Google Play limits this dialog; the app is not published there, and Doze would cut its only way to get messages.

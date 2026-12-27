@@ -1,9 +1,11 @@
 package io.github.andreygladkov.inkchats
 
 import android.app.Notification
+import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.ClipboardManager
 import android.os.Looper
+import android.provider.Settings
 import android.view.View
 import android.view.ViewGroup
 import io.github.andreygladkov.ink.A9_QUALIFIERS
@@ -28,6 +30,7 @@ import io.github.andreygladkov.inkchats.chats.MainActivity
 import io.github.andreygladkov.inkchats.login.LoginActivity
 import io.github.andreygladkov.inkchats.notify.DismissReceiver
 import io.github.andreygladkov.inkchats.service.ConnectionService
+import io.github.andreygladkov.inkchats.settings.SettingsActivity
 import org.drinkless.tdlib.TdApi
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -482,6 +485,23 @@ class ChatsTest {
         telegram.authorize(TdApi.AuthorizationStateClosed())
         assertEquals(2, app.connections.size)
         assertTrue(app.session.chats.mainList().isEmpty())
+    }
+
+    @Test
+    fun `the notification of the connection can be hidden from the settings until it is`() {
+        logIn()
+        val label = "Скрыть «Жду сообщений»"
+        val controller = Robolectric.buildActivity(SettingsActivity::class.java).setup()
+        val root = contentRoot(controller.get())
+        settle(root)
+        root.find<InkButton>().single { it.text.toString() == label }.performClick()
+        val opened = shadowOf(controller.get()).nextStartedActivity
+        assertEquals(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS to "connection", opened.action to opened.getStringExtra(Settings.EXTRA_CHANNEL_ID))
+
+        notifications.createNotificationChannel(NotificationChannel("connection", "", NotificationManager.IMPORTANCE_NONE))
+        controller.pause().resume()
+        settle(root)
+        assertTrue(root.find<InkButton>().none { it.text.toString() == label })
     }
 
     private fun openAt(messageId: Long) = contentRoot(Robolectric.buildActivity(ChatActivity::class.java, ChatActivity.intent(TestChatsApp.get(), Samples.ANNA, messageId)).setup().get())

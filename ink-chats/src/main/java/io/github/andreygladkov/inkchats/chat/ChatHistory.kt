@@ -66,6 +66,12 @@ class ChatHistory(private val chatId: Long) {
                 val message = messages[update.messageId] ?: return false
                 message.content = update.newContent
             }
+            is TdApi.UpdateMessageEdited -> {
+                if (update.chatId != chatId) return false
+                val message = messages[update.messageId] ?: return false
+                message.editDate = update.editDate
+                message.replyMarkup = update.replyMarkup
+            }
             is TdApi.UpdateDeleteMessages -> {
                 // Messages that only leave TDLib's memory are reported the same way, with isPermanent off.
                 if (update.chatId != chatId || !update.isPermanent) return false

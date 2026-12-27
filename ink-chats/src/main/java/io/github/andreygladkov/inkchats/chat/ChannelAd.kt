@@ -11,14 +11,11 @@ import org.drinkless.tdlib.TdApi
  * The sponsored message of a channel, which Telegram's terms (https://core.telegram.org/api/terms, 3.3) oblige every
  * client to show below the posts, and to report when it is read and opened.
  */
-class ChannelAd(private val session: Session, private val chatId: Long, private val labels: MessageLabels, private val screen: Screen) : AdActions {
+class ChannelAd(private val session: Session, private val chatId: Long, private val labels: MessageLabels, private val links: LinkOpener, private val screen: Screen) : AdActions {
     interface Screen {
         fun onAdChanged()
         fun say(text: Int)
         fun say(text: String)
-        fun openChat(chatId: Long, messageId: Long)
-        fun openLink(url: String)
-        fun askToOpen(url: String)
         fun enlarge(remoteFileId: String, width: Int, height: Int)
         val isGone: Boolean
     }
@@ -69,18 +66,7 @@ class ChannelAd(private val session: Session, private val chatId: Long, private 
 
     override fun onAdOpened(ad: Ad, url: String, isPicture: Boolean) {
         session.send(TdApi.ClickChatSponsoredMessage(chatId, ad.id, isPicture, false))
-        send(TdApi.GetInternalLinkType(url)) { type ->
-            when (type) {
-                is TdApi.InternalLinkTypePublicChat -> send(TdApi.SearchPublicChat(type.chatUsername)) { chat ->
-                    if (chat is TdApi.Chat) screen.openChat(chat.id, 0) else screen.openLink(url)
-                }
-                is TdApi.InternalLinkTypeMessage -> send(TdApi.GetMessageLinkInfo(type.url)) { info ->
-                    if (info is TdApi.MessageLinkInfo && info.chatId != 0L) screen.openChat(info.chatId, info.message?.id ?: 0) else screen.openLink(url)
-                }
-                is TdApi.InternalLinkType -> screen.openLink(url)
-                else -> screen.askToOpen(url)
-            }
-        }
+        links.open(url, isDisguised = true)
     }
 
     override fun onAdPictureEnlarged(ad: Ad) {

@@ -72,6 +72,8 @@
     <string name="settings_connection">Conexión</string>
     <string name="settings_background">Seguir conectado en segundo plano</string>
     <string name="settings_background_hint">Los mensajes llegan sin servicios de Google, por la conexión propia. Desactivado: solo con la aplicación abierta.</string>
+    <string name="settings_hide_connection">Ocultar «%1$s»</string>
+    <string name="settings_hide_connection_hint">Desactiva «%1$s» en la página que se abre. Los mensajes seguirán llegando.</string>
     <string name="settings_allow_doze">Permitir mientras el teléfono duerme</string>
     <string name="settings_account">Cuenta</string>
     <string name="settings_log_out">Cerrar sesión</string>
@@ -160,6 +162,8 @@
     <string name="link_open">Abrir %1$s</string>
     <string name="link_cancel">No abrir</string>
     <string name="link_no_app">Ninguna aplicación abre este enlace</string>
+    <string name="button_copied">Copiado</string>
+    <string name="button_unsupported">Este botón no funciona aquí</string>
     <string name="ad_sponsored">Patrocinado</string>
     <string name="ad_recommended">Recomendado</string>
     <string name="ad_fullscreen">Pantalla completa</string>

@@ -9,6 +9,7 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
+import android.provider.Settings
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
@@ -75,6 +76,17 @@ class ConnectionService : Service() {
         fun stop(context: Context) {
             context.stopService(Intent(context, ConnectionService::class.java))
         }
+
+        /**
+         * Android shows a notification for as long as the service runs, and only the user can turn it off, in the
+         * settings of its channel; the service runs on without it.
+         */
+        fun isNotificationShown(context: Context) =
+            context.getSystemService(NotificationManager::class.java).getNotificationChannel(CHANNEL)?.importance != NotificationManager.IMPORTANCE_NONE
+
+        fun notificationSettings(context: Context): Intent = Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+            .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+            .putExtra(Settings.EXTRA_CHANNEL_ID, CHANNEL)
 
         fun createChannel(context: Context) = context.getSystemService(NotificationManager::class.java)
             .createNotificationChannel(NotificationChannel(CHANNEL, context.getString(R.string.channel_connection), NotificationManager.IMPORTANCE_MIN))

@@ -72,6 +72,8 @@
     <string name="settings_connection">Connexion</string>
     <string name="settings_background">Rester connecté en arrière-plan</string>
     <string name="settings_background_hint">Les messages arrivent sans services Google, par la connexion de l’application. Désactivé : seulement quand elle est ouverte.</string>
+    <string name="settings_hide_connection">Masquer « %1$s »</string>
+    <string name="settings_hide_connection_hint">Désactivez « %1$s » sur la page qui s’ouvre. Les messages arriveront toujours.</string>
     <string name="settings_allow_doze">Autoriser pendant la veille</string>
     <string name="settings_account">Compte</string>
     <string name="settings_log_out">Se déconnecter</string>
@@ -160,6 +162,8 @@
     <string name="link_open">Ouvrir %1$s</string>
     <string name="link_cancel">Ne pas ouvrir</string>
     <string name="link_no_app">Aucune application n’ouvre ce lien</string>
+    <string name="button_copied">Copié</string>
+    <string name="button_unsupported">Ce bouton ne fonctionne pas ici</string>
     <string name="ad_sponsored">Sponsorisé</string>
     <string name="ad_recommended">Recommandé</string>
     <string name="ad_fullscreen">Plein écran</string>

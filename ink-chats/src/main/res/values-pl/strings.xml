@@ -72,6 +72,8 @@
     <string name="settings_connection">Połączenie</string>
     <string name="settings_background">Pozostań połączony w tle</string>
     <string name="settings_background_hint">Wiadomości przychodzą bez usług Google, przez własne połączenie. Wyłączone: tylko gdy aplikacja jest otwarta.</string>
+    <string name="settings_hide_connection">Ukryj „%1$s”</string>
+    <string name="settings_hide_connection_hint">Wyłącz „%1$s” na stronie, która się otworzy. Wiadomości nadal będą przychodzić.</string>
     <string name="settings_allow_doze">Zezwól podczas uśpienia telefonu</string>
     <string name="settings_account">Konto</string>
     <string name="settings_log_out">Wyloguj</string>
@@ -160,6 +162,8 @@
     <string name="link_open">Otwórz %1$s</string>
     <string name="link_cancel">Nie otwieraj</string>
     <string name="link_no_app">Żadna aplikacja nie otwiera tego linku</string>
+    <string name="button_copied">Skopiowano</string>
+    <string name="button_unsupported">Ten przycisk tutaj nie działa</string>
     <string name="ad_sponsored">Sponsorowane</string>
     <string name="ad_recommended">Polecane</string>
     <string name="ad_fullscreen">Pełny ekran</string>

@@ -54,6 +54,7 @@ import io.github.andreygladkov.inkchats.media.SavedFiles
 import io.github.andreygladkov.inkchats.media.VoicePlayer
 import io.github.andreygladkov.inkchats.media.VoiceRecorder
 import io.github.andreygladkov.inkchats.media.VoiceRow
+import io.github.andreygladkov.inkchats.proxy.ProxyEditActivity
 import io.github.andreygladkov.inkchats.search.SearchActivity
 import io.github.andreygladkov.inkchats.session
 import org.drinkless.tdlib.TdApi
@@ -104,16 +105,22 @@ class ChatActivity : LookActivity() {
     private val voices = HashMap<Long, VoiceRow>()
     private val player by lazy { VoicePlayer(this, ::showPlayback) }
     private var voiceToPlay: Pair<Long, Int>? = null
-    private val ad by lazy { ChannelAd(session, chatId, labels, adScreen) }
+    private val ad by lazy { ChannelAd(session, chatId, labels, links, adScreen) }
     private val adScreen = object : ChannelAd.Screen {
         override val isGone get() = isDestroyed
         override fun onAdChanged() = scheduleRedraw()
         override fun say(text: Int) = this@ChatActivity.say(text)
         override fun say(text: String) = this@ChatActivity.say(text)
-        override fun openChat(chatId: Long, messageId: Long) = startActivity(intent(this@ChatActivity, chatId, messageId))
+        override fun enlarge(remoteFileId: String, width: Int, height: Int) = startActivity(PhotoActivity.intent(this@ChatActivity, remoteFileId, width, height))
+    }
+    private val links by lazy { LinkOpener(session, linkScreen) }
+    private val linkScreen = object : LinkOpener.Screen {
+        override val isGone get() = isDestroyed
+        override fun openChat(chatId: Long, messageId: Long) =
+            if (chatId == this@ChatActivity.chatId && messageId != 0L) goTo(messageId) else startActivity(intent(this@ChatActivity, chatId, messageId))
+        override fun openProxy(url: String) = startActivity(Intent(this@ChatActivity, ProxyEditActivity::class.java).setData(url.toUri()))
         override fun openLink(url: String) = open(url)
         override fun askToOpen(url: String) = this@ChatActivity.askToOpen(url)
-        override fun enlarge(remoteFileId: String, width: Int, height: Int) = startActivity(PhotoActivity.intent(this@ChatActivity, remoteFileId, width, height))
     }
     private val backToChat = BackToStart(this, ::clearSelection)
     private val askedPhotos = HashMap<Int, Long>()
@@ -440,7 +447,7 @@ class ChatActivity : LookActivity() {
         }
         return ChatMessage(message.id, message.date * 1000L, (sender as? TdApi.MessageSenderUser)?.userId ?: (sender as? TdApi.MessageSenderChat)?.chatId ?: 0,
             session.chats.senderName(sender), if (media == null) labels.body(message.content) else labels.caption(message.content), delivery, media, message.canBeSaved,
-            (message.sendingState as? TdApi.MessageSendingStateFailed)?.let { Failure(it.canRetry, it.error.message) }, reply(message))
+            (message.sendingState as? TdApi.MessageSendingStateFailed)?.let { Failure(it.canRetry, it.error.message) }, reply(message), MessageButton.rows(message.replyMarkup))
     }
 
     private fun reply(message: TdApi.Message): Reply? {
@@ -524,8 +531,34 @@ class ChatActivity : LookActivity() {
     )
 
     private fun copy(message: ChatMessage) {
-        getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText(null, message.words))
+        copy(message.words)
         clearSelection()
+    }
+
+    private fun copy(text: String) = getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText(null, text))
+
+    private fun onButton(messageId: Long, action: MessageButton.Action) {
+        when (action) {
+            is MessageButton.Action.Open -> links.open(action.url, isDisguised = true)
+            is MessageButton.Action.Answer -> askBot(messageId, action.data.toByteArray())
+            is MessageButton.Action.Copy -> {
+                copy(action.text)
+                say(R.string.button_copied)
+            }
+            is MessageButton.Action.Write -> session.send(TdApi.CreatePrivateChat(action.userId, false)) { result ->
+                if (isDestroyed) return@send
+                if (result is TdApi.Chat) startActivity(intent(this, result.id)) else if (result is TdApi.Error) say(result.message)
+            }
+            MessageButton.Action.Unsupported -> say(R.string.button_unsupported)
+        }
+    }
+
+    private fun askBot(messageId: Long, data: ByteArray) = session.send(TdApi.GetCallbackQueryAnswer(chatId, messageId, TdApi.CallbackQueryPayloadData(data))) { result ->
+        if (isDestroyed) return@send
+        if (result is TdApi.Error) return@send say(result.message)
+        if (result !is TdApi.CallbackQueryAnswer) return@send
+        if (result.text.isNotEmpty()) say(result.text)
+        if (result.url.isNotEmpty()) links.open(result.url, isDisguised = true)
     }
 
     private fun delete(message: ChatMessage, name: Int, isForAll: Boolean) = InkAction(InkR.drawable.ic_delete, getString(name), getString(R.string.delete_confirm)) {
@@ -609,7 +642,7 @@ class ChatActivity : LookActivity() {
         }
         is ChatItem.Sponsored -> AdView(this, item.ad, ad)
         is ChatItem.Bubble -> ChatBubble(this, item.message, item.message.sender.takeIf { item.showSender }, item.message.media?.let { mediaView(item.message, it) }, if (item.showTime) footer(item.message) else null,
-            onReply = { item.message.reply?.messageId?.takeIf { it != 0L }?.let(::goTo) }, onDisguisedLink = ::askToOpen).apply {
+            onReply = { item.message.reply?.messageId?.takeIf { it != 0L }?.let(::goTo) }, onLink = { links.open(it.url, it.isDisguised) }, onButton = { onButton(item.message.id, it.action) }).apply {
             bubbles[item.message.id] = this
             isHighlighted = item.message.id == highlighted
             setOnMessageLongClick { select(item.message) }

@@ -12,7 +12,8 @@ data class Failure(val canRetry: Boolean, val reason: String)
 enum class Delivery { INCOMING, SENDING, FAILED, SENT, READ }
 
 data class ChatMessage(val id: Long, val date: Long, val senderId: Long, val sender: String, val body: MessageBody, val delivery: Delivery,
-    val media: Media? = null, val canSave: Boolean = false, val failure: Failure? = null, val reply: Reply? = null) {
+    val media: Media? = null, val canSave: Boolean = false, val failure: Failure? = null, val reply: Reply? = null,
+    val buttons: List<List<MessageButton>> = emptyList()) {
     val words get() = body.text
     val isOutgoing get() = delivery != Delivery.INCOMING
 }

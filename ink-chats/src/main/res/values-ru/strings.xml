@@ -72,6 +72,8 @@
     <string name="settings_connection">Соединение</string>
     <string name="settings_background">Оставаться на связи в фоне</string>
     <string name="settings_background_hint">Сообщения приходят без сервисов Google, по собственному соединению приложения. Если выключить, то только пока приложение открыто.</string>
+    <string name="settings_hide_connection">Скрыть «%1$s»</string>
+    <string name="settings_hide_connection_hint">Выключите «%1$s» на странице, которая откроется. Сообщения будут приходить как раньше.</string>
     <string name="settings_allow_doze">Разрешить во время сна телефона</string>
     <string name="settings_account">Аккаунт</string>
     <string name="settings_log_out">Выйти</string>
@@ -160,6 +162,8 @@
     <string name="link_open">Открыть %1$s</string>
     <string name="link_cancel">Не открывать</string>
     <string name="link_no_app">Нет приложения для этой ссылки</string>
+    <string name="button_copied">Скопировано</string>
+    <string name="button_unsupported">Здесь эта кнопка не работает</string>
     <string name="ad_sponsored">Реклама</string>
     <string name="ad_recommended">Рекомендация</string>
     <string name="ad_fullscreen">На весь экран</string>
