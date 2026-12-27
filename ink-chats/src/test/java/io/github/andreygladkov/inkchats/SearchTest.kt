@@ -184,4 +184,29 @@ class SearchTest {
         assertEquals(listOf("Едем на дачу"), open(secret).type("дача").rows().map { it.second })
         assertTrue(telegram.sent<TdApi.SearchChatMessages>().isEmpty())
     }
+
+    @Test
+    fun `more messages are asked for again after an error`() {
+        fun part(ids: LongRange) = ids.map { Samples.text(it, Samples.ANNA, "дача $it") }
+        var isBroken = true
+        telegram.answer = {
+            if (it !is TdApi.SearchMessages) null
+            else if (it.offset.isEmpty()) found(part(1L..50L), "next")
+            else if (isBroken) TdApi.Error(500, "Request aborted")
+            else found(part(51L..60L))
+        }
+        val root = open().type("дача")
+        val list = root.find<InkPagedList>().single()
+        repeat(12) { list.turnPage(1) }
+        settle(root)
+        isBroken = false
+        repeat(3) { settle(root) }
+        val seen = root.rows().toMutableSet()
+        repeat(12) {
+            list.turnPage(1)
+            settle(root)
+            seen += root.rows()
+        }
+        assertTrue("Анна" to "дача 60" in seen, seen.toString())
+    }
 }

@@ -70,6 +70,7 @@
     <string name="proxy_disconnected">No connection through the proxy</string>
     <string name="proxy_link">Link</string>
     <string name="proxy_link_invalid">This is not a proxy link</string>
+    <string name="proxy_unsupported">This kind of proxy is not supported</string>
     <string name="proxy_invalid">This proxy was not accepted: %1$s</string>
     <string name="proxy_kind">Kind</string>
     <string name="proxy_server">Server</string>

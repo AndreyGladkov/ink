@@ -165,13 +165,16 @@ class MainActivity : Activity() {
         tabBar = InkTabBar(this, current, inkPrefs().getBoolean(InkTabBar.PREF_LABELS, InkTabBar.LABELS_BY_DEFAULT), ::openTab, floating = true, maxShown = MAX_TABS)
         tabSlot.removeAllViews()
         tabSlot.addView(InkTabRow(this, tabBar))
+        val awaited = tabToOpen
         tabBar.select(wanted ?: current.find { it.key == tab.key && !isAtHome } ?: home)
+        tabToOpen = awaited
     }
 
     private fun openTab(chosen: ChatTab) {
         val isSame = chosen.key == tab.key
         if (!isSame) rows?.getOrNull(list.firstPosition)?.let { placeOnTab[tab.key] = it.chatId }
         tab = chosen
+        tabToOpen = null
         backToStart.isAway = chosen.key != home.key
         showMenu()
         if (!isSame) {

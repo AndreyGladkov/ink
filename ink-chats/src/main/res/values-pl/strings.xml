@@ -65,6 +65,7 @@
     <string name="proxy_disconnected">Brak połączenia przez proxy</string>
     <string name="proxy_link">Link</string>
     <string name="proxy_link_invalid">To nie jest link do proxy</string>
+    <string name="proxy_unsupported">Ten rodzaj proxy nie jest obsługiwany</string>
     <string name="proxy_invalid">Nie przyjęto proxy: %1$s</string>
     <string name="proxy_kind">Rodzaj</string>
     <string name="proxy_server">Serwer</string>

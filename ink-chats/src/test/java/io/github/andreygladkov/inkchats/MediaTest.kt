@@ -16,6 +16,7 @@ import android.provider.MediaStore
 import android.util.Size
 import android.view.MotionEvent
 import android.view.View
+import android.webkit.MimeTypeMap
 import androidx.core.content.FileProvider
 import androidx.core.graphics.createBitmap
 import io.github.andreygladkov.ink.A9_QUALIFIERS
@@ -330,6 +331,14 @@ class MediaTest {
         assertEquals(Part(0.6f, 0f, 0.4f), Part.around(1f, 0f, 0.4f))
         assertEquals(Part(0f, 0.6f, 0.4f), Part(0.1f, 0.5f, 0.4f).moved(-1f, 1f))
         Part(0.6f, 0.6f, 0.4f).of(3, 1).let { assertTrue(it.width() > 0 && it.height() > 0 && it.right <= 3 && it.bottom <= 1) }
+    }
+
+    @Test
+    fun `a file of no known type goes by its name`() {
+        shadowOf(MimeTypeMap.getSingleton()).addExtensionMimeTypeMapping("pdf", "application/pdf")
+        assertEquals("application/pdf", SavedFiles.typeOf("/a/report.PDF", "application/octet-stream"))
+        assertEquals("application/octet-stream", SavedFiles.typeOf("/a/report.zzz", "application/octet-stream"))
+        assertEquals("text/plain", SavedFiles.typeOf("/a/report.pdf", "text/plain"))
     }
 }
 

@@ -16,6 +16,7 @@ import androidx.annotation.StringRes
 import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
 import io.github.andreygladkov.ink.eink.InkStyle
+import io.github.andreygladkov.ink.ui.BackToStart
 import io.github.andreygladkov.ink.ui.ConversationRow
 import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkEditText
@@ -51,6 +52,7 @@ class TabEditActivity : LookActivity() {
     private var chosenIcon: String? = null
     private var isSaving = false
     private val changes = HashMap<Long, Boolean>()
+    private val backToChats = BackToStart(this) { showIcons(false) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -138,13 +140,14 @@ class TabEditActivity : LookActivity() {
     private fun showIcons(areShown: Boolean) {
         icons.isVisible = areShown
         iconButton.isSelected = areShown
+        backToChats.isAway = areShown
         if (areShown) getSystemService(InputMethodManager::class.java)?.hideSoftInputFromWindow(name.windowToken, 0)
     }
 
     @SuppressLint("GestureBackNavigation")
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
-        if (icons.isVisible) showIcons(false) else @Suppress("DEPRECATION") super.onBackPressed()
+        if (!backToChats.onBackPressed()) @Suppress("DEPRECATION") super.onBackPressed()
     }
 
     private fun LinearLayout.addField(@StringRes label: Int, field: View) {
@@ -160,9 +163,11 @@ class TabEditActivity : LookActivity() {
                 if (result !is TdApi.ChatFolder) return@send finish()
                 folder = result
                 showIcon()
+                val typed = name.text.toString().ifEmpty { restoredName }
                 name.setText(result.name.text.text)
                 loadedName = name.text.toString()
-                restoredName?.let(name::setText)
+                typed?.let(name::setText)
+                name.setSelection(name.length())
                 ready(session.chats.list(TdApi.ChatListFolder(folderId)).map { it.id }.toSet() + result.includedChatIds.toSet() + result.pinnedChatIds.toSet())
             }
         }

@@ -65,6 +65,7 @@
     <string name="proxy_disconnected">Нет связи через прокси</string>
     <string name="proxy_link">Ссылка</string>
     <string name="proxy_link_invalid">Это не ссылка на прокси</string>
+    <string name="proxy_unsupported">Такой вид прокси не поддерживается</string>
     <string name="proxy_invalid">Такой прокси не принят: %1$s</string>
     <string name="proxy_kind">Вид</string>
     <string name="proxy_server">Сервер</string>

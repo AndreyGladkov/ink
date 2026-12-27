@@ -155,21 +155,30 @@ class SearchActivity : LookActivity() {
         next = null
         when (from) {
             is Next.Everywhere -> ask(TdApi.SearchMessages(null, asked, from.offset, MESSAGE_COUNT, null, null, 0, 0)) { result ->
-                if (result !is TdApi.FoundMessages) return@ask
+                if (result !is TdApi.FoundMessages) return@ask askLater(from)
                 messages = messages + result.messages
                 next = result.nextOffset.takeIf(String::isNotEmpty)?.let(Next::Everywhere)
             }
             is Next.InChat -> ask(TdApi.SearchChatMessages(chatId, null, asked, null, from.from, 0, MESSAGE_COUNT, null)) { result ->
-                if (result !is TdApi.FoundChatMessages) return@ask
+                if (result !is TdApi.FoundChatMessages) return@ask askLater(from)
                 messages = messages + result.messages
                 next = result.nextFromMessageId.takeIf { it != 0L }?.let(Next::InChat)
             }
             is Next.InSecretChat -> ask(TdApi.SearchSecretMessages(chatId, asked, from.offset, MESSAGE_COUNT, null)) { result ->
-                if (result !is TdApi.FoundMessages) return@ask
+                if (result !is TdApi.FoundMessages) return@ask askLater(from)
                 messages = messages + result.messages
                 next = result.nextOffset.takeIf(String::isNotEmpty)?.let(Next::InSecretChat)
             }
         }
+    }
+
+    private fun askLater(from: Next) {
+        val asking = turn
+        main.postDelayed({
+            if (asking != turn || items.isEmpty()) return@postDelayed
+            next = from
+            loadNear(list.firstPosition)
+        }, RETRY_MS)
     }
 
     private fun loadNear(position: Int) {
@@ -247,6 +256,7 @@ class SearchActivity : LookActivity() {
         private const val CHAT_COUNT = 20
         private const val MESSAGE_COUNT = 50
         private const val LOAD_AHEAD = 20
+        private const val RETRY_MS = 5_000L
         private const val PADDING_DP = 12f
         private const val TITLE_GAP_DP = 4f
 

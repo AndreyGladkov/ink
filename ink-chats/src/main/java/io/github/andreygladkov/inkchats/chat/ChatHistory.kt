@@ -40,7 +40,7 @@ class ChatHistory(private val chatId: Long) {
 
     /** From now on messages may come that TDLib does not tell of. */
     fun detach() {
-        hasNewest = messages.isEmpty()
+        hasNewest = false
     }
 
     /** With [endsAtNewest] off the history is about to be loaded from the middle of the chat. */
@@ -75,9 +75,7 @@ class ChatHistory(private val chatId: Long) {
             is TdApi.UpdateDeleteMessages -> {
                 // Messages that only leave TDLib's memory are reported the same way, with isPermanent off.
                 if (update.chatId != chatId || !update.isPermanent) return false
-                val isChanged = update.messageIds.map(messages::remove).any { it != null }
-                if (messages.isEmpty()) hasNewest = true
-                return isChanged
+                return update.messageIds.map(messages::remove).any { it != null }
             }
             is TdApi.UpdateChatReadOutbox -> return update.chatId == chatId
             else -> return false

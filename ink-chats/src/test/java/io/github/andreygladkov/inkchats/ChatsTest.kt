@@ -824,4 +824,113 @@ class ChatsTest {
         assertEquals(2, telegram.sent<TdApi.SetTdlibParameters>().size)
         assertFalse(root.texts().any { "Can't open database" in it })
     }
+
+    private fun holdHistory(): (TdApi.Object) -> Unit {
+        val asked = mutableListOf<(TdApi.Object) -> Unit>()
+        telegram.hold = { query, onResult -> (query is TdApi.GetChatHistory).also { if (it) asked += onResult } }
+        return { answer ->
+            telegram.hold = { _, _ -> false }
+            asked.single()(answer)
+        }
+    }
+
+    @Test
+    fun `what is typed before the history came stays`() {
+        logIn()
+        serve()
+        val answer = holdHistory()
+        val controller = openChat()
+        val root = contentRoot(controller.get())
+        val field = root.find<InkEditText>().single()
+        assertTrue(field.isShown)
+        field.setText("Привет, ты")
+        answer(Samples.messages())
+        settle(root)
+        assertEquals("Привет, ты", field.text.toString())
+    }
+
+    @Test
+    fun `what is typed in a chat that never loaded is kept as a draft`() {
+        logIn()
+        holdHistory()
+        val controller = openChat()
+        contentRoot(controller.get()).find<InkEditText>().single().setText("Привет")
+        controller.pause()
+        val draft = telegram.sent<TdApi.SetChatDraftMessage>().single().draftMessage
+        assertEquals("Привет", (draft?.content as TdApi.DraftMessageContentText).text.text)
+    }
+
+    @Test
+    fun `answers to the first message of a chat are all there on return`() {
+        logIn()
+        serve()
+        val controller = openChat()
+        val root = contentRoot(controller.get())
+        settle(root)
+        val pending = Samples.text(500, Samples.ANNA, "Привет", isOutgoing = true, minute = 0)
+        telegram.update(TdApi.UpdateNewMessage(pending))
+        settle(root)
+        controller.pause()
+        serve(Samples.text(1, Samples.ANNA, "Привет", isOutgoing = true), Samples.text(2, Samples.ANNA, "Да"), Samples.text(3, Samples.ANNA, "Ты где?"))
+        telegram.update(TdApi.UpdateMessageSendSucceeded(Samples.text(1, Samples.ANNA, "Привет", isOutgoing = true), 500))
+        telegram.update(TdApi.UpdateChatLastMessage(Samples.ANNA, Samples.text(3, Samples.ANNA, "Ты где?"), emptyArray()))
+        controller.resume()
+        settle(root)
+        assertEquals(listOf("Привет", "Да", "Ты где?"), root.bubbles())
+    }
+
+    @Test
+    fun `older messages of the same day do not move the top page`() {
+        logIn()
+        val stored = (1L..200L).map { Samples.text(it, Samples.ANNA, "Сообщение $it", minute = 0) }
+        serve(*stored.toTypedArray())
+        val root = contentRoot(openChat().get())
+        val list = root.find<InkPagedList>().single()
+        val late = mutableListOf<() -> Unit>()
+        telegram.hold = { query, onResult -> (query is TdApi.GetChatHistory).also { if (it) late += { onResult(Samples.history(query as TdApi.GetChatHistory, stored)) } } }
+        settle(root)
+        repeat(30) {
+            list.turnPage(1)
+            settle(root)
+        }
+        val before = root.bubbles()
+        telegram.hold = { _, _ -> false }
+        late.single()()
+        settle(root)
+        assertTrue(before.first() in root.bubbles(), "$before ${root.bubbles()}")
+    }
+
+    @Test
+    fun `a refused message does not pull the reader back to the end`() {
+        logIn()
+        serve(*numbered(1L..200L))
+        val refuse = refuseLate()
+        val root = contentRoot(openChat().get())
+        settle(root)
+        root.find<InkEditText>().single().setText("Первое")
+        root.button("Отправить")!!.performClick()
+        refuse()
+        val list = root.find<InkPagedList>().single()
+        repeat(3) { list.turnPage(1) }
+        settle(root)
+        val before = root.bubbles()
+        telegram.update(TdApi.UpdateDeleteMessages(Samples.ANNA, longArrayOf(200), true, false))
+        settle(root)
+        assertTrue(before[1] in root.bubbles(), "$before ${root.bubbles()}")
+    }
+
+    @Test
+    fun `a link typed with a capital letter opens`() {
+        logIn()
+        val words = "Https://example.com"
+        serve(Samples.text(1, Samples.ANNA, words).apply {
+            content = TdApi.MessageText(TdApi.FormattedText(words, arrayOf(TdApi.TextEntity(0, words.length, TdApi.TextEntityTypeUrl()))), null, null)
+        })
+        val activity = openChat().get()
+        val root = contentRoot(activity)
+        settle(root)
+        val bubble = root.find<BubbleView>().single()
+        (bubble.text as android.text.Spanned).getSpans(0, words.length, android.text.style.ClickableSpan::class.java).single().onClick(bubble)
+        assertEquals("https://example.com", shadowOf(activity).nextStartedActivity.dataString)
+    }
 }

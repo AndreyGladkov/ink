@@ -10,7 +10,7 @@ enum class ProxyKind(@StringRes val title: Int) {
     HTTP(R.string.proxy_http);
 
     companion object {
-        /** Null for a kind this app has no fields for; such a proxy is still added from its link and used. */
+        /** Null for a web proxy: TDLib leaves its connection to a hidden web page, which this app does not have. */
         fun of(type: TdApi.ProxyType): ProxyKind? = when (type) {
             is TdApi.ProxyTypeMtproto -> MTPROTO
             is TdApi.ProxyTypeSocks5 -> SOCKS5

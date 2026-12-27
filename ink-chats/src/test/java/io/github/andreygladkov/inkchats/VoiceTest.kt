@@ -282,4 +282,19 @@ class VoiceTest {
         VoiceRecorder.delete(app, link.resolve("voice/1.ogg").toString())
         assertFalse(sent.exists())
     }
+
+    @Test
+    fun `a refused voice message leaves the answer begun since`() {
+        val root = contentRoot(open(Samples.text(1, Samples.ANNA, "Привет"), Samples.text(2, Samples.ANNA, "Ты где?")).get())
+        var refuse: (() -> Unit)? = null
+        telegram.hold = { query, onResult -> (query is TdApi.SendMessage).also { if (it) refuse = { onResult(TdApi.Error(400, "VOICE_FORBIDDEN")) } } }
+        telegram.answer = { if (it is TdApi.GetMessageProperties) TdApi.MessageProperties().apply { canBeReplied = true } else null }
+        record(root)
+        root.button("Отправить").performClick()
+        root.find<io.github.andreygladkov.ink.ui.BubbleView>().last().performLongClick()
+        settle(root)
+        root.button("Ответить").performClick()
+        refuse!!()
+        assertTrue("↩ Анна: Ты где?" in root.texts(), root.texts().toString())
+    }
 }

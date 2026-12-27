@@ -18,6 +18,7 @@ import java.util.concurrent.Executors
 
 /** Hands downloaded files over to other apps and to the phone's Downloads. */
 object SavedFiles {
+    private const val UNKNOWN_TYPE = "application/octet-stream"
     private val executor = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
 
@@ -58,7 +59,7 @@ object SavedFiles {
         }.onFailure { target?.let { resolver.delete(it, null, null) } }.isSuccess
     }
 
-    fun typeOf(path: String, mimeType: String): String = mimeType.ifEmpty { null }
+    fun typeOf(path: String, mimeType: String): String = mimeType.takeUnless { it.isEmpty() || it == UNKNOWN_TYPE }
         ?: MimeTypeMap.getSingleton().getMimeTypeFromExtension(File(path).extension.lowercase())
-        ?: "application/octet-stream"
+        ?: UNKNOWN_TYPE
 }

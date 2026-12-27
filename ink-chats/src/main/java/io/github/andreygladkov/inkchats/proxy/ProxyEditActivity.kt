@@ -31,7 +31,6 @@ class ProxyEditActivity : InkPagedActivity() {
     private var username = ""
     private var password = ""
     private var isHttpOnly = false
-    private var other: TdApi.Proxy? = null
     private var offered: String? = null
     private var error: String? = null
 
@@ -55,8 +54,6 @@ class ProxyEditActivity : InkPagedActivity() {
                 link = it
             }.apply { field().readLinkWhenWhole() }
         }
-        val unnamed = other
-        if (unnamed != null) return item { InkSettings.hint(this@ProxyEditActivity, "${unnamed.server}:${unnamed.port}") }
         item {
             InkChoiceRow(this@ProxyEditActivity, getString(R.string.proxy_kind), ProxyKind.entries.map { it to getString(it.title) }, kind) {
                 kind = it
@@ -110,7 +107,7 @@ class ProxyEditActivity : InkPagedActivity() {
         read(found) { }
     }
 
-    private fun isBlank() = other == null && listOf(link, server, port, secret, username, password).all(String::isBlank)
+    private fun isBlank() = listOf(link, server, port, secret, username, password).all(String::isBlank)
 
     private fun copied(): String {
         val clip = getSystemService(ClipboardManager::class.java)?.primaryClip?.takeIf { it.itemCount > 0 }
@@ -141,7 +138,9 @@ class ProxyEditActivity : InkPagedActivity() {
     private fun read(text: String, onInvalid: () -> Unit) = session.send(TdApi.GetInternalLinkType(text)) { result ->
         if (isDestroyed) return@send
         val proxy = (result as? TdApi.InternalLinkTypeProxy)?.proxy ?: return@send onInvalid()
+        val offeredKind = ProxyKind.of(proxy.type) ?: return@send showError(getString(R.string.proxy_unsupported))
         error = null
+        kind = offeredKind
         fill(proxy)
         rebuild()
     }
@@ -150,8 +149,6 @@ class ProxyEditActivity : InkPagedActivity() {
         link = ""
         server = proxy.server
         port = proxy.port.toString()
-        kind = ProxyKind.of(proxy.type) ?: kind
-        other = proxy.takeIf { ProxyKind.of(it.type) == null }
         when (val type = proxy.type) {
             is TdApi.ProxyTypeMtproto -> secret = type.secret
             is TdApi.ProxyTypeSocks5 -> {
@@ -166,7 +163,7 @@ class ProxyEditActivity : InkPagedActivity() {
         }
     }
 
-    private fun entered(): TdApi.Proxy = other ?: TdApi.Proxy(server.trim(), port.toIntOrNull() ?: 0, when (kind) {
+    private fun entered(): TdApi.Proxy = TdApi.Proxy(server.trim(), port.toIntOrNull() ?: 0, when (kind) {
         ProxyKind.MTPROTO -> TdApi.ProxyTypeMtproto(ProxyText.secret(secret))
         ProxyKind.SOCKS5 -> TdApi.ProxyTypeSocks5(username, password)
         ProxyKind.HTTP -> TdApi.ProxyTypeHttp(username, password, isHttpOnly)
@@ -174,8 +171,8 @@ class ProxyEditActivity : InkPagedActivity() {
 
     private fun save() {
         if (link.isNotBlank()) return readTypedLink()
-        if (other == null && (server.isBlank() || port.isBlank())) return showError(getString(R.string.proxy_empty))
-        if (other == null && kind == ProxyKind.MTPROTO && !ProxyText.isWholeSecret(ProxyText.secret(secret))) {
+        if (server.isBlank() || port.isBlank()) return showError(getString(R.string.proxy_empty))
+        if (kind == ProxyKind.MTPROTO && !ProxyText.isWholeSecret(ProxyText.secret(secret))) {
             return showError(getString(R.string.proxy_secret_incomplete))
         }
         session.send(TdApi.AddProxy(entered(), true, "")) { result ->

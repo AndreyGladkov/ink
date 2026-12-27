@@ -1,5 +1,6 @@
 package io.github.andreygladkov.inkchats
 
+import android.text.InputType
 import android.view.View
 import android.view.ViewGroup
 import io.github.andreygladkov.ink.A9_QUALIFIERS
@@ -179,5 +180,13 @@ class LoginActivityTest {
         next.authorize(TdApi.AuthorizationStateLoggingOut())
         next.authorize(TdApi.AuthorizationStateClosed())
         assertFalse(downloaded.exists())
+    }
+
+    @Test
+    fun `a code in words can be typed`() {
+        telegram.authorize(TdApi.AuthorizationStateWaitCode(TdApi.AuthenticationCodeInfo("79990000000", TdApi.AuthenticationCodeTypeSmsWord("a"), null, 60)))
+        assertEquals(InputType.TYPE_CLASS_TEXT, contentRoot(open()).field.inputType)
+        telegram.authorize(codeState())
+        assertEquals(InputType.TYPE_CLASS_NUMBER, contentRoot(open()).field.inputType)
     }
 }

@@ -2,6 +2,7 @@ package io.github.andreygladkov.inkchats.login
 
 import android.content.Intent
 import android.os.Bundle
+import android.text.InputType
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
@@ -125,9 +126,14 @@ class LoginActivity : LookActivity() {
         resend.isVisible = current == LoginStep.CODE && (state as? TdApi.AuthorizationStateWaitCode)?.codeInfo?.nextType != null
         otherNumber.isVisible = !isChangingNumber && acceptsOtherNumber(state)
         if (current == null) return
-        if (field.inputType != current.inputType) field.inputType = current.inputType
+        val inputType = if (current == LoginStep.CODE && isInWords(state)) InputType.TYPE_CLASS_TEXT else current.inputType
+        if (field.inputType != inputType) field.inputType = inputType
         field.contentDescription = title.text
         field.requestFocus()
+    }
+
+    private fun isInWords(state: TdApi.AuthorizationState?) = (state as? TdApi.AuthorizationStateWaitCode)?.codeInfo?.type.let {
+        it is TdApi.AuthenticationCodeTypeSmsWord || it is TdApi.AuthenticationCodeTypeSmsPhrase
     }
 
     private fun acceptsOtherNumber(state: TdApi.AuthorizationState?) = state is TdApi.AuthorizationStateWaitCode ||

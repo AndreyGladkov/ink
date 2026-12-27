@@ -267,7 +267,10 @@ class ChatActivity : LookActivity() {
         if (update is TdApi.UpdateFile) return onFile(update.file)
         if (update is TdApi.UpdateChatDraftMessage && update.chatId == chatId) return followDraft()
         if (update is TdApi.UpdateChatLastMessage && update.chatId == chatId) return onLastMessage(update.lastMessage?.id ?: 0)
-        if (history.apply(update) || update is TdApi.UpdateChatTitle || update is TdApi.UpdateChatPermissions || update is TdApi.UpdateSupergroup) {
+        if (history.apply(update)) {
+            scheduleRedraw()
+            if (history.size == 0) loadNewer()
+        } else if (update is TdApi.UpdateChatTitle || update is TdApi.UpdateChatPermissions || update is TdApi.UpdateSupergroup) {
             scheduleRedraw()
         }
     }
@@ -318,10 +321,10 @@ class ChatActivity : LookActivity() {
 
     private fun onLastMessage(id: Long) {
         if (items == null) return
-        if (id == 0L && history.hasNewest) {
+        if (id == 0L && history.hasNewest && history.size > 0) {
             // After a long break TDLib first takes the last message away, and then tells only of the newest one.
             history.detach()
-            hasLostNewest = !history.hasNewest
+            hasLostNewest = true
         } else if (hasLostNewest || history.hasNewest && id > history.newestId) {
             history.detach()
             loadNewer()
@@ -331,6 +334,7 @@ class ChatActivity : LookActivity() {
     /** TDLib tells of every new message only in an open chat, and after a long break only of the last one. */
     private fun loadNewer() {
         if (isLoadingNewer || history.hasNewest || items == null || !isResumed) return
+        if (history.size == 0) return goToNewest()
         isLoadingNewer = true
         val from = history.newestId
         load(TdApi.GetChatHistory(chatId, from, 1 - LOAD_NEWER_COUNT, LOAD_NEWER_COUNT, false)) { result ->
@@ -410,7 +414,6 @@ class ChatActivity : LookActivity() {
         val chat = chat ?: return
         InkHeader.setTitle(header, labels.title(chat, session.chats))
         if (selected == null) showCompose()
-        if (shownDraft == null) followDraft()
         if (selected.let { it != null && it.id !in history }) clearSelection()
         val messages = history.all.map { message(it, chat) }
         val sponsored = ad.shown?.takeIf { history.hasNewest && messages.isNotEmpty() }
@@ -455,10 +458,17 @@ class ChatActivity : LookActivity() {
             isAtEnd && before.lastOrNull() !is ChatItem.Sponsored -> lastPost(shown)
             isAtEnd -> shown.lastIndex
             else -> {
-                val anchor = before.getOrNull(list.firstPosition)?.id
-                shown.indexOfFirst { it.id == anchor }.takeIf { it >= 0 } ?: list.firstPosition.coerceAtMost(shown.lastIndex)
+                placeOf(before, shown, list.firstPosition) ?: list.firstPosition.coerceAtMost(shown.lastIndex)
             }
         }
+    }
+
+    /** The title of a day moves up when more of that day is loaded, so the place is held by the message after it. */
+    private fun placeOf(before: List<ChatItem>, shown: List<ChatItem>, first: Int): Int? {
+        val held = (first..before.lastIndex).find { before[it] is ChatItem.Bubble } ?: return null
+        val place = shown.indexOfFirst { it.id == before[held].id }.takeIf { it >= 0 } ?: return null
+        val withTitle = place - (held - first)
+        return if (shown.getOrNull(withTitle)?.id == before[first].id) withTitle else place
     }
 
     private fun message(message: TdApi.Message, chat: TdApi.Chat): ChatMessage {
@@ -538,6 +548,7 @@ class ChatActivity : LookActivity() {
         composeBar.canRecord = session.chats.canSendVoice(chat)
         composeBar.isVisible = session.chats.canWrite(chat) && !voiceBar.isVisible
         replyBar.isVisible = replyingTo != 0L && (composeBar.isVisible || voiceBar.isVisible)
+        if (shownDraft == null) followDraft()
         if (isToWrite && composeBar.isVisible) {
             isToWrite = false
             composeBar.field.requestFocus()
@@ -612,7 +623,7 @@ class ChatActivity : LookActivity() {
 
     private fun open(url: String) {
         try {
-            startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
+            startActivity(Intent(Intent.ACTION_VIEW, url.toUri().normalizeScheme()))
         } catch (_: ActivityNotFoundException) {
             say(R.string.link_no_app)
         }
@@ -746,10 +757,11 @@ class ChatActivity : LookActivity() {
             if (result !is TdApi.Error) return@send
             session.unsentVoices.add(chatId, recording)
             if (isDestroyed) return@send
+            opensAtEnd = false
             say(result.message)
             voiceBar.showUnsent()
             showCompose()
-            setReply(repliedTo)
+            if (replyingTo == 0L) setReply(repliedTo)
         }
         setReply(0)
         showSent()
@@ -875,6 +887,7 @@ class ChatActivity : LookActivity() {
         session.send(TdApi.SendMessage(chatId, null, replyTo(repliedTo), null, null, content)) { result ->
             if (result !is TdApi.Error) return@send
             if (isDestroyed) return@send keepDraft(joined(text, chat?.let(MessageLabels::draft).orEmpty()), repliedTo)
+            opensAtEnd = false
             say(result.message)
             composeBar.field.setText(joined(text, composeBar.field.text.toString()))
             composeBar.field.setSelection(composeBar.field.length())

@@ -110,6 +110,8 @@ class Session(
             }
             is TdApi.AuthorizationStateClosed -> {
                 chats = ChatStore()
+                hasProxy = false
+                connection = TdApi.ConnectionStateConnecting()
                 if (isLeaving) downloads.deleteRecursively()
                 isLeaving = false
                 telegram = connect(::onUpdate)

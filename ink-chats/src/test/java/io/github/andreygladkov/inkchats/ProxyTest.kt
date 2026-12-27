@@ -213,4 +213,22 @@ class ProxyTest {
         assertDrawnBlackAndWhite(root)
         assertTrue(root.named("Сохранить").isShown && root.named("Отмена").isShown)
     }
+
+    @Test
+    fun `a web proxy is refused, as nothing here could carry it`() {
+        telegram.answer = { query -> (query as? TdApi.GetInternalLinkType)?.let { TdApi.InternalLinkTypeProxy(TdApi.Proxy("web.example.com", 443, TdApi.ProxyTypeWeb("a", "b"))) } }
+        val root = open<ProxyEditActivity>(Intent(Intent.ACTION_VIEW, Uri.parse("tg://proxy?server=web.example.com")))
+        render(root)
+        assertTrue(root.find<InkTextView>().any { it.text.toString() == "Такой вид прокси не поддерживается" })
+        root.named("Сохранить").performClick()
+        assertTrue(telegram.sent<TdApi.AddProxy>().isEmpty())
+    }
+
+    @Test
+    fun `a proxy is forgotten with the account it was set in`() {
+        telegram.update(TdApi.UpdateOption("enabled_proxy_id", TdApi.OptionValueInteger(3)))
+        assertTrue(TestChatsApp.get().session.hasProxy)
+        telegram.authorize(TdApi.AuthorizationStateClosed())
+        assertFalse(TestChatsApp.get().session.hasProxy)
+    }
 }

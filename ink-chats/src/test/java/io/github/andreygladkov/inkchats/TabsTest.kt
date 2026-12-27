@@ -481,4 +481,46 @@ class TabsTest {
         repeat(3) { settle(activity) }
         assertTrue(telegram.sent<TdApi.LoadChats>().size > before)
     }
+
+    @Test
+    fun `back closes the icons and not the editor`() {
+        val activity = edit(null)
+        val root = contentRoot(activity)
+        fun icons() = root.find<InkButton>().filter { it.isShown && it.contentDescription == "Значок: Cat" }
+        root.find<InkButton>().single { it.isShown && it.contentDescription == "Без значка" }.performClick()
+        settle(activity)
+        assertEquals(1, icons().size)
+        @Suppress("DEPRECATION") activity.onBackPressed()
+        settle(activity)
+        assertTrue(icons().isEmpty())
+        assertFalse(activity.isFinishing)
+    }
+
+    @Test
+    fun `a name typed while the folder loads is not replaced by the old one`() {
+        folders(5 to "Работа")
+        var answer: ((TdApi.Object) -> Unit)? = null
+        telegram.hold = { query, onResult -> (query is TdApi.GetChatFolder).also { if (it) answer = onResult } }
+        val root = contentRoot(edit(ChatTab.Folder(5, "Работа")))
+        root.find<InkEditText>().single { it.contentDescription == "Название вкладки" }.setText("Семья")
+        answer!!(FolderEdit.create("Работа", setOf(Samples.GROUP)))
+        root.save()
+        assertEquals("Семья", telegram.sent<TdApi.EditChatFolder>().single().folder.name.text.text)
+    }
+
+    @Test
+    fun `a tab chosen by hand is not left for the one open before the restart`() {
+        folders(5 to "Семья")
+        val first = Robolectric.buildActivity(MainActivity::class.java).setup()
+        settle(first.get())
+        openTab(first.get(), "Семья")
+        val saved = Bundle().also { first.saveInstanceState(it) }
+        folders()
+        val second = Robolectric.buildActivity(MainActivity::class.java).setup(saved).get()
+        settle(second)
+        openTab(second, "Группы")
+        folders(5 to "Семья")
+        settle(second)
+        assertEquals("Группы", selectedTab(second))
+    }
 }
