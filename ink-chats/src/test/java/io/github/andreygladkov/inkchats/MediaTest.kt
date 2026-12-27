@@ -98,7 +98,7 @@ class MediaTest {
     private fun settlePictures() = repeat(3) {
         var isAnswered = false
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1))
-        Pictures.load("none", Size(1, 1)) { isAnswered = true }
+        Pictures.load(File(app.cacheDir, "none").path, Size(1, 1)) { isAnswered = true }
         settle { isAnswered }
     }
 
