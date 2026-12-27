@@ -34,7 +34,6 @@ import io.github.andreygladkov.inkbrowser.prompts.PromptPanel
 import io.github.andreygladkov.inkbrowser.prompts.Question
 import io.github.andreygladkov.inkbrowser.settings.SettingsActivity
 import kotlin.math.roundToInt
-import io.github.andreygladkov.ink.R as InkR
 
 class MainActivity : Activity(), Browser.Screen {
     private val browser by lazy { Browser.of(this) }
@@ -80,8 +79,8 @@ class MainActivity : Activity(), Browser.Screen {
             addView(address, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
         }
         menu = InkActionMenu(this)
-        row = PageRow(this, InkHeader.button(this, R.drawable.ic_search, getString(R.string.address)) { if (addressRow.isVisible) hideAddress() else showAddress() },
-            menu, { browser.stop() }, ::turn) { toEnd -> browser.current?.link?.jump(toEnd) }
+        row = PageRow(this, InkHeader.button(this, R.drawable.ic_tabs, getString(R.string.tabs)) { startActivity(Intent(this, LibraryActivity::class.java)) },
+            menu, { startActivity(Intent(this, SettingsActivity::class.java)) }, { browser.stop() }, ::turn) { toEnd -> browser.current?.link?.jump(toEnd) }
         find = FindBar(this) {
             row.isVisible = true
             page.requestFocus()
@@ -223,6 +222,7 @@ class MainActivity : Activity(), Browser.Screen {
         address.setText(filledIn)
         address.selectAll()
         address.requestFocus()
+        showMenu()
         wantsKeyboard = true
         if (hasWindowFocus()) showKeyboard()
     }
@@ -245,6 +245,7 @@ class MainActivity : Activity(), Browser.Screen {
         wantsKeyboard = false
         address.windowInsetsController?.hide(WindowInsets.Type.ime())
         page.requestFocus()
+        showMenu()
     }
 
     private fun turn(by: Int) {
@@ -254,7 +255,7 @@ class MainActivity : Activity(), Browser.Screen {
     private fun showMenu() {
         val tab = browser.tabs.current
         menu.actions = listOfNotNull(
-            InkAction(R.drawable.ic_tabs, getString(R.string.tabs_count, browser.tabs.all.count { !it.isBlank })) { startActivity(Intent(this, LibraryActivity::class.java)) },
+            InkAction(R.drawable.ic_search, getString(R.string.address)) { showAddress() }.takeIf { !addressRow.isVisible },
             InkAction(R.drawable.ic_add, getString(R.string.tab_new)) { browser.openBlank() }.takeIf { !tab.isBlank },
             bookmarkAction().takeIf { !tab.isBlank },
             InkAction(R.drawable.ic_find, getString(R.string.find)) { showFind() }.takeIf { browser.current?.canBeSearched == true },
@@ -262,8 +263,8 @@ class MainActivity : Activity(), Browser.Screen {
             locationAction(),
             InkAction(R.drawable.ic_forward, getString(R.string.forward)) { browser.current?.session?.goForward() }.takeIf { browser.current?.canGoForward == true },
             InkAction(R.drawable.ic_refresh, getString(R.string.reload)) { browser.reload() }.takeIf { !tab.isBlank },
-            InkAction(InkR.drawable.ic_settings, getString(InkR.string.settings)) { startActivity(Intent(this, SettingsActivity::class.java)) },
         )
+        menu.visibility = if (menu.actions.isEmpty()) View.INVISIBLE else View.VISIBLE
     }
 
     private fun bookmarkAction(): InkAction {

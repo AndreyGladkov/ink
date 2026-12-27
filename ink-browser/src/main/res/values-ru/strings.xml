@@ -16,7 +16,6 @@
     <string name="failed_security">Не удалось установить защищённое соединение, поэтому страница не открыта.</string>
     <string name="load_failed">Страница не открылась. Проверьте адрес и сеть.</string>
     <string name="tabs">Вкладки</string>
-    <string name="tabs_count">Вкладки: %1$d</string>
     <string name="tabs_empty">Нет открытых вкладок</string>
     <string name="tab_new">Новая вкладка</string>
     <string name="tab_close">Закрыть вкладку</string>

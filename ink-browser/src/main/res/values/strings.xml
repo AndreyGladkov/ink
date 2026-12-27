@@ -17,7 +17,6 @@
     <string name="failed_security">No secure connection to the site could be made, so the page was not opened.</string>
     <string name="load_failed">The page did not open. Check the address and the network.</string>
     <string name="tabs">Tabs</string>
-    <string name="tabs_count">Tabs: %1$d</string>
     <string name="tabs_empty">No open tabs</string>
     <string name="tab_new">New tab</string>
     <string name="tab_close">Close the tab</string>

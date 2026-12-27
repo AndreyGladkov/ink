@@ -13,6 +13,7 @@ import io.github.andreygladkov.ink.assertPureBlackAndWhite
 import io.github.andreygladkov.ink.find
 import io.github.andreygladkov.ink.render
 import io.github.andreygladkov.ink.ui.InkButton
+import io.github.andreygladkov.ink.ui.InkPageNumber
 import io.github.andreygladkov.ink.ui.InkTextView
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -24,6 +25,7 @@ import org.robolectric.annotation.GraphicsMode
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import io.github.andreygladkov.ink.R as InkR
 
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = A9_QUALIFIERS)
@@ -31,7 +33,7 @@ import kotlin.test.assertTrue
 class PageOpeningTest {
     private val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
     private val tapped = mutableListOf<String>()
-    private val row = PageRow(activity, View(activity), View(activity), { tapped += "stop" }, {}) {}
+    private val row = PageRow(activity, View(activity), View(activity), { tapped += "settings" }, { tapped += "stop" }, {}) {}
     private val failure = FailureView(activity) { tapped += "retry" }
 
     init {
@@ -57,6 +59,22 @@ class PageOpeningTest {
         row.show(shown, false, null, null)
         assertTrue(row.says("1 / 8"))
         assertFalse(stop().isVisible)
+    }
+
+    @Test
+    fun `the page number opens the settings and leaves a gear when there is one page`() {
+        row.show(PagePosition(1, 8, true, false, false), false, null, null)
+        val number = row.find<InkPageNumber>().single()
+        assertEquals("1 / 8", number.text.toString())
+        number.performClick()
+        row.show(null, false, null, null)
+        assertTrue(number.isVisible)
+        assertEquals("", number.text.toString())
+        assertEquals(InkR.drawable.ic_settings, number.icon)
+        number.performClick()
+        assertEquals(listOf("settings", "settings"), tapped)
+        row.show(null, true, "figure.ai", null)
+        assertFalse(number.isVisible)
     }
 
     @Test
