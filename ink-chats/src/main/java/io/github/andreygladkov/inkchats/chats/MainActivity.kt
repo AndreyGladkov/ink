@@ -66,8 +66,11 @@ class MainActivity : Activity() {
     private var tabs: List<ChatTab> = emptyList()
     private var tab: ChatTab = ChatTab.Kind.ALL
     private var tabToOpen: String? = null
+
+    /** The app opens on it, and the way back leads to it. */
+    private val home get() = tabs.first()
     private val placeOnTab = HashMap<String, Long>()
-    private val backToStart = BackToStart(this) { tabBar.select(ChatTab.Kind.ALL) }
+    private val backToStart = BackToStart(this) { tabBar.select(home) }
     private var isLoading = false
     private var reached = 0
     private val loaded = HashSet<String>()
@@ -141,18 +144,19 @@ class MainActivity : Activity() {
             if (wanted != null) tabBar.select(wanted)
             return
         }
+        val isAtHome = tabs.isEmpty() || tab.key == home.key
         tabs = current
         tabBar = InkTabBar(this, current, inkPrefs().getBoolean(InkTabBar.PREF_LABELS, InkTabBar.LABELS_BY_DEFAULT), ::openTab, floating = true, maxShown = MAX_TABS)
         tabSlot.removeAllViews()
         tabSlot.addView(InkTabRow(this, tabBar))
-        tabBar.select(wanted ?: current.find { it.key == tab.key } ?: ChatTab.Kind.ALL)
+        tabBar.select(wanted ?: current.find { it.key == tab.key && !isAtHome } ?: home)
     }
 
     private fun openTab(chosen: ChatTab) {
         val isSame = chosen.key == tab.key
         if (!isSame) rows?.getOrNull(list.firstPosition)?.let { placeOnTab[tab.key] = it.chatId }
         tab = chosen
-        backToStart.isAway = chosen != ChatTab.Kind.ALL
+        backToStart.isAway = chosen.key != home.key
         menu.actions = listOfNotNull(
             InkAction(R.drawable.ic_search, getString(R.string.search)) { startActivity(SearchActivity.intent(this)) },
             TabEditActivity.intent(this, chosen)?.let { edit -> InkAction(R.drawable.ic_edit, getString(R.string.tab_edit)) { editTab(edit) } },

@@ -297,9 +297,44 @@ class TabsTest {
         main.resume()
         settle(main.get())
         assertEquals(listOf("Семья", "Все", "Личные", "Каналы"), tabLabels(main.get()))
-        assertEquals("Все", selectedTab(main.get()))
+        assertEquals("Семья", selectedTab(main.get()))
         contentRoot(activity).toggle("Избранное")
         assertEquals(listOf("Семья", "Все", "Избранное", "Личные", "Каналы"), TabOrder.shown(activity, activity.session.chats).map { it.label(activity) })
+    }
+
+    @Test
+    fun `the app opens on the first tab and back returns to it`() {
+        val app = TestChatsApp.get()
+        val before = Robolectric.buildActivity(MainActivity::class.java).setup()
+        settle(before.get())
+        assertEquals("Все", selectedTab(before.get()))
+        before.pause()
+        repeat(2) { TabOrder.moveUp(app, app.session.chats, ChatTab.Kind.PRIVATE) }
+        before.resume()
+        assertEquals(listOf("Анна"), settle(before.get()).titles())
+
+        val activity = main()
+        assertEquals("Личные", selectedTab(activity))
+        openTab(activity, "Все")
+        @Suppress("DEPRECATION") activity.onBackPressed()
+        assertEquals("Личные", selectedTab(activity))
+        assertEquals(listOf("Анна"), settle(activity).titles())
+        assertFalse(activity.isFinishing)
+        @Suppress("DEPRECATION") activity.onBackPressed()
+        assertTrue(activity.isFinishing)
+    }
+
+    @Test
+    fun `a folder put first is opened once Telegram tells of it, unless another tab was chosen`() {
+        val app = TestChatsApp.get()
+        folders(5 to "Семья")
+        repeat(3) { TabOrder.moveUp(app, app.session.chats, ChatTab.Folder(5, "Семья")) }
+        folders()
+        val waiting = main()
+        val chosen = main()
+        openTab(chosen, "Группы")
+        folders(5 to "Семья")
+        assertEquals(listOf("Семья", "Группы"), listOf(waiting, chosen).map(::selectedTab))
     }
 
     @Test

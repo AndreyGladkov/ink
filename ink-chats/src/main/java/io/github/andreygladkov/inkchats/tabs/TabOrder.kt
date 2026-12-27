@@ -18,7 +18,7 @@ object TabOrder {
         return order(saved(context), tabs.keys.toList()).mapNotNull(tabs::get)
     }
 
-    /** The way back leads to all chats, so their tab stays. */
+    /** One tab has to stay for the app to open on, and only this one is never empty. */
     fun canHide(tab: ChatTab) = tab != ChatTab.Kind.ALL
 
     fun isHidden(context: Context, tab: ChatTab) = canHide(tab) && tab.key in hidden(context)
