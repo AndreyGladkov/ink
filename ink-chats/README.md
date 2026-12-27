@@ -9,13 +9,13 @@ Every pixel is pure black or white, with no antialiasing and no animations.
 ## Features
 
 - Private chats, groups and channels. A chat opens on its first unread message, and only the messages shown are marked as read.
-- Tabs: All, Favorites, Private, Groups, Channels and your Telegram folders. A new tab with chosen chats is a folder, so it appears on your other devices too; favorites stay on the phone. Tabs can be reordered and hidden; the app opens on the first one.
+- Tabs: All, Favorites, Private, Groups, Channels and your Telegram folders. A new tab with chosen chats is a folder, so it appears on your other devices too; favorites stay on the phone. Tabs can be reordered and hidden; the app opens on the first one. An icon chosen for a folder is shown on its tab and shared with your other devices.
 - Text messages, replies, copying, deleting, drafts shared with other devices, «sent» and «read» marks.
 - Buttons under messages: links, proxies and answers to bots. Games, payments and mini apps do not open.
 - Photos in black and white, full screen with zoom. Files such as PDF are downloaded, opened in another app or saved to Downloads. Videos open in another app.
 - Voice messages: listening at 1×, 1.5× and 2×, and recording.
 - Search across your chats, messages, and public groups and channels, which can be joined from their page; and search within a chat.
-- Proxies: MTProto, SOCKS5 and HTTP, set before logging in or later, from a `tg://` or `t.me` link or by hand. While a proxy is on, the app connects to Telegram only through it.
+- Proxies: MTProto, SOCKS5 and HTTP, set before logging in or later, from a `tg://` or `t.me` link or by hand. While a proxy is on, the app connects to Telegram only through it, and a shield on the main screen shows whether it works.
 - Notifications without Google services, over a connection the app keeps open itself.
 - Settings for text size, font weight, button corners, colors, lists, tab labels and vibration are shared with the other Ink apps.
 
@@ -67,13 +67,13 @@ Bundled components: TDLib (Boost Software License 1.0), OpenSSL 3 (Apache Licens
 Каждый пиксель чисто чёрный или белый, без сглаживания и анимаций.
 
 - Личные чаты, группы и каналы. Чат открывается на первом непрочитанном сообщении, прочитанными отмечаются только показанные.
-- Вкладки: «Все», «Избранное», «Личные», «Группы», «Каналы» и ваши папки Telegram. Новая вкладка с выбранными чатами — это папка, она появится и на других устройствах; избранное хранится на телефоне. Порядок вкладок можно менять, лишние скрыть; приложение открывается на первой.
+- Вкладки: «Все», «Избранное», «Личные», «Группы», «Каналы» и ваши папки Telegram. Новая вкладка с выбранными чатами — это папка, она появится и на других устройствах; избранное хранится на телефоне. Порядок вкладок можно менять, лишние скрыть; приложение открывается на первой. Значок, выбранный для папки, виден на вкладке и на других устройствах.
 - Текстовые сообщения, ответы, копирование, удаление, общие с другими устройствами черновики, отметки «отправлено» и «прочитано».
 - Кнопки под сообщениями: ссылки, прокси и ответы ботам. Игры, оплата и мини-приложения не открываются.
 - Фото в чёрно-белом, на весь экран и с увеличением. Файлы, например PDF, скачиваются, открываются в другом приложении или сохраняются в «Загрузки». Видео открываются в другом приложении.
 - Голосовые: слушать на 1×, 1,5× и 2× и записывать.
 - Поиск по своим чатам, сообщениям и публичным группам и каналам, куда можно вступить прямо с их страницы, и поиск внутри чата.
-- Прокси MTProto, SOCKS5 и HTTP: до входа или потом, по ссылке `tg://` и `t.me` или вручную. Пока прокси включён, приложение подключается к Telegram только через него.
+- Прокси MTProto, SOCKS5 и HTTP: до входа или потом, по ссылке `tg://` и `t.me` или вручную. Пока прокси включён, приложение подключается к Telegram только через него, а щит на главном экране показывает, есть ли связь.
 - Уведомления без сервисов Google: приложение само держит соединение.
 - Настройки размера текста, толщины шрифта, скругления кнопок, цветов, списков, подписей вкладок и вибрации — общие с другими приложениями Ink.
 

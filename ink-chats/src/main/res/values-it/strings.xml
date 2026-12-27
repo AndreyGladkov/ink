@@ -101,6 +101,9 @@
     <string name="tab_delete">Elimina la scheda</string>
     <string name="tab_delete_confirm">Eliminare? Le chat restano</string>
     <string name="tab_name">Nome della scheda</string>
+    <string name="tab_icon_letters">Aa</string>
+    <string name="tab_icon_none">Nessuna icona</string>
+    <string name="tab_icon_named">Icona: %1$s</string>
     <string name="tab_find_chat">Trova una chat</string>
     <string name="tab_nothing_found">Nessun risultato</string>
     <string name="tab_needs_name">Dai un nome alla scheda</string>

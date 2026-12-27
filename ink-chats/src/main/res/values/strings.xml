@@ -106,6 +106,9 @@
     <string name="tab_delete">Delete the tab</string>
     <string name="tab_delete_confirm">Delete? Chats stay</string>
     <string name="tab_name">Tab name</string>
+    <string name="tab_icon_letters">Aa</string>
+    <string name="tab_icon_none">No icon</string>
+    <string name="tab_icon_named">Icon: %1$s</string>
     <string name="tab_find_chat">Find a chat</string>
     <string name="tab_nothing_found">Nothing found</string>
     <string name="tab_needs_name">Give the tab a name</string>

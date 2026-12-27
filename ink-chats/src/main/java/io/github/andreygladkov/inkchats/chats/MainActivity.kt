@@ -73,6 +73,9 @@ class MainActivity : Activity() {
     /** The app opens on it, and the way back leads to it. */
     private val home get() = tabs.first()
     private val placeOnTab = HashMap<String, Long>()
+    private val hasRoomForProxy get() = resources.configuration.screenWidthDp >= ROOMY_WIDTH_DP
+    private val proxyIcon get() = if (session.isConnected) R.drawable.ic_proxy_on else R.drawable.ic_proxy_off
+    private val proxyState get() = getString(if (session.isConnected) R.string.proxy_connected else R.string.proxy_disconnected)
     private val backToStart = BackToStart(this) { tabBar.select(home) }
     private var isLoading = false
     private var reached = 0
@@ -164,20 +167,25 @@ class MainActivity : Activity() {
         if (!isSame) rows?.getOrNull(list.firstPosition)?.let { placeOnTab[tab.key] = it.chatId }
         tab = chosen
         backToStart.isAway = chosen.key != home.key
-        menu.actions = listOfNotNull(
-            InkAction(R.drawable.ic_search, getString(R.string.search)) { startActivity(SearchActivity.intent(this)) },
-            TabEditActivity.intent(this, chosen)?.let { edit -> InkAction(R.drawable.ic_edit, getString(R.string.tab_edit)) { editTab(edit) } },
-            InkAction(R.drawable.ic_add, getString(R.string.tab_new)) { editTab(TabEditActivity.create(this)) },
-            InkAction(R.drawable.ic_reorder, getString(R.string.tabs_arrange)) { startActivity(Intent(this, TabsActivity::class.java)) },
-            (chosen as? ChatTab.Folder)?.let { folder ->
-                InkAction(InkR.drawable.ic_delete, getString(R.string.tab_delete), getString(R.string.tab_delete_confirm)) { session.send(TdApi.DeleteChatFolder(folder.id, longArrayOf())) }
-            },
-        )
+        showMenu()
         if (!isSame) {
             rows = null
             reached = 0
         }
         if (session.isReady) show()
+    }
+
+    private fun showMenu() {
+        menu.actions = listOfNotNull(
+            InkAction(R.drawable.ic_search, getString(R.string.search)) { startActivity(SearchActivity.intent(this)) },
+            TabEditActivity.intent(this, tab)?.let { edit -> InkAction(R.drawable.ic_edit, getString(R.string.tab_edit)) { editTab(edit) } },
+            InkAction(R.drawable.ic_add, getString(R.string.tab_new)) { editTab(TabEditActivity.create(this)) },
+            InkAction(R.drawable.ic_reorder, getString(R.string.tabs_arrange)) { startActivity(Intent(this, TabsActivity::class.java)) },
+            (tab as? ChatTab.Folder)?.let { folder ->
+                InkAction(InkR.drawable.ic_delete, getString(R.string.tab_delete), getString(R.string.tab_delete_confirm)) { session.send(TdApi.DeleteChatFolder(folder.id, longArrayOf())) }
+            },
+            InkAction(proxyIcon, proxyState, onClick = ::openProxies).takeIf { session.hasProxy && !hasRoomForProxy },
+        )
     }
 
     @Suppress("DEPRECATION")
@@ -322,9 +330,10 @@ class MainActivity : Activity() {
     }
 
     private fun showProxy() {
-        proxy.isVisible = session.hasProxy
-        proxy.icon = if (session.isConnected) R.drawable.ic_proxy_on else R.drawable.ic_proxy_off
-        proxy.contentDescription = getString(if (session.isConnected) R.string.proxy_connected else R.string.proxy_disconnected)
+        proxy.isVisible = session.hasProxy && hasRoomForProxy
+        proxy.icon = proxyIcon
+        proxy.contentDescription = proxyState
+        showMenu()
     }
 
     private fun openProxies() = startActivity(Intent(this, ProxiesActivity::class.java))
@@ -333,6 +342,7 @@ class MainActivity : Activity() {
         const val STATE_TAB = "tab"
         const val REQUEST_TAB = 1
         const val MAX_TABS = 5
+        const val ROOMY_WIDTH_DP = 360
         const val PREF_ASKED = "asked_to_notify"
         const val NOTHING_LEFT = 404
         const val LOAD_COUNT = 50

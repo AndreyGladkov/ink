@@ -9,6 +9,7 @@ import io.github.andreygladkov.ink.A9_QUALIFIERS
 import io.github.andreygladkov.ink.SMALL_HEIGHT
 import io.github.andreygladkov.ink.SMALL_QUALIFIERS
 import io.github.andreygladkov.ink.SMALL_WIDTH
+import io.github.andreygladkov.ink.assertPureBlackAndWhite
 import io.github.andreygladkov.ink.contentRoot
 import io.github.andreygladkov.ink.find
 import io.github.andreygladkov.ink.inkPrefs
@@ -399,6 +400,46 @@ class TabsTest {
             seen += selectedTab(activity)
         }
         assertEquals(tabLabels(activity), seen)
+    }
+
+    private fun folderWithIcon(icon: String) =
+        telegram.update(TdApi.UpdateChatFolders(arrayOf(TdApi.ChatFolderInfo(5, name("Семья"), TdApi.ChatFolderIcon(icon), -1, false, false)), 0, false))
+
+    @Test
+    fun `a tab shows the icon of its folder, and letters while it has only the usual one`() {
+        folderWithIcon("Custom")
+        val activity = main()
+        fun tab() = tabBar(activity).find<InkButton>().single { it.contentDescription == "Семья" }.let { it.text.toString() to it.icon }
+        assertEquals("Сем" to 0, tab())
+        folderWithIcon("Home")
+        settle(activity)
+        assertEquals("" to R.drawable.ic_folder_home, tab())
+        assertDrawnBlackAndWhite(contentRoot(activity))
+    }
+
+    @Test
+    @Config(qualifiers = SMALL_QUALIFIERS)
+    fun `an icon is chosen for a tab, survives a restart of the editor and is kept while others change`() {
+        val home = FolderEdit.create("Семья", setOf(Samples.GROUP), "Home")
+        folders(5 to "Семья")
+        telegram.answer = { if (it is TdApi.GetChatFolder) home else null }
+        val controller = Robolectric.buildActivity(TabEditActivity::class.java, TabEditActivity.intent(TestChatsApp.get(), ChatTab.Folder(5, "Семья"))).setup()
+        val root = settle(controller.get(), SMALL_WIDTH, SMALL_HEIGHT)
+        fun icon(name: String) = root.find<InkButton>().filter { it.isShown && it.contentDescription == name }
+        root.save()
+        assertEquals("Home", telegram.sent<TdApi.EditChatFolder>().single().folder.icon?.name)
+        icon("Значок: Home").single().performClick()
+        settle(controller.get(), SMALL_WIDTH, SMALL_HEIGHT)
+        assertTrue(icon("Значок: Home").last().isSelected)
+        assertTrue(icon("Значок: Palette").single().run { height > 0 && width > 0 })
+        assertPureBlackAndWhite(drawn(root))
+        icon("Значок: Cat").single().performClick()
+        assertEquals(1, icon("Значок: Cat").size)
+
+        val saved = Bundle().also { controller.saveInstanceState(it) }
+        val restored = Robolectric.buildActivity(TabEditActivity::class.java, TabEditActivity.intent(TestChatsApp.get(), ChatTab.Folder(5, "Семья"))).setup(saved).get()
+        settle(restored).save()
+        assertEquals("Cat", telegram.sent<TdApi.EditChatFolder>().last().folder.icon?.name)
     }
 
     @Test

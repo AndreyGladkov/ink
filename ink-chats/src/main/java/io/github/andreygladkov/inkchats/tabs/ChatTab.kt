@@ -36,15 +36,15 @@ sealed interface ChatTab : InkTab {
     }
 
     /** A Telegram folder: the user's own tab, the same on all their devices. */
-    data class Folder(val id: Int, val name: String) : ChatTab {
+    data class Folder(val id: Int, val name: String, override val icon: Int = 0) : ChatTab {
         override val title get() = R.string.tab_own
-        override val icon get() = 0
         override val key get() = "folder$id"
         override val source: TdApi.ChatList get() = TdApi.ChatListFolder(id)
 
         override fun label(context: Context) = name
 
         override fun shortLabel(context: Context): String {
+            if (icon != 0) return ""
             val end = name.offsetByCodePoints(0, minOf(SHORT_LENGTH, name.codePointCount(0, name.length)))
             return name.substring(0, end).trim()
         }
@@ -56,6 +56,6 @@ sealed interface ChatTab : InkTab {
         private const val SHORT_LENGTH = 3
 
         fun all(store: ChatStore): List<ChatTab> =
-            listOf(Kind.ALL, Kind.FAVORITES, Kind.PRIVATE) + store.folders.map { Folder(it.id, it.name.text.text) } + listOf(Kind.GROUPS, Kind.CHANNELS)
+            listOf(Kind.ALL, Kind.FAVORITES, Kind.PRIVATE) + store.folders.map { Folder(it.id, it.name.text.text, FolderIcons.of(it.icon?.name)) } + listOf(Kind.GROUPS, Kind.CHANNELS)
     }
 }

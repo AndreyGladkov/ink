@@ -101,6 +101,9 @@
     <string name="tab_delete">Usuń kartę</string>
     <string name="tab_delete_confirm">Usunąć? Czaty zostaną</string>
     <string name="tab_name">Nazwa karty</string>
+    <string name="tab_icon_letters">Aa</string>
+    <string name="tab_icon_none">Bez ikony</string>
+    <string name="tab_icon_named">Ikona: %1$s</string>
     <string name="tab_find_chat">Znajdź czat</string>
     <string name="tab_nothing_found">Nic nie znaleziono</string>
     <string name="tab_needs_name">Nadaj karcie nazwę</string>

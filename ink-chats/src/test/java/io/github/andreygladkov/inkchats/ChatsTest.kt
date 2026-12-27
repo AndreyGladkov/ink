@@ -127,12 +127,23 @@ class ChatsTest {
 
     @Test
     @Config(qualifiers = SMALL_QUALIFIERS)
+    fun `a small screen names the proxy in the menu, where the page number keeps its room`() {
+        logIn()
+        telegram.update(TdApi.UpdateConnectionState(TdApi.ConnectionStateReady()))
+        telegram.update(TdApi.UpdateOption("enabled_proxy_id", TdApi.OptionValueInteger(3)))
+        val root = contentRoot(Robolectric.buildActivity(MainActivity::class.java).setup().get())
+        settle(root, SMALL_WIDTH, SMALL_HEIGHT)
+        assertTrue(root.find<InkButton>().none { it.isShown && it.contentDescription == "Есть связь через прокси" })
+        assertTrue(root.menuItem("Есть связь через прокси").isShown)
+    }
+
+    @Test
     fun `a shield says that a proxy is on and whether it works`() {
         logIn()
         telegram.update(TdApi.UpdateConnectionState(TdApi.ConnectionStateReady()))
         val root = contentRoot(Robolectric.buildActivity(MainActivity::class.java).setup().get())
         fun shield(): String? {
-            settle(root, SMALL_WIDTH, SMALL_HEIGHT)
+            settle(root)
             return root.find<InkButton>().filter { it.isShown }.map { it.contentDescription?.toString() }.singleOrNull { it?.endsWith("через прокси") == true }
         }
         assertEquals(null, shield())

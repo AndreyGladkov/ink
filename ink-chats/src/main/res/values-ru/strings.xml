@@ -101,6 +101,9 @@
     <string name="tab_delete">Удалить вкладку</string>
     <string name="tab_delete_confirm">Удалить? Чаты останутся</string>
     <string name="tab_name">Название вкладки</string>
+    <string name="tab_icon_letters">Аа</string>
+    <string name="tab_icon_none">Без значка</string>
+    <string name="tab_icon_named">Значок: %1$s</string>
     <string name="tab_find_chat">Найти чат</string>
     <string name="tab_nothing_found">Ничего не найдено</string>
     <string name="tab_needs_name">Дайте вкладке название</string>
