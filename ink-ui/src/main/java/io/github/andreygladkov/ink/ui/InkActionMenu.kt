@@ -6,6 +6,7 @@ import android.graphics.Paint
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.view.WindowInsets
 import android.widget.LinearLayout
 import android.widget.PopupWindow
 import androidx.annotation.DrawableRes
@@ -64,9 +65,11 @@ class InkActionMenu(
 
     private fun open() {
         if (actions.isEmpty()) return
-        val rows = actions.map { row(it, isAsking = actions.size == 1) }
-        val block = InkActionBlock(context, rows)
-        block.measure(MeasureSpec.UNSPECIFIED, MeasureSpec.UNSPECIFIED)
+        open(actions)
+    }
+
+    private fun open(shown: List<InkAction>) {
+        val block = fitting(shown)
         val margin = (MARGIN_DP * density).roundToInt()
         isSelected = true
         popup = PopupWindow(block, block.measuredWidth, block.measuredHeight, true).apply {
@@ -79,6 +82,25 @@ class InkActionMenu(
             showAsDropDown(this@InkActionMenu, if (isAtStart) margin else -margin, -(this@InkActionMenu.height + block.measuredHeight + margin / 2),
                 if (isAtStart) Gravity.START else Gravity.END)
         }
+    }
+
+    /** What does not fit over the row waits behind the last line of the block. */
+    private fun fitting(shown: List<InkAction>): View {
+        val room = roomAbove()
+        val whole = block(shown.map { row(it, isAsking = actions.size == 1) })
+        if (whole.measuredHeight <= room || shown.size <= 2) return whole
+        return (shown.size - 1 downTo 1).firstNotNullOfOrNull { count ->
+            val rest = InkAction(R.drawable.ic_more, context.getString(R.string.more_rest)) { open(shown.drop(count)) }
+            block((shown.take(count) + rest).map { row(it, isAsking = false) }).takeIf { it.measuredHeight <= room || count == 1 }
+        } ?: whole
+    }
+
+    private fun block(rows: List<View>) = InkActionBlock(context, rows).apply { measure(MeasureSpec.UNSPECIFIED, MeasureSpec.UNSPECIFIED) }
+
+    private fun roomAbove(): Int {
+        val at = IntArray(2).also(::getLocationInWindow)
+        val bars = rootWindowInsets?.getInsets(WindowInsets.Type.systemBars())?.top ?: 0
+        return at[1] - bars - (MARGIN_DP * density).roundToInt() / 2
     }
 
     private fun row(action: InkAction, isAsking: Boolean) = InkButton(context).apply {
