@@ -15,6 +15,7 @@ import io.github.andreygladkov.ink.ui.InkHeader
 import io.github.andreygladkov.ink.ui.InkPagedList
 import io.github.andreygladkov.ink.ui.InkTextView
 import io.github.andreygladkov.inkbrowser.R
+import io.github.andreygladkov.inkbrowser.privateIme
 import kotlin.math.roundToInt
 import io.github.andreygladkov.ink.R as InkR
 
@@ -66,14 +67,14 @@ fun optionRow(context: Context, option: Option, isChosen: Boolean, isMultiple: B
 
 /** A long list over the whole screen, opened on the page of the chosen option, with a field to find one by its name. */
 @SuppressLint("ViewConstructor")
-class OptionList(context: Context, private val question: Question.Choice) : LinearLayout(context) {
+class OptionList(context: Context, private val question: Question.Choice, isPrivate: Boolean) : LinearLayout(context) {
     private val picks = OptionPicks(question)
     private val list = InkPagedList(context)
     private var shown = question.options
     private val field = InkEditText(context).apply {
         isBordered = true
         hint = context.getString(if (question.typed == null) R.string.prompt_find else R.string.prompt_find_color)
-        imeOptions = EditorInfo.IME_ACTION_DONE or EditorInfo.IME_FLAG_NO_EXTRACT_UI
+        imeOptions = EditorInfo.IME_ACTION_DONE or EditorInfo.IME_FLAG_NO_EXTRACT_UI or privateIme(isPrivate)
         doAfterTextChanged { find(it.toString()) }
         setOnEditorActionListener { _, _, _ ->
             context.getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(windowToken, 0)

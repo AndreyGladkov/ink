@@ -44,7 +44,7 @@ android {
     }
 
     androidResources {
-        localeFilters += listOf("en", "ru")
+        localeFilters += listOf("en", "ru", "de", "fr", "es", "it", "pl")
         // The default pattern leaves out folders starting with an underscore, such as an extension's _locales.
         ignoreAssetsPattern = "!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~"
     }

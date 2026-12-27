@@ -17,6 +17,7 @@ import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkEditText
 import io.github.andreygladkov.ink.ui.InkTextView
 import io.github.andreygladkov.inkbrowser.R
+import io.github.andreygladkov.inkbrowser.privateIme
 import kotlin.math.roundToInt
 import io.github.andreygladkov.ink.R as InkR
 
@@ -32,6 +33,9 @@ class PromptPanel(context: Context, private val onChooseFile: (Question.Files) -
         setOnClickListener { if (question is Question.Choice || question is Question.Files) cancel() }
     }
 
+    /** Of the page whose question it is. */
+    var isPrivate = false
+
     fun show(asked: Question?) {
         if (asked === question) return
         if (question != null) keyboard().hideSoftInputFromWindow(windowToken, 0)
@@ -40,7 +44,7 @@ class PromptPanel(context: Context, private val onChooseFile: (Question.Files) -
         removeAllViews()
         isVisible = asked != null
         when (asked) {
-            is Question.Choice -> if (asked.options.size > SHORT_LIST || asked.typed != null) fill(OptionList(context, asked)) else showChoice(asked)
+            is Question.Choice -> if (asked.options.size > SHORT_LIST || asked.typed != null) fill(OptionList(context, asked, isPrivate)) else showChoice(asked)
             is Question.Message -> showMessage(asked)
             is Question.Moment -> showMoment(asked, isTimeAsked = !asked.request.kind.hasDay)
             is Question.Files -> showFiles(asked)
@@ -114,7 +118,7 @@ class PromptPanel(context: Context, private val onChooseFile: (Question.Files) -
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
             typeface = font
         }
-        imeOptions = (if (asked.isSecret || asked.hint == null) EditorInfo.IME_ACTION_DONE else EditorInfo.IME_ACTION_NEXT) or EditorInfo.IME_FLAG_NO_EXTRACT_UI
+        imeOptions = (if (asked.isSecret || asked.hint == null) EditorInfo.IME_ACTION_DONE else EditorInfo.IME_ACTION_NEXT) or EditorInfo.IME_FLAG_NO_EXTRACT_UI or privateIme(isPrivate)
         setText(asked.value)
         setSelection(text.length)
     }

@@ -18,6 +18,8 @@ import io.github.andreygladkov.ink.ui.iconButton
 import io.github.andreygladkov.inkbrowser.Browser
 import io.github.andreygladkov.inkbrowser.InkDisplay
 import io.github.andreygladkov.inkbrowser.R
+import io.github.andreygladkov.inkbrowser.hideFromRecents
+import io.github.andreygladkov.inkbrowser.tabs.Tab
 import io.github.andreygladkov.ink.R as InkR
 
 /** The open tabs, the bookmarks and the history. */
@@ -46,6 +48,7 @@ class LibraryActivity : InkPagedActivity() {
 
     override fun onStart() {
         super.onStart()
+        hideFromRecents(browser.tabs.all.any { it.isPrivate })
         browser.downloads.listen(onDownload)
         onDownload()
     }
@@ -81,14 +84,26 @@ class LibraryActivity : InkPagedActivity() {
     }
 
     private fun InkPagedItems.addTabs() {
+        item {
+            InkSettings.rowButton(this@LibraryActivity, getString(R.string.tab_new_private)) {
+                browser.openBlank(isPrivate = true)
+                finish()
+            }
+        }
         val tabs = browser.tabs.all.filterNot { it.isBlank }
         if (tabs.isEmpty()) return hint(R.string.tabs_empty)
         tabs.forEach { tab ->
             item {
-                row(tab.name, tab.url, R.string.tab_close, isChosen = tab === browser.tabs.current, onOpen = { browser.select(tab) }) { browser.close(tab) }
+                row(tab.name, tab.url, R.string.tab_close, note = noteOn(tab), isChosen = tab === browser.tabs.current, onOpen = { browser.select(tab) }) { browser.close(tab) }
             }
         }
     }
+
+    private fun noteOn(tab: Tab) = listOfNotNull(
+        getString(R.string.tab_private).takeIf { tab.isPrivate },
+        getString(R.string.tab_recording).takeIf { browser.isRecording(tab) },
+        getString(R.string.tab_playing).takeIf { browser.isPlaying(tab) },
+    ).joinToString(" · ").ifEmpty { null }
 
     private fun InkPagedItems.addHistory() {
         val history = browser.places.history()
@@ -126,8 +141,8 @@ class LibraryActivity : InkPagedActivity() {
 
     private fun InkPagedItems.hint(text: Int) = item { InkSettings.hint(this@LibraryActivity, getString(text)) }
 
-    private fun row(title: String, url: String, remove: Int, isChosen: Boolean, onOpen: () -> Unit, onRemove: () -> Unit) =
-        removable(PageNameView(this, title, InkDisplay.hostOf(url) ?: url, isChosen).apply {
+    private fun row(title: String, url: String, remove: Int, isChosen: Boolean, note: String? = null, onOpen: () -> Unit, onRemove: () -> Unit) =
+        removable(PageNameView(this, title, listOfNotNull(note, InkDisplay.hostOf(url) ?: url).joinToString(" · "), isChosen).apply {
             setOnClickListener {
                 onOpen()
                 finish()

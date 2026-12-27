@@ -1,23 +1,24 @@
 package io.github.andreygladkov.inkbrowser
 
-import java.net.URLEncoder
-
 object Address {
-    private const val SEARCH = "https://duckduckgo.com/?q="
     private val LOCAL = Regex("""^(localhost|\d{1,3}(\.\d{1,3}){3})([:/?#].*)?$""", RegexOption.IGNORE_CASE)
     private val SCHEME = Regex("^(https?|about|file|view-source):.*", RegexOption.IGNORE_CASE)
+    private val MOBILE_HOST = Regex("""^(https?://)(?:(?:m|mobile)\.([^/?#:.]+\.[^/?#:]+)|([^/?#:.]+\.)m\.([^/?#:.]+\.[^/?#:]+))""", RegexOption.IGNORE_CASE)
     private val HOST = Regex("""^(localhost|\d{1,3}(\.\d{1,3}){3}|[^\s/:?#.]+(\.[^\s/:?#.]+)*\.\p{L}{2,})(:\d+)?([/?#]\S*)?$""", RegexOption.IGNORE_CASE)
 
-    /** What was typed as an address to open: itself, with https when it names a site, or a search for it. Routers and other devices on the network seldom have https. */
-    fun of(typed: String): String {
+    /** What was typed as an address to open: itself, with https when it names a site, or a search for it with [engine]. Routers and other devices on the network seldom have https. */
+    fun of(typed: String, engine: SearchEngine): String {
         val text = typed.trim()
         return when {
             SCHEME.matches(text) && ' ' !in text -> text
             HOST.matches(text) && LOCAL.matches(text) -> "http://$text"
             HOST.matches(text) -> "https://$text"
-            else -> SEARCH + URLEncoder.encode(text, "UTF-8")
+            else -> engine.search(text)
         }
     }
+
+    /** The same page of the site for computers, where the address itself is of the one for phones. */
+    fun ofDesktop(url: String): String = MOBILE_HOST.replace(url) { found -> found.groupValues.drop(1).joinToString("") }
 
     fun isSameSite(url: String?, other: String): Boolean = url != null && hostIn(url) == hostIn(other)
 

@@ -1,23 +1,29 @@
 package io.github.andreygladkov.inkbrowser
 
 import android.app.Activity
-import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.os.Handler
+import android.os.Looper
 import android.text.format.Formatter
 import android.util.AtomicFile
 import android.widget.Toast
+import androidx.core.content.edit
 import androidx.core.net.toUri
+import io.github.andreygladkov.ink.inkPrefs
 import io.github.andreygladkov.inkbrowser.downloads.Downloads
 import io.github.andreygladkov.inkbrowser.downloads.FileOffer
 import io.github.andreygladkov.inkbrowser.places.Places
+import io.github.andreygladkov.inkbrowser.playback.CallService
+import io.github.andreygladkov.inkbrowser.playback.Playback
 import io.github.andreygladkov.inkbrowser.prompts.FileRequest
 import io.github.andreygladkov.inkbrowser.prompts.PagePrompts
 import io.github.andreygladkov.inkbrowser.tabs.Tab
 import io.github.andreygladkov.inkbrowser.tabs.Tabs
 import org.mozilla.geckoview.GeckoSession
+import org.mozilla.geckoview.GeckoWebExecutor
 import org.mozilla.geckoview.WebExtension
 import org.mozilla.geckoview.WebRequest
 import org.mozilla.geckoview.WebResponse
@@ -30,24 +36,43 @@ import kotlin.concurrent.thread
 class Browser private constructor(val context: Context) {
     interface Screen {
         fun onPageChanged()
-        fun onDownloadStarted()
+        fun askToNotify(onAnswered: () -> Unit = {})
         val activity: Activity
     }
 
-    private val engine by lazy { Engine(context) }
+    private val startedEngine = lazy { Engine(context, textPercent) }
+    private val engine by startedEngine
+    private val main = Handler(Looper.getMainLooper())
     private val file = AtomicFile(File(context.filesDir, "tabs.json"))
     private val live = LinkedHashMap<Long, LivePage>(0, 0.75f, true)
     private var inkDisplayExtension: WebExtension? = null
     private var isReady = false
+    private var openAfterClearing: (() -> Unit)? = null
     private var wasStopped: Long? = null
 
     val places = Places(context)
     val inkDisplay = InkDisplay(context)
     val fileRequest = FileRequest(context)
-    val location = SiteLocation(context) { url, value -> engine.keepLocationAnswer(url, value) }
+    val android = AndroidPermissions(context)
+    private val location = SiteLocation(context, android) { url, value -> engine.keepLocationAnswer(url, value, isPrivate = false) }
+    private var privateLocation = newPrivateLocation()
+    val media = MediaAccess(context, android)
+    val playback = Playback(context)
     val downloads = Downloads(context)
     val tabs: Tabs = restore()
     var screen: Screen? = null
+
+    var searchEngine: SearchEngine
+        get() = context.inkPrefs().getString(PREF_SEARCH, null).let { kept -> SearchEngine.entries.find { it.name == kept } } ?: SearchEngine.DUCKDUCKGO
+        set(value) = context.inkPrefs().edit { putString(PREF_SEARCH, value.name) }
+
+    /** How large the sites' text is beside what they ask for. */
+    var textPercent: Int
+        get() = context.inkPrefs().getInt(PREF_TEXT, TEXT_PERCENTS.first())
+        set(value) {
+            context.inkPrefs().edit { putInt(PREF_TEXT, value) }
+            if (startedEngine.isInitialized()) engine.scaleText(value)
+        }
 
     /** The current tab's page; null while there is nothing to show, or the engine is still to take the extension in. */
     val current: LivePage? get() = live[tabs.current.id]
@@ -62,6 +87,10 @@ class Browser private constructor(val context: Context) {
     /** The tab keeps the address of the page still in it until another takes its place. */
     fun open(url: String, withoutHttps: String? = null) {
         val tab = tabs.current
+        if (isClearing && !tab.isBlank) {
+            openAfterClearing = { if (tab === tabs.current) open(url, withoutHttps) }
+            return
+        }
         wasStopped = null
         tab.withoutHttps = withoutHttps
         if (current?.hasPage != true) {
@@ -75,13 +104,13 @@ class Browser private constructor(val context: Context) {
         screen?.onPageChanged()
     }
 
-    fun openInNewTab(url: String) {
-        if (!tabs.current.isBlank) tabs.openBlank()
+    fun openInNewTab(url: String, isPrivate: Boolean = tabs.current.isPrivate) {
+        tabs.openBlank(isPrivate)
         open(url)
     }
 
-    fun openBlank() {
-        tabs.openBlank()
+    fun openBlank(isPrivate: Boolean = false) {
+        tabs.openBlank(isPrivate)
         showCurrent()
     }
 
@@ -93,6 +122,7 @@ class Browser private constructor(val context: Context) {
     fun close(tab: Tab) {
         tabs.close(tab)
         live.remove(tab.id)?.session?.close()
+        if (tab.isPrivate && tabs.all.none { it.isPrivate && !it.isBlank }) privateLocation = newPrivateLocation()
         showCurrent()
     }
 
@@ -113,6 +143,7 @@ class Browser private constructor(val context: Context) {
 
     /** False when there is nothing before this page, not even the tab it was opened from. */
     fun goBack(): Boolean {
+        if (isClearing) return true
         val tab = tabs.current
         val page = current
         if (page != null && page.hasPage && page.opening.isAwaited) page.stop()
@@ -146,7 +177,7 @@ class Browser private constructor(val context: Context) {
     }
 
     fun saveImage(page: LivePage, url: String) {
-        engine.web.fetch(WebRequest.Builder(url).referrer(page.tab.url).build()).accept({ response ->
+        engine.web.fetch(WebRequest.Builder(url).referrer(page.tab.url).build(), if (page.tab.isPrivate) GeckoWebExecutor.FETCH_FLAGS_PRIVATE else GeckoWebExecutor.FETCH_FLAGS_NONE).accept({ response ->
             val body = response?.body
             if (body == null || response.statusCode !in 200..299) onSaveFailed() else save(FileOffer.of(response.uri, response.headers), body)
         }) { onSaveFailed() }
@@ -156,7 +187,7 @@ class Browser private constructor(val context: Context) {
 
     private fun save(offer: FileOffer, body: InputStream) {
         downloads.start(offer, body)
-        screen?.onDownloadStarted()
+        screen?.askToNotify()
     }
 
     private fun onSaveFailed() = Toast.makeText(context, R.string.save_failed, Toast.LENGTH_LONG).show()
@@ -167,25 +198,136 @@ class Browser private constructor(val context: Context) {
         screen?.onPageChanged()
     }
 
-    /** Links that are no pages, such as mailto: and tel:, belong to other apps, which open only for a tap on the page being read. */
+    /** Links that are no pages, such as mailto: and intent:, belong to other apps, which open only for a tap on the page being read. */
     fun openElsewhere(page: LivePage, url: String, isTapped: Boolean): Boolean {
-        val scheme = url.toUri().scheme?.lowercase()
-        if (scheme !in OTHER_APPS) return false
-        if (!isTapped || page.tab !== tabs.current || screen == null) return true
-        try {
-            context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        } catch (_: ActivityNotFoundException) {
+        if (!AppLink.isForApps(url)) return false
+        val link = AppLink.of(url, context.packageName)
+        val canLeave = isTapped && page.tab === tabs.current && screen != null
+        if (canLeave && link.intent?.let(::start) == true) {
+            leaveEmpty(page)
+            return true
         }
+        val instead = link.webInstead
+        if (instead != null) main.post {
+            if (live[page.tab.id] !== page || instead == page.tab.url || page.fallBack(instead)) return@post
+            if (canLeave) Toast.makeText(context, R.string.prompt_no_app, Toast.LENGTH_LONG).show()
+            leaveEmpty(page)
+        }
+        else if (canLeave && link.instead?.let { start(Intent(Intent.ACTION_VIEW, it.toUri())) } != true) Toast.makeText(context, R.string.prompt_no_app, Toast.LENGTH_LONG).show()
+        if (instead == null) leaveEmpty(page)
         return true
     }
 
-    fun askAndroidForLocation(onAnswer: (Boolean) -> Unit) = location.askAndroid(screen?.activity, onAnswer)
+    /** A tab opened only to lead to another app has nothing to show after it. */
+    private fun leaveEmpty(page: LivePage) = main.post { if (page.isEmpty && page.tab.openerId?.let(tabs::find) != null) close(page.tab) }
 
-    /** A page already following the phone goes on being told where it is, whatever the engine keeps, until it is loaded again. */
-    fun changeLocation(url: String, isAllowed: Boolean, activity: Activity) = location.change(url, isAllowed, activity) {
-        if (!isAllowed) live.values.filter { SiteLocation.isSameSite(it.tab.url, url) }.forEach { it.session.reload() }
+    /** The site makes up the intent, and Android has many ways to turn one down. */
+    private fun start(intent: Intent): Boolean = try {
+        context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        true
+    } catch (_: RuntimeException) {
+        false
+    }
+
+    private fun newPrivateLocation() = SiteLocation(context, android) { url, value -> engine.keepLocationAnswer(url, value, isPrivate = true) }
+
+    /** What a site was answered in a private tab is forgotten with the last of them. */
+    fun locationOf(tab: Tab) = if (tab.isPrivate) privateLocation else location
+
+    fun askAndroidForLocation(tab: Tab, onAnswer: (Boolean) -> Unit) = locationOf(tab).askAndroid(screen?.activity, onAnswer)
+
+    /** GeckoView 162 brings this through the page last opened and not the one that asks, so whose it is cannot be told here; the site's own question comes from the right one. */
+    fun askAndroidForMedia(permissions: List<String>, onAnswer: (Boolean) -> Unit) = media.ask(screen?.activity, permissions, onAnswer)
+
+    /** Whether a page out of sight has the camera or the microphone on. */
+    val isRecordingElsewhere get() = live.values.any { it.isRecording && it.tab !== tabs.current }
+
+    /** Not by the tab's id, as that would count as a use of its page. */
+    private fun pageOf(tab: Tab) = live.values.find { it.tab === tab }
+
+    fun isRecording(tab: Tab) = pageOf(tab)?.isRecording == true
+
+    fun isPlaying(tab: Tab) = pageOf(tab)?.isPlaying == true
+
+    val hasCameraOn get() = live.values.any { it.hasCameraOn }
+    val hasMicrophoneOn get() = live.values.any { it.hasMicrophoneOn }
+    var onRecording: (() -> Unit)? = null
+
+    /** The pages in a call are closed, as a site cannot be made to let go of the camera otherwise; they load again when looked at. */
+    fun stopRecording() {
+        live.values.filter { it.isRecording }.forEach {
+            live.remove(it.tab.id)
+            it.session.close()
+        }
+        onRecordingChanged()
+        if (screen != null) showCurrent() else onSoundChanged()
+    }
+
+    /** Android lets only a service begun while the app is on the screen go on hearing and seeing after it left. */
+    fun onRecordingChanged() {
+        onRecording?.invoke()
+        if (hasCameraOn || hasMicrophoneOn) screen?.let {
+            CallService.start(context)
+            it.askToNotify(::showCallAgain)
+        }
         screen?.onPageChanged()
     }
+
+    /** Android does not bring out by itself a notification that was shown before it was allowed. */
+    private fun showCallAgain() {
+        if (screen != null && (hasCameraOn || hasMicrophoneOn)) CallService.start(context)
+    }
+
+    fun onSoundChanged() = playback.follow(live.values.lastOrNull { it.isPlaying }?.sound) { gone -> live.values.none { it.sound === gone } }
+
+    fun changeDesktop() {
+        current?.changeDesktop()
+        screen?.onPageChanged()
+    }
+
+    /** A page already following the phone goes on being told where it is, whatever the engine keeps, until it is loaded again. */
+    fun changeLocation(tab: Tab, isAllowed: Boolean, activity: Activity) = locationOf(tab).change(tab.url, isAllowed, activity) {
+        if (!isAllowed) live.values.filter { it.tab.isPrivate == tab.isPrivate && SiteLocation.isSameSite(it.tab.url, tab.url) }.forEach { it.session.reload() }
+        screen?.onPageChanged()
+    }
+
+    /** Null while nothing is being cleared. */
+    private var onCleared: MutableList<(Boolean) -> Unit>? = null
+    val isClearing get() = onCleared != null
+
+    /** One clearing at a time: asked for again, it tells its end to both. The pages are let go of first, as an open one would write back what it still remembers. */
+    fun clearSiteData(onDone: (Boolean) -> Unit) {
+        onCleared?.let { return it.plusAssign(onDone) }
+        onCleared = mutableListOf(onDone)
+        live.values.forEach { it.session.flushSessionState() }
+        main.postDelayed(::clearWithoutPages, FLUSH_MS)
+    }
+
+    private fun clearWithoutPages() {
+        live.values.forEach { it.session.close() }
+        live.clear()
+        onSoundChanged()
+        screen?.onPageChanged()
+        engine.clearSiteData().accept({ finishClearing(true) }) { finishClearing(false) }
+    }
+
+    private fun finishClearing(isCleared: Boolean) {
+        val told = onCleared.orEmpty()
+        val awaited = openAfterClearing
+        onCleared = null
+        openAfterClearing = null
+        showCurrent()
+        awaited?.invoke()
+        told.forEach { it(isCleared) }
+    }
+
+    fun share(tab: Tab, text: String, title: String?): Boolean {
+        if (tab !== tabs.current || screen == null) return false
+        Sharing.send(context, text, title)
+        return true
+    }
+
+    fun later(run: () -> Unit) = main.post(run)
 
     fun onChanged(page: LivePage) {
         if (page.tab === tabs.current) screen?.onPageChanged()
@@ -196,6 +338,8 @@ class Browser private constructor(val context: Context) {
         live.remove(page.tab.id)
         page.session.close()
         if (page.tab === tabs.current) wasStopped = page.tab.id
+        onSoundChanged()
+        onRecording?.invoke()
         screen?.onPageChanged()
     }
 
@@ -223,9 +367,11 @@ class Browser private constructor(val context: Context) {
 
     private fun showCurrent() {
         val tab = tabs.current
-        if (isReady && !tab.isBlank && live[tab.id] == null && !isCurrentStopped) bringUp(tab)
+        if (isReady && !isClearing && !tab.isBlank && live[tab.id] == null && !isCurrentStopped) bringUp(tab)
         live.forEach { (id, page) -> page.session.setActive(id == tab.id) }
         letGoOfOldest()
+        onSoundChanged()
+        onRecording?.invoke()
         screen?.onPageChanged()
     }
 
@@ -240,9 +386,11 @@ class Browser private constructor(val context: Context) {
         live[tab.id] = page
     }
 
+    /** A private page stays, as the engine forgets all that private pages keep once the last of them is closed, and so does one that plays or is in a call. */
     private fun letGoOfOldest() {
-        val spare = live.values.filter { it.tab !== tabs.current }
-        spare.take((live.size - MAX_LIVE).coerceAtLeast(0)).forEach { page ->
+        val ordinary = live.values.filterNot { it.tab.isPrivate }
+        val spare = ordinary.filter { it.tab !== tabs.current && !it.isPlaying && !it.isRecording }
+        spare.take((ordinary.size - MAX_LIVE).coerceAtLeast(0)).forEach { page ->
             live.remove(page.tab.id)
             page.session.close()
         }
@@ -251,7 +399,11 @@ class Browser private constructor(val context: Context) {
     companion object {
         /** Pages kept in memory; the others are loaded again from what is kept of them. */
         private const val MAX_LIVE = 4
-        private val OTHER_APPS = setOf("mailto", "tel", "sms", "smsto", "geo", "tg", "market")
+        /** Time for the engine to tell the pages' last state, of whose end it says nothing. */
+        private const val FLUSH_MS = 500L
+        private const val PREF_SEARCH = "search_engine"
+        private const val PREF_TEXT = "site_text_percent"
+        val TEXT_PERCENTS = listOf(100, 115, 130, 150, 175)
 
         @Volatile private var shared: Browser? = null
 

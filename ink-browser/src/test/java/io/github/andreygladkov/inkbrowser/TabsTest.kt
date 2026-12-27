@@ -61,5 +61,38 @@ class TabsTest {
     }
 
     @Test
+    fun `nothing is kept of a private tab nor of those it opens`() {
+        val page = open("https://a.com")
+        val secret = tabs.openBlank(isPrivate = true).apply { url = "https://secret.com" }
+        assertTrue(tabs.openFrom(secret, "https://secret.com/2").isPrivate)
+        val kept = tabs.toJson()
+        assertTrue("secret" !in kept)
+        assertEquals(page.url, Tabs.fromJson(kept).current.url)
+    }
+
+    @Test
+    fun `a blank tab gives way to one of the other kind`() {
+        val blank = tabs.openBlank(isPrivate = true)
+        assertTrue(blank.isPrivate && tabs.all == listOf(blank))
+        assertTrue(!tabs.openBlank().isPrivate && tabs.all.size == 1)
+    }
+
+    @Test
+    fun `the site for computers stays with the tab`() {
+        open("https://a.com").isDesktop = true
+        assertTrue(tabs.openFrom(tabs.current, "https://a.com/2").isDesktop)
+        assertTrue(Tabs.fromJson(tabs.toJson()).all.all { it.isDesktop })
+    }
+
+    @Test
+    fun `a window a page writes into is no blank tab and is not kept`() {
+        val opener = tabs.openBlank(isPrivate = true).apply { url = "https://a.com" }
+        val window = tabs.openFrom(opener, "")
+        tabs.openBlank()
+        assertTrue(window in tabs.all && !window.isBlank)
+        assertTrue("about:blank" !in tabs.apply { openFrom(open("https://b.com"), "") }.toJson())
+    }
+
+    @Test
     fun `a spoiled file gives an empty start`() = listOf("", "{}", "[1", """{"tabs":[{"id":1}]}""").forEach { assertTrue(Tabs.fromJson(it).current.isBlank) }
 }

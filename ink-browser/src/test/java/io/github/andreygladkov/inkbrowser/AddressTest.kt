@@ -19,7 +19,26 @@ class AddressTest {
             "погода" to "https://duckduckgo.com/?q=%D0%BF%D0%BE%D0%B3%D0%BE%D0%B4%D0%B0",
             "что такое e.g." to "https://duckduckgo.com/?q=%D1%87%D1%82%D0%BE+%D1%82%D0%B0%D0%BA%D0%BE%D0%B5+e.g.",
             "3.14" to "https://duckduckgo.com/?q=3.14",
-        ).forEach { (typed, opened) -> assertEquals(opened, Address.of(typed)) }
+        ).forEach { (typed, opened) -> assertEquals(opened, Address.of(typed, SearchEngine.DUCKDUCKGO)) }
+    }
+
+    @Test
+    fun `words go to the chosen search and addresses do not`() {
+        assertEquals("https://yandex.ru/search/?text=a%26b", Address.of("a&b", SearchEngine.YANDEX))
+        assertEquals("https://www.google.com/search?q=1+%2B+1", Address.of("1 + 1", SearchEngine.GOOGLE))
+        assertEquals("https://example.com", Address.of("example.com", SearchEngine.GOOGLE))
+    }
+
+    @Test
+    fun `the address for phones leads to the one for computers`() {
+        mapOf(
+            "https://m.vk.com/a?b=m.c.d" to "https://vk.com/a?b=m.c.d",
+            "https://ru.m.wikipedia.org/wiki/A" to "https://ru.wikipedia.org/wiki/A",
+            "http://mobile.example.co.uk" to "http://example.co.uk",
+            "https://m.com/x" to "https://m.com/x",
+            "https://example.com/m.html" to "https://example.com/m.html",
+            "https://team.example.com" to "https://team.example.com",
+        ).forEach { (phone, computer) -> assertEquals(computer, Address.ofDesktop(phone)) }
     }
 
     @Test

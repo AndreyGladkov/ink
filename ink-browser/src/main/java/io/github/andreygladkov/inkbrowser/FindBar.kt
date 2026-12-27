@@ -38,7 +38,7 @@ class FindBar(context: Context, private val onClosed: () -> Unit) : LinearLayout
         isBordered = true
         hint = context.getString(R.string.find)
         contentDescription = hint
-        imeOptions = EditorInfo.IME_ACTION_SEARCH or EditorInfo.IME_FLAG_NO_EXTRACT_UI
+        imeOptions = IME
         setOnEditorActionListener { _, _, _ ->
             seekTyped()
             hideKeyboard()
@@ -80,7 +80,8 @@ class FindBar(context: Context, private val onClosed: () -> Unit) : LinearLayout
         }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
     }
 
-    fun open(words: Words) {
+    fun open(words: Words, isPrivate: Boolean) {
+        field.imeOptions = IME or privateIme(isPrivate)
         page = words
         isVisible = true
         field.setText("")
@@ -168,6 +169,7 @@ class FindBar(context: Context, private val onClosed: () -> Unit) : LinearLayout
     }
 
     private companion object {
+        const val IME = EditorInfo.IME_ACTION_SEARCH or EditorInfo.IME_FLAG_NO_EXTRACT_UI
         const val PADDING_DP = 12f
         const val SEEK_AFTER_MS = 400L
     }

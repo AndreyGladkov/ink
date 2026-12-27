@@ -51,6 +51,14 @@ class PlacesTest {
     }
 
     @Test
+    fun `a title or an address of any length does not make the history unreadable`() {
+        places.visit("https://a.com", 1)
+        places.name("https://a.com", "a".repeat(3_000_000))
+        places.visit("https://b.com/" + "b".repeat(3_000_000), 2)
+        assertEquals(listOf(500), places.history().map { it.title.length })
+    }
+
+    @Test
     fun `the oldest visits are forgotten`() {
         (1L..1003L).forEach { places.visit("https://a.com/$it", it) }
         assertEquals(1000, places.history().size)

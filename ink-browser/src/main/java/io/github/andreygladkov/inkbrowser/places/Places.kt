@@ -17,16 +17,18 @@ class Places(context: Context, name: String? = "places.db") {
     }
 
     fun visit(url: String, at: Long) {
+        if (url.length > MAX_URL) return
         put(url, "visited", at)
         db.writableDatabase.execSQL("UPDATE places SET visited = 0 WHERE visited > 0 AND url NOT IN (SELECT url FROM places ORDER BY visited DESC LIMIT $MAX_HISTORY)")
         forgetUnused()
     }
 
     fun name(url: String, title: String) {
-        db.writableDatabase.update("places", ContentValues().apply { put("title", title) }, "url = ?", arrayOf(url))
+        db.writableDatabase.update("places", ContentValues().apply { put("title", title.take(MAX_TITLE)) }, "url = ?", arrayOf(url))
     }
 
     fun bookmark(url: String, title: String, at: Long) {
+        if (url.length > MAX_URL) return
         put(url, "bookmarked", at)
         if (title.isNotBlank()) name(url, title)
     }
@@ -59,11 +61,15 @@ class Places(context: Context, name: String? = "places.db") {
     }
 
     private fun select(column: String): List<Place> =
-        db.readableDatabase.rawQuery("SELECT url, title, visited FROM places WHERE $column > 0 ORDER BY $column DESC, rowid DESC", null).use { rows ->
+        db.readableDatabase.rawQuery("SELECT url, substr(title, 1, $MAX_TITLE), visited FROM places WHERE $column > 0 AND length(url) <= $MAX_URL ORDER BY $column DESC, rowid DESC", null).use { rows ->
             buildList { while (rows.moveToNext()) add(Place(rows.getString(0), rows.getString(1), rows.getLong(2))) }
         }
 
     private companion object {
         const val MAX_HISTORY = 1000
+
+        /** A row over two megabytes cannot be read back from the database at all, and a site may call itself anything. */
+        const val MAX_TITLE = 500
+        const val MAX_URL = 100_000
     }
 }

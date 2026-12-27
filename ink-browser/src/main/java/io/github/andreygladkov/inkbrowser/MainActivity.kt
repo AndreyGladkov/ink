@@ -4,6 +4,7 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Intent
+import android.content.pm.ActivityInfo
 import android.os.Build
 import android.os.Bundle
 import android.view.Gravity
@@ -12,6 +13,7 @@ import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.view.WindowInsets
+import android.view.WindowInsetsController
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.FrameLayout
@@ -23,16 +25,20 @@ import io.github.andreygladkov.ink.inkPrefs
 import io.github.andreygladkov.ink.shared.SharedSettings
 import io.github.andreygladkov.ink.ui.InkAction
 import io.github.andreygladkov.ink.ui.InkActionMenu
+import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkEditText
 import io.github.andreygladkov.ink.ui.InkHeader
+import io.github.andreygladkov.ink.ui.InkTextView
 import io.github.andreygladkov.ink.ui.InkWindow
 import io.github.andreygladkov.inkbrowser.places.LibraryActivity
 import io.github.andreygladkov.inkbrowser.places.Place
 import io.github.andreygladkov.inkbrowser.places.Suggestions
+import io.github.andreygladkov.inkbrowser.playback.PlaybackService
 import io.github.andreygladkov.inkbrowser.prompts.FileRequest
 import io.github.andreygladkov.inkbrowser.prompts.PromptPanel
 import io.github.andreygladkov.inkbrowser.prompts.Question
 import io.github.andreygladkov.inkbrowser.settings.SettingsActivity
+import io.github.andreygladkov.inkbrowser.tabs.Tab
 import kotlin.math.roundToInt
 
 class MainActivity : Activity(), Browser.Screen {
@@ -45,6 +51,10 @@ class MainActivity : Activity(), Browser.Screen {
     private lateinit var suggestions: SuggestionList
     private var known = emptyList<Place>()
     private lateinit var row: PageRow
+    private lateinit var tabs: InkButton
+    private lateinit var line: View
+    private lateinit var privateNote: View
+    private var isFullScreen = false
     private lateinit var find: FindBar
     private lateinit var menu: InkActionMenu
     private lateinit var prompts: PromptPanel
@@ -61,7 +71,7 @@ class MainActivity : Activity(), Browser.Screen {
             isBordered = true
             hint = getString(R.string.address)
             contentDescription = getString(R.string.address)
-            imeOptions = EditorInfo.IME_ACTION_GO or EditorInfo.IME_FLAG_NO_EXTRACT_UI
+            imeOptions = ADDRESS_IME
             setOnEditorActionListener { _, _, _ -> openTyped() }
             doAfterTextChanged {
                 removeCallbacks(suggest)
@@ -79,21 +89,29 @@ class MainActivity : Activity(), Browser.Screen {
             addView(address, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
         }
         menu = InkActionMenu(this)
-        row = PageRow(this, InkHeader.button(this, R.drawable.ic_tabs, getString(R.string.tabs)) { startActivity(Intent(this, LibraryActivity::class.java)) },
-            menu, { startActivity(Intent(this, SettingsActivity::class.java)) }, { browser.stop() }, ::turn) { toEnd -> browser.current?.link?.jump(toEnd) }
+        tabs = InkHeader.button(this, R.drawable.ic_tabs, getString(R.string.tabs)) { startActivity(Intent(this, LibraryActivity::class.java)) }
+        line = InkHeader.line(this)
+        privateNote = InkTextView(this).apply {
+            setText(R.string.private_note)
+            gravity = Gravity.CENTER_VERTICAL
+            val side = (NOTE_SIDE_DP * resources.displayMetrics.density).roundToInt()
+            setPadding(side, side, side, side)
+        }
+        row = PageRow(this, tabs, menu, { startActivity(Intent(this, SettingsActivity::class.java)) }, { browser.stop() }, ::turn) { toEnd -> browser.current?.link?.jump(toEnd) }
         find = FindBar(this) {
             row.isVisible = true
             page.requestFocus()
         }
-        prompts = PromptPanel(this, { browser.fileRequest.choose(this, it) }, { browser.fileRequest.takePhoto(this, it) })
+        prompts = PromptPanel(this, { browser.fileRequest.choose(this, it) }, ::takePhoto)
         val screen = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             addView(FrameLayout(this@MainActivity).apply {
                 addView(page)
+                addView(privateNote, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
                 addView(failure, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
                 addView(suggestions, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, Gravity.BOTTOM))
             }, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
-            addView(InkHeader.line(this@MainActivity))
+            addView(line)
             addView(addressRow, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
             addView(find, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
             addView(row, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
@@ -105,20 +123,21 @@ class MainActivity : Activity(), Browser.Screen {
         screen.padForKeyboard { !prompts.isVisible }
         prompts.padForKeyboard { true }
         val isReopened = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
-        if (savedInstanceState == null && !isReopened) intent.dataString?.let(browser::openInNewTab)
+        if (savedInstanceState == null && !isReopened) intent.dataString?.let { browser.openInNewTab(it, isPrivate = false) }
         browser.start()
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        intent.dataString?.let(browser::openInNewTab)
+        intent.dataString?.let { browser.openInNewTab(it, isPrivate = false) }
     }
 
     override fun onStart() {
         super.onStart()
         if (SharedSettings.look(this) != look) return recreate()
         browser.screen = this
+        browser.playback.tell()
         onPageChanged()
     }
 
@@ -126,12 +145,16 @@ class MainActivity : Activity(), Browser.Screen {
         super.onStop()
         if (browser.screen === this) browser.screen = null
         browser.save()
+        if (isFinishing) {
+            browser.playback.pause()
+            browser.stopRecording()
+        } else if (!isChangingConfigurations && (browser.playback.isPlaying || browser.playback.isInterrupted)) PlaybackService.start(this)
     }
 
     override fun onDestroy() {
         super.onDestroy()
         find.close()
-        if (isFinishing) browser.location.onAndroidAnswered()
+        if (isFinishing) browser.android.onAnswered(null)
         page.releaseSession()
     }
 
@@ -149,7 +172,7 @@ class MainActivity : Activity(), Browser.Screen {
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
-        if (requestCode == SiteLocation.REQUEST) browser.location.onAndroidAnswered()
+        if (requestCode == AndroidPermissions.REQUEST) browser.android.onAnswered(this)
     }
 
     override fun onPageChanged() {
@@ -160,7 +183,7 @@ class MainActivity : Activity(), Browser.Screen {
             if (shown?.session?.isOpen == true) page.setSession(shown.session)
         }
         page.visibility = if (shown == null) View.INVISIBLE else View.VISIBLE
-        page.canTurnBySwipe = shown?.turnable?.isZoomed == false
+        page.canTurnBySwipe = shown?.turnable?.isZoomed == false && !shown.isFullScreen
         row.show(shown?.turnable, shown?.isLoading ?: !browser.tabs.current.isBlank,
             shown?.opening?.url?.let { InkDisplay.hostOf(it) ?: it }, if (browser.isCurrentStopped) getString(R.string.page_stopped) else null)
         failure.show(shown?.opening?.failure)
@@ -172,33 +195,72 @@ class MainActivity : Activity(), Browser.Screen {
         }
         showQuestion(question)
         val tab = browser.tabs.current
+        showPrivacy(tab)
+        showFullScreen(shown)
         val showing = tab.id to tab.isBlank
         if (showing == shownTab) return
         shownTab = showing
         if (tab.isBlank) showAddress() else hideAddress()
     }
 
+    private fun showPrivacy(tab: Tab) {
+        privateNote.isVisible = tab.isPrivate && tab.isBlank
+        val (icon, description) = when {
+            browser.isRecordingElsewhere -> R.drawable.ic_recording to R.string.tabs_recording
+            tab.isPrivate -> R.drawable.ic_private to R.string.tabs_private
+            else -> R.drawable.ic_tabs to R.string.tabs
+        }
+        tabs.icon = icon
+        tabs.contentDescription = getString(description)
+        hideFromRecents(tab.isPrivate)
+    }
+
+    /** A video wider than tall is turned on its side whatever Android's own rotation is set to. */
+    private fun showFullScreen(shown: LivePage?) {
+        val fills = shown?.isFullScreen == true
+        page.keepScreenOn = fills && shown.isPlaying || shown?.isRecording == true
+        requestedOrientation = if (fills && shown.isWide == true) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE else ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        if (fills == isFullScreen) return
+        isFullScreen = fills
+        if (fills) {
+            if (addressRow.isVisible) hideAddress()
+            find.close()
+        }
+        row.isVisible = !fills
+        line.isVisible = !fills
+        window.insetsController?.apply {
+            systemBarsBehavior = WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            if (fills) hide(WindowInsets.Type.systemBars()) else show(WindowInsets.Type.systemBars())
+        }
+    }
+
+    /** Having asked for the camera for sites, the app needs it from Android even to have the camera's own app take a photo. */
+    private fun takePhoto(asked: Question.Files) = browser.media.ask(this, listOf(Manifest.permission.CAMERA)) { isGranted ->
+        if (isGranted) browser.fileRequest.takePhoto(this, asked) else asked.onCancel()
+    }
+
     private fun showQuestion(question: Question?) {
         val wasAsking = page.isAsking
         page.isAsking = question != null
+        prompts.isPrivate = browser.tabs.current.isPrivate
         prompts.show(question)
         if (!wasAsking || question != null) return
         page.requestFocus()
         page.requestApplyInsets()
     }
 
-    /** Without the permission a file is still saved, only its progress is not seen outside the app, so it is asked for once. */
-    override fun onDownloadStarted() {
+    /** Without the permission files are still saved and calls go on, only this is not seen outside the app, so it is asked for once. */
+    override fun askToNotify(onAnswered: () -> Unit) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || inkPrefs().getBoolean(PREF_NOTIFICATIONS_ASKED, false)) return
         inkPrefs().edit { putBoolean(PREF_NOTIFICATIONS_ASKED, true) }
-        requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQUEST_NOTIFICATIONS)
+        browser.android.request(this, listOf(Manifest.permission.POST_NOTIFICATIONS), onAnswered)
     }
 
     private fun openTyped(): Boolean {
         if (address.text.isNullOrBlank()) return true
         hideAddress()
         val typed = address.text.toString()
-        browser.open(Address.of(typed), Address.withoutHttps(typed))
+        browser.open(Address.of(typed, browser.searchEngine), Address.withoutHttps(typed))
         return true
     }
 
@@ -212,14 +274,15 @@ class MainActivity : Activity(), Browser.Screen {
         val shown = browser.current ?: return
         if (addressRow.isVisible) hideAddress()
         row.isVisible = false
-        find.open(shown.words)
+        find.open(shown.words, shown.tab.isPrivate)
     }
 
     private fun showAddress() {
         known = browser.places.bookmarks() + browser.places.history()
         addressRow.isVisible = true
-        filledIn = browser.current?.opening?.failure?.url ?: browser.tabs.current.url
+        filledIn = browser.current?.opening?.failure?.url ?: browser.tabs.current.takeUnless { it.isUnnamed }?.url.orEmpty()
         address.setText(filledIn)
+        address.imeOptions = ADDRESS_IME or privateIme(browser.tabs.current.isPrivate)
         address.selectAll()
         address.requestFocus()
         showMenu()
@@ -254,36 +317,48 @@ class MainActivity : Activity(), Browser.Screen {
 
     private fun showMenu() {
         val tab = browser.tabs.current
+        val isFailed = browser.current?.opening?.failure != null
+        val (address, title) = shownPage()
         menu.actions = listOfNotNull(
             InkAction(R.drawable.ic_search, getString(R.string.address)) { showAddress() }.takeIf { !addressRow.isVisible },
             InkAction(R.drawable.ic_add, getString(R.string.tab_new)) { browser.openBlank() }.takeIf { !tab.isBlank },
             bookmarkAction().takeIf { !tab.isBlank },
+            InkAction(R.drawable.ic_share, getString(R.string.share)) { browser.share(tab, address, title) }.takeIf { InkDisplay.siteOf(address) != null },
             InkAction(R.drawable.ic_find, getString(R.string.find)) { showFind() }.takeIf { browser.current?.canBeSearched == true },
-            colorsAction().takeIf { browser.inkDisplay.isOn && InkDisplay.siteOf(tab.url) != null },
-            locationAction(),
+            colorsAction().takeIf { browser.inkDisplay.isOn && !isFailed && !tab.isPrivate && InkDisplay.siteOf(tab.url) != null },
+            desktopAction().takeIf { (tab.isDesktop || !isFailed && browser.current?.hasPage == true) && InkDisplay.siteOf(tab.url) != null },
+            locationAction().takeUnless { isFailed },
             InkAction(R.drawable.ic_forward, getString(R.string.forward)) { browser.current?.session?.goForward() }.takeIf { browser.current?.canGoForward == true },
             InkAction(R.drawable.ic_refresh, getString(R.string.reload)) { browser.reload() }.takeIf { !tab.isBlank },
         )
         menu.visibility = if (menu.actions.isEmpty()) View.INVISIBLE else View.VISIBLE
     }
 
-    private fun bookmarkAction(): InkAction {
+    /** The address and the title of what is on the screen: a page that did not open has the address of its own, while the tab still holds the page before it. */
+    private fun shownPage(): Pair<String, String> {
         val tab = browser.tabs.current
-        val isKept = browser.places.isBookmarked(tab.url)
+        return browser.current?.opening?.failure?.let { it.url to "" } ?: (tab.url to tab.title)
+    }
+
+    private fun bookmarkAction(): InkAction {
+        val (address, title) = shownPage()
+        val isKept = browser.places.isBookmarked(address)
         return InkAction(R.drawable.ic_bookmark, getString(if (isKept) R.string.bookmark_remove else R.string.bookmark_add)) {
-            if (isKept) browser.places.removeBookmark(tab.url) else browser.places.bookmark(tab.url, tab.title, System.currentTimeMillis())
+            if (isKept) browser.places.removeBookmark(address) else browser.places.bookmark(address, title, System.currentTimeMillis())
             showMenu()
         }.apply { isOn = isKept }
     }
 
     /** Only for a site that was answered once, to change the mind about it. */
     private fun locationAction(): InkAction? {
-        val url = browser.tabs.current.url
-        val isAllowed = browser.location.isAllowed(url) ?: return null
+        val tab = browser.tabs.current
+        val isAllowed = browser.locationOf(tab).isAllowed(tab.url) ?: return null
         return InkAction(R.drawable.ic_location, getString(R.string.location)) {
-            browser.changeLocation(url, !isAllowed, this)
+            browser.changeLocation(tab, !isAllowed, this)
         }.apply { isOn = isAllowed }
     }
+
+    private fun desktopAction() = InkAction(R.drawable.ic_desktop, getString(R.string.site_desktop)) { browser.changeDesktop() }.apply { isOn = browser.tabs.current.isDesktop }
 
     private fun colorsAction(): InkAction {
         val url = browser.tabs.current.url
@@ -292,7 +367,7 @@ class MainActivity : Activity(), Browser.Screen {
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
-        val by = pageOf(keyCode) ?: return super.onKeyDown(keyCode, event)
+        val by = pageOf(keyCode)?.takeUnless { isFullScreen } ?: return super.onKeyDown(keyCode, event)
         if (prompts.isVisible) {
             if (event.repeatCount == 0) prompts.turnPage(by)
             return true
@@ -307,7 +382,7 @@ class MainActivity : Activity(), Browser.Screen {
     }
 
     override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean =
-        pageOf(keyCode) != null && (find.isOpen || browser.current?.turnable != null) || super.onKeyUp(keyCode, event)
+        pageOf(keyCode) != null && !isFullScreen && (find.isOpen || browser.current?.turnable != null) || super.onKeyUp(keyCode, event)
 
     private fun pageOf(keyCode: Int): Int? = when (keyCode) {
         KeyEvent.KEYCODE_VOLUME_DOWN -> 1
@@ -321,6 +396,7 @@ class MainActivity : Activity(), Browser.Screen {
         val tab = browser.tabs.current
         when {
             prompts.isVisible -> prompts.cancel()
+            isFullScreen -> browser.current?.session?.exitFullScreen()
             find.isOpen -> find.close()
             addressRow.isVisible && !tab.isBlank -> hideAddress()
             tab.isBlank && browser.tabs.all.size > 1 -> browser.close(tab)
@@ -330,8 +406,9 @@ class MainActivity : Activity(), Browser.Screen {
 
     private companion object {
         const val PADDING_DP = 12f
+        const val NOTE_SIDE_DP = 24f
+        const val ADDRESS_IME = EditorInfo.IME_ACTION_GO or EditorInfo.IME_FLAG_NO_EXTRACT_UI
         const val SUGGEST_AFTER_MS = 300L
         const val PREF_NOTIFICATIONS_ASKED = "notifications_asked"
-        const val REQUEST_NOTIFICATIONS = 2
     }
 }

@@ -104,4 +104,35 @@
     <string name="location_refuse">Refuse</string>
     <string name="location_not_granted">Android does not let the browser know the location. It can be allowed in the app’s settings.</string>
     <string name="location_off">Location is turned off in Android’s settings.</string>
+    <string name="share">Share</string>
+    <string name="search_duckduckgo" translatable="false">DuckDuckGo</string>
+    <string name="search_google" translatable="false">Google</string>
+    <string name="search_yandex">Yandex</string>
+    <string name="settings_site_text">Text on sites</string>
+    <string name="settings_percent" translatable="false">%1$d%%</string>
+    <string name="settings_search">Search with</string>
+    <string name="settings_site_data">Site data</string>
+    <string name="settings_site_data_hint">Cookies, the cache and all that sites remember. Bookmarks, history and downloads stay.</string>
+    <string name="settings_site_data_clear">Clear site data</string>
+    <string name="settings_site_data_confirm">Clear? Sites will ask you to sign in again</string>
+    <string name="settings_site_data_clearing">Clearing…</string>
+    <string name="settings_site_data_cleared">Site data cleared</string>
+    <string name="settings_site_data_failed">Could not clear site data</string>
+    <string name="tab_new_private">New private tab</string>
+    <string name="tab_private">Private</string>
+    <string name="tabs_private">Tabs, this one is private</string>
+    <string name="private_note">A private tab. Pages opened here stay out of the history, and cookies and site data are deleted once all private tabs are closed. Bookmarks and downloads stay.</string>
+    <string name="site_desktop">Desktop site</string>
+    <string name="camera_ask">Let this site use the camera?</string>
+    <string name="microphone_ask">Let this site use the microphone?</string>
+    <string name="camera_and_microphone_ask">Let this site use the camera and the microphone?</string>
+    <string name="media_not_granted">Android does not let the browser use the camera or the microphone. This can be allowed in the app’s settings.</string>
+    <string name="playback">Playback</string>
+    <string name="playback_play">Play</string>
+    <string name="playback_pause">Pause</string>
+    <string name="playback_close">Stop</string>
+    <string name="tab_playing">Playing</string>
+    <string name="tab_recording">Camera or microphone on</string>
+    <string name="tabs_recording">Tabs, one has the camera or the microphone on</string>
+    <string name="recording_stop">Turn off</string>
 </resources>

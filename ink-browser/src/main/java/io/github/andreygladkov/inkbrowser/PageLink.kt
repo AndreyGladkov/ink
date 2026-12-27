@@ -29,6 +29,9 @@ class PageLink(private val greeting: () -> JSONObject, private val onPosition: (
 
     fun greetAgain() = send(greeting())
 
+    /** The engine knows of every sound, also of players the extension cannot find in the page. */
+    fun tellSounding(isSounding: Boolean) = send(JSONObject().put("sounding", isSounding))
+
     private fun send(message: JSONObject) {
         port?.postMessage(message)
     }

@@ -28,10 +28,11 @@ class SiteLocationTest {
     private val app = ApplicationProvider.getApplicationContext<Application>()
     private val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
     private val kept = mutableListOf<Int>()
-    private val location = SiteLocation(app) { _, value -> kept += value }
-    private val prompts = PagePrompts(app, { SITE }) {}
+    private val android = AndroidPermissions(app)
+    private val location = SiteLocation(app, android) { _, value -> kept += value }
+    private val prompts = PagePrompts(app, { SITE }, { _, _ -> false }) {}
     private var answered = 0
-    private val permissions = PagePermissions(location, prompts, { location.askAndroid(activity, it) }) { answered++ }
+    private val permissions = PagePermissions(location, prompts, { location.askAndroid(activity, it) }, { _, _ -> }) { answered++ }
 
     private fun permission(value: Int) = ContentPermission.fromJson(JSONObject().put("uri", SITE).put("thirdPartyOrigin", SITE)
         .put("principal", "").put("privateMode", false).put("perm", "geolocation").put("value", value))!!
@@ -55,7 +56,7 @@ class SiteLocationTest {
         confirm()
         assertNull(asked.told())
         grant()
-        location.onAndroidAnswered()
+        android.onAnswered(activity)
         assertEquals(VALUE_ALLOW, asked.told())
         assertEquals(true, location.isAllowed("$SITE/map?x=1"))
     }
@@ -64,7 +65,7 @@ class SiteLocationTest {
     fun `a refusal by Android is not kept as the reader's`() {
         val asked = ask()
         confirm()
-        location.onAndroidAnswered()
+        android.onAnswered(activity)
         assertEquals(VALUE_PROMPT, asked.told())
         assertNull(location.isAllowed(SITE))
     }
@@ -96,7 +97,7 @@ class SiteLocationTest {
         val told = mutableListOf<Boolean>()
         repeat(2) { location.askAndroid(activity) { isGranted -> told += isGranted } }
         grant()
-        location.onAndroidAnswered()
+        android.onAnswered(activity)
         assertEquals(listOf(true, true), told)
     }
 
@@ -124,7 +125,7 @@ class SiteLocationTest {
         assertNull(prompts.question)
         assertNull(asked.told())
         grant()
-        location.onAndroidAnswered()
+        android.onAnswered(activity)
         assertEquals(VALUE_ALLOW, asked.told())
     }
 

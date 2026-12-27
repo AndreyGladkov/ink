@@ -14,7 +14,7 @@ class Tabs(restored: List<Tab> = emptyList(), currentId: Long? = null) {
     var current: Tab = tabs.find { it.id == currentId } ?: tabs.lastOrNull() ?: blank()
         private set
 
-    private fun blank() = Tab(nextId++).also(tabs::add)
+    private fun blank(isPrivate: Boolean = false) = Tab(nextId++, isPrivate = isPrivate).also(tabs::add)
 
     fun find(id: Long) = tabs.find { it.id == id }
 
@@ -22,10 +22,13 @@ class Tabs(restored: List<Tab> = emptyList(), currentId: Long? = null) {
         if (tab in tabs) current = tab
     }
 
-    /** A blank tab, the one there already is or a new one. */
-    fun openBlank(): Tab = (tabs.find { it.isBlank } ?: blank()).also { current = it }
+    /** A blank tab, the one there already is or a new one; there are never two of them. */
+    fun openBlank(isPrivate: Boolean = false): Tab {
+        tabs.removeAll { it.isBlank && it.isPrivate != isPrivate }
+        return (tabs.find { it.isBlank } ?: blank(isPrivate)).also { current = it }
+    }
 
-    fun openFrom(opener: Tab, url: String): Tab = Tab(nextId++, url, openerId = opener.id).also {
+    fun openFrom(opener: Tab, url: String): Tab = Tab(nextId++, url.ifEmpty { Tab.UNNAMED }, openerId = opener.id, isPrivate = opener.isPrivate, isDesktop = opener.isDesktop).also {
         tabs.add(tabs.indexOf(opener) + 1, it)
         current = it
     }
@@ -40,8 +43,8 @@ class Tabs(restored: List<Tab> = emptyList(), currentId: Long? = null) {
 
     fun toJson(): String = JSONObject()
         .put("current", current.id)
-        .put("tabs", JSONArray(tabs.filterNot { it.isBlank }.map { tab ->
-            JSONObject().put("id", tab.id).put("url", tab.url).put("title", tab.title).putOpt("state", tab.state).putOpt("opener", tab.openerId)
+        .put("tabs", JSONArray(tabs.filterNot { it.isBlank || it.isPrivate || it.isUnnamed }.map { tab ->
+            JSONObject().put("id", tab.id).put("url", tab.url).put("title", tab.title).putOpt("state", tab.state).putOpt("opener", tab.openerId).put("desktop", tab.isDesktop)
         }))
         .toString()
 
@@ -51,7 +54,7 @@ class Tabs(restored: List<Tab> = emptyList(), currentId: Long? = null) {
             val tabs = saved.getJSONArray("tabs")
             Tabs((0 until tabs.length()).map(tabs::getJSONObject).map { tab ->
                 Tab(tab.getLong("id"), tab.getString("url"), tab.optString("title"), if (tab.has("state")) tab.getString("state") else null,
-                    if (tab.has("opener")) tab.getLong("opener") else null)
+                    if (tab.has("opener")) tab.getLong("opener") else null, isDesktop = tab.optBoolean("desktop"))
             }, saved.optLong("current"))
         } catch (_: JSONException) {
             Tabs()

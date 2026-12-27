@@ -55,7 +55,7 @@ class FindBarTest {
             setBackgroundColor(Color.WHITE)
             addView(bar)
         })
-        bar.open(page)
+        bar.open(page, isPrivate = false)
     }
 
     private fun type(words: String) {
@@ -113,7 +113,7 @@ class FindBarTest {
         bar.close()
         assertEquals(1 to 1, page.cleared to closed)
         assertFalse(bar.isVisible)
-        bar.open(page)
+        bar.open(page, isPrivate = false)
         type("чай")
         assertEquals(2, page.asked.size)
     }

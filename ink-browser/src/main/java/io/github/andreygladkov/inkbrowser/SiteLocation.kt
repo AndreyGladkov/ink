@@ -3,7 +3,6 @@ package io.github.andreygladkov.inkbrowser
 import android.Manifest
 import android.app.Activity
 import android.content.Context
-import android.content.pm.PackageManager
 import android.location.LocationManager
 import android.widget.Toast
 import androidx.annotation.StringRes
@@ -12,7 +11,7 @@ import org.mozilla.geckoview.GeckoSession.PermissionDelegate
 import org.mozilla.geckoview.GeckoSession.PermissionDelegate.ContentPermission
 
 /** Which sites may know where the phone is. The engine keeps the answers, and this is what is known of them since the app was started. */
-class SiteLocation(private val context: Context, private val keep: (String, Int) -> Unit) {
+class SiteLocation(private val context: Context, private val android: AndroidPermissions, private val keep: (String, Int) -> Unit) {
     private val answers = mutableMapOf<String, Boolean>()
     private val awaitingAndroid = mutableListOf<(Boolean) -> Unit>()
 
@@ -39,21 +38,21 @@ class SiteLocation(private val context: Context, private val keep: (String, Int)
         if (isAllowed) askAndroid(activity) { isGranted -> if (isGranted) change(ContentPermission.VALUE_ALLOW) } else change(ContentPermission.VALUE_DENY)
     }
 
-    /** Android itself has to let the app know the place before any site can. It refuses at once a request made while its question is open, so there is only one. */
+    /** Android itself has to let the app know the place before any site can; all who wait for it get its one answer. */
     fun askAndroid(activity: Activity?, onAnswer: (Boolean) -> Unit) {
         if (isGranted()) return answer(onAnswer)
         if (activity == null) return onAnswer(false)
         awaitingAndroid += onAnswer
-        if (awaitingAndroid.size == 1) activity.requestPermissions(PERMISSIONS, REQUEST)
+        if (awaitingAndroid.size == 1) android.request(activity, PERMISSIONS, ::onAndroidAnswered)
     }
 
-    fun onAndroidAnswered() {
+    private fun onAndroidAnswered() {
         val awaiting = awaitingAndroid.toList()
         awaitingAndroid.clear()
         if (awaiting.isNotEmpty()) answer { isGranted -> awaiting.forEach { it(isGranted) } }
     }
 
-    fun isGranted() = PERMISSIONS.any { context.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
+    fun isGranted() = PERMISSIONS.any(android::isGranted)
 
     private fun answer(onAnswer: (Boolean) -> Unit) {
         val isGranted = isGranted()
@@ -65,9 +64,8 @@ class SiteLocation(private val context: Context, private val keep: (String, Int)
     private fun say(@StringRes words: Int) = Toast.makeText(context, words, Toast.LENGTH_LONG).show()
 
     companion object {
-        const val REQUEST = 3
         const val GEOLOCATION = PermissionDelegate.PERMISSION_GEOLOCATION
-        private val PERMISSIONS = arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
+        private val PERMISSIONS = listOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
 
         fun isSameSite(one: String, other: String) = originOf(one) == originOf(other)
 

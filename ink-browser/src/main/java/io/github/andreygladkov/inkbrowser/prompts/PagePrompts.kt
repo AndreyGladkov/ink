@@ -16,7 +16,7 @@ import org.mozilla.geckoview.GeckoSession.PromptDelegate.PromptResponse
 import io.github.andreygladkov.ink.R as InkR
 
 /** The engine's questions of one page, put to the screen one at a time. */
-class PagePrompts(private val context: Context, private val url: () -> String, private val onAsked: () -> Unit) : PromptDelegate {
+class PagePrompts(private val context: Context, private val url: () -> String, private val share: (String, String?) -> Boolean, private val onAsked: () -> Unit) : PromptDelegate {
     private class Waiting(var question: Question, val drop: () -> Unit)
 
     private val waiting = ArrayDeque<Waiting>()
@@ -88,6 +88,12 @@ class PagePrompts(private val context: Context, private val url: () -> String, p
             typed = PageColors::typed, onCancel = { finish { prompt.dismiss() } }) { (color) -> finish { prompt.confirm(color) } }
     }
 
+    override fun onSharePrompt(session: GeckoSession, prompt: PromptDelegate.SharePrompt): GeckoResult<PromptResponse> {
+        val shared = listOf(prompt.text, prompt.uri).filterNot { it.isNullOrBlank() }.joinToString("\n").ifEmpty { prompt.title.orEmpty() }
+        if (shared.isEmpty() || !share(shared, prompt.title)) return GeckoResult.fromValue(prompt.dismiss())
+        return GeckoResult.fromValue(prompt.confirm(PromptDelegate.SharePrompt.Result.SUCCESS))
+    }
+
     override fun onFilePrompt(session: GeckoSession, prompt: PromptDelegate.FilePrompt): GeckoResult<PromptResponse> {
         if (prompt.type == PromptDelegate.FilePrompt.Type.FOLDER) return GeckoResult.fromValue(prompt.dismiss())
         return ask(prompt) { finish ->
@@ -134,8 +140,8 @@ class PagePrompts(private val context: Context, private val url: () -> String, p
 
     enum class Answer { YES, NO, DROPPED }
 
-    fun askForLocation(from: String, onAnswer: (Answer) -> Unit) = askOwn({ onAnswer(Answer.DROPPED) }) { finish ->
-        Question.Message(InkDisplay.hostOf(from)?.let(::asking) ?: asker(), context.getString(R.string.location_ask), R.string.location_allow, R.string.location_refuse,
+    fun askToAllow(from: String, question: Int, onAnswer: (Answer) -> Unit) = askOwn({ onAnswer(Answer.DROPPED) }) { finish ->
+        Question.Message(InkDisplay.hostOf(from)?.let(::asking) ?: asker(), context.getString(question), R.string.location_allow, R.string.location_refuse,
             onCancel = { finish { onAnswer(Answer.NO) } }) { finish { onAnswer(Answer.YES) } }
     }
 
