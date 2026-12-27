@@ -5,6 +5,8 @@
     <string name="you_prefix">Io: %1$s</string>
     <string name="draft_prefix">Bozza: %1$s</string>
     <string name="chats_loading">Caricamento…</string>
+    <string name="start_failed">Telegram non si è avviato: %1$s</string>
+    <string name="start_again">Riprova</string>
     <string name="chats_empty">Ancora nessuna chat</string>
     <string name="chat_empty">Ancora nessun messaggio</string>
     <string name="chat_missing">Impossibile aprire la chat</string>

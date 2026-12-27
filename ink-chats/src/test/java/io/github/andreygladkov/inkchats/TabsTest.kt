@@ -451,4 +451,34 @@ class TabsTest {
         root.save()
         assertEquals("Свежие", telegram.sent<TdApi.EditChatFolder>().single().folder.name.text.text)
     }
+
+    @Test
+    fun `the chats of every folder are asked for at once, so its badge is right`() {
+        folders(5 to "Семья", 6 to "Работа")
+        main()
+        val asked = telegram.sent<TdApi.LoadChats>().mapNotNull { (it.chatList as? TdApi.ChatListFolder)?.chatFolderId }
+        assertEquals(listOf(5, 6), asked.sorted())
+    }
+
+    @Test
+    fun `a tab editor restarted before the folder came still gets its name`() {
+        folders(5 to "Семья")
+        telegram.hold = { query, _ -> query is TdApi.GetChatFolder }
+        val intent = TabEditActivity.intent(TestChatsApp.get(), ChatTab.Folder(5, "Семья"))
+        val saved = Bundle().also { Robolectric.buildActivity(TabEditActivity::class.java, intent).setup().saveInstanceState(it) }
+        telegram.hold = { _, _ -> false }
+        telegram.answer = { if (it is TdApi.GetChatFolder) FolderEdit.create("Семья", setOf(Samples.GROUP)) else null }
+        val root = settle(Robolectric.buildActivity(TabEditActivity::class.java, intent).setup(saved).get())
+        assertEquals("Семья", root.find<InkEditText>().single { it.contentDescription == "Название вкладки" }.text.toString())
+    }
+
+    @Test
+    fun `a tab editor goes on loading chats after an error`() {
+        telegram.answer = { if (it is TdApi.LoadChats) TdApi.Error(500, "Request aborted") else null }
+        val activity = edit(null)
+        val before = telegram.sent<TdApi.LoadChats>().size
+        telegram.answer = { null }
+        repeat(3) { settle(activity) }
+        assertTrue(telegram.sent<TdApi.LoadChats>().size > before)
+    }
 }

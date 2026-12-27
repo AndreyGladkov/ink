@@ -56,7 +56,7 @@ class ChatHistory(private val chatId: Long) {
     fun apply(update: TdApi.Object): Boolean {
         when (update) {
             is TdApi.UpdateNewMessage -> {
-                if (update.message.chatId != chatId || !hasNewest) return false
+                if (update.message.chatId != chatId || !hasNewest || update.message.schedulingState != null) return false
                 messages[update.message.id] = update.message
             }
             is TdApi.UpdateMessageSendSucceeded -> replace(update.message, update.oldMessageId) || return false
@@ -75,7 +75,9 @@ class ChatHistory(private val chatId: Long) {
             is TdApi.UpdateDeleteMessages -> {
                 // Messages that only leave TDLib's memory are reported the same way, with isPermanent off.
                 if (update.chatId != chatId || !update.isPermanent) return false
-                return update.messageIds.map(messages::remove).any { it != null }
+                val isChanged = update.messageIds.map(messages::remove).any { it != null }
+                if (messages.isEmpty()) hasNewest = true
+                return isChanged
             }
             is TdApi.UpdateChatReadOutbox -> return update.chatId == chatId
             else -> return false
@@ -84,7 +86,7 @@ class ChatHistory(private val chatId: Long) {
     }
 
     private fun replace(message: TdApi.Message, oldId: Long): Boolean {
-        if (message.chatId != chatId) return false
+        if (message.chatId != chatId || message.schedulingState != null) return false
         val wasHere = messages.remove(oldId) != null
         if (hasNewest) messages[message.id] = message
         return wasHere || hasNewest

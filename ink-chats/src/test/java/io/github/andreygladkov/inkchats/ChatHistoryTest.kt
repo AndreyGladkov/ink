@@ -94,4 +94,14 @@ class ChatHistoryTest {
         assertEquals(listOf(true, false, true, false, false), bubbles.map { it.showSender })
         assertEquals(listOf(false, true, true, true, true), bubbles.map { it.showTime })
     }
+
+    @Test
+    fun `a message scheduled for later is not among the sent ones`() {
+        fun scheduled(id: Long) = text(id).apply { schedulingState = TdApi.MessageSchedulingStateSendAtDate(2_000_000_000, 0) }
+        history.addOlder(Samples.messages(text(1), text(2)), 0)
+        assertFalse(history.apply(TdApi.UpdateNewMessage(scheduled(900))))
+        assertFalse(history.apply(TdApi.UpdateMessageSendSucceeded(scheduled(901), 900)))
+        assertTrue(history.apply(TdApi.UpdateNewMessage(text(3))))
+        assertEquals(listOf(1L, 2L, 3L), ids)
+    }
 }

@@ -51,6 +51,7 @@ class SearchActivity : LookActivity() {
     private var asked = ""
     private var turn = 0
     private var waiting = 0
+    private var problem: String? = null
     private var mine: List<TdApi.Chat> = emptyList()
     private var public: List<TdApi.Chat> = emptyList()
     private var messages: List<TdApi.Message> = emptyList()
@@ -61,6 +62,9 @@ class SearchActivity : LookActivity() {
     private sealed interface Next {
         data class Everywhere(val offset: String) : Next
         data class InChat(val from: Long) : Next
+
+        /** The server cannot read a secret chat, so TDLib searches it on the phone by another request. */
+        data class InSecretChat(val offset: String) : Next
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -108,6 +112,7 @@ class SearchActivity : LookActivity() {
         asked = query
         turn++
         waiting = 0
+        problem = null
         mine = emptyList()
         public = emptyList()
         messages = emptyList()
@@ -122,7 +127,7 @@ class SearchActivity : LookActivity() {
                 }
                 if (query.length >= MIN_PUBLIC_QUERY) ask(TdApi.SearchPublicChats(query, null)) { public = chatsOf(it) }
             }
-            askMessages(if (chatId == 0L) Next.Everywhere("") else Next.InChat(0))
+            askMessages(firstMessages())
         }
     }
 
@@ -133,10 +138,17 @@ class SearchActivity : LookActivity() {
         session.send(query) { result ->
             if (isDestroyed || asking != turn) return@send
             waiting--
+            if (result is TdApi.Error) problem = result.message
             take(result)
             if (waiting == 0) show()
         }
-        if (waiting > 0 && items.isEmpty()) say(R.string.chats_loading)
+        if (waiting > 0 && items.isEmpty()) say(getString(R.string.chats_loading))
+    }
+
+    private fun firstMessages() = when {
+        chatId == 0L -> Next.Everywhere("")
+        session.chats.chat(chatId)?.type is TdApi.ChatTypeSecret -> Next.InSecretChat("")
+        else -> Next.InChat(0)
     }
 
     private fun askMessages(from: Next) {
@@ -151,6 +163,11 @@ class SearchActivity : LookActivity() {
                 if (result !is TdApi.FoundChatMessages) return@ask
                 messages = messages + result.messages
                 next = result.nextFromMessageId.takeIf { it != 0L }?.let(Next::InChat)
+            }
+            is Next.InSecretChat -> ask(TdApi.SearchSecretMessages(chatId, asked, from.offset, MESSAGE_COUNT, null)) { result ->
+                if (result !is TdApi.FoundMessages) return@ask
+                messages = messages + result.messages
+                next = result.nextOffset.takeIf(String::isNotEmpty)?.let(Next::InSecretChat)
             }
         }
     }
@@ -169,7 +186,7 @@ class SearchActivity : LookActivity() {
             addSection(R.string.search_messages, messages.map(Item::Said))
         }
         note.isVisible = false
-        if (shown.isEmpty() && asked.isNotEmpty()) say(if (waiting > 0) R.string.chats_loading else R.string.search_nothing)
+        if (shown.isEmpty() && asked.isNotEmpty()) say(if (waiting > 0) getString(R.string.chats_loading) else problem ?: getString(R.string.search_nothing))
         if (shown == items) return loadNear(list.firstPosition)
         val goesOn = items.isNotEmpty() && shown.size > items.size && shown.take(items.size) == items
         val place = if (goesOn) list.firstPosition else 0
@@ -191,8 +208,8 @@ class SearchActivity : LookActivity() {
         addAll(found)
     }
 
-    private fun say(text: Int) {
-        note.setText(text)
+    private fun say(text: String) {
+        note.text = text
         note.isVisible = true
     }
 

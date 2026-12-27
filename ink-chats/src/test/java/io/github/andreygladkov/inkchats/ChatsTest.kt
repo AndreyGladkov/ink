@@ -685,4 +685,143 @@ class ChatsTest {
         shadowOf(Looper.getMainLooper()).idle()
         assertNotSame(old, controller.get())
     }
+
+    @Test
+    fun `after a long break the messages between are loaded before the newest`() {
+        logIn()
+        serve(*numbered(1L..50L))
+        val root = contentRoot(openChat().get())
+        settle(root)
+        serve(*numbered(1L..200L))
+        val newest = Samples.text(200, Samples.ANNA, "Сообщение 200")
+        telegram.update(TdApi.UpdateChatLastMessage(Samples.ANNA, null, emptyArray()))
+        telegram.update(TdApi.UpdateNewMessage(newest))
+        telegram.update(TdApi.UpdateChatLastMessage(Samples.ANNA, newest, emptyArray()))
+        settle(root)
+        val list = root.find<InkPagedList>().single()
+        val seen = root.bubbles().toMutableSet()
+        repeat(60) {
+            list.turnPage(-1)
+            settle(root)
+            seen += root.bubbles()
+        }
+        repeat(60) {
+            list.turnPage(1)
+            settle(root)
+            seen += root.bubbles()
+        }
+        assertEquals(emptyList(), (1..200).filter { "Сообщение $it" !in seen })
+    }
+
+    @Test
+    fun `a message deleted while the chat was covered is gone on return`() {
+        logIn()
+        serve(*numbered(1L..3L))
+        val controller = openChat()
+        val root = contentRoot(controller.get())
+        settle(root)
+        controller.pause()
+        telegram.hold = { query, _ -> query is TdApi.GetChatHistory }
+        telegram.update(TdApi.UpdateDeleteMessages(Samples.ANNA, longArrayOf(2), true, false))
+        settle(root)
+        controller.resume()
+        settle(root)
+        assertEquals(listOf("Сообщение 1", "Сообщение 3"), root.bubbles())
+    }
+
+    private fun refuseLate(): () -> Unit {
+        var refuse: (() -> Unit)? = null
+        telegram.hold = { query, onResult -> (query is TdApi.SendMessage).also { if (it) refuse = { onResult(TdApi.Error(400, "PEER_FLOOD")) } } }
+        return { refuse!!() }
+    }
+
+    @Test
+    fun `a refused text goes before what is typed since`() {
+        logIn()
+        serve(*numbered(1L..3L))
+        val refuse = refuseLate()
+        val root = contentRoot(openChat().get())
+        settle(root)
+        val field = root.find<InkEditText>().single()
+        field.setText("Первое")
+        root.button("Отправить")!!.performClick()
+        field.setText("Второе")
+        refuse()
+        assertEquals("Первое\nВторое", field.text.toString())
+    }
+
+    @Test
+    fun `a text refused after the chat was left becomes its draft`() {
+        logIn()
+        serve(*numbered(1L..3L))
+        val refuse = refuseLate()
+        val controller = openChat()
+        val root = contentRoot(controller.get())
+        settle(root)
+        root.find<InkEditText>().single().setText("Первое")
+        root.button("Отправить")!!.performClick()
+        controller.pause().stop().destroy()
+        refuse()
+        val draft = telegram.sent<TdApi.SetChatDraftMessage>().last().draftMessage
+        assertEquals("Первое", (draft?.content as TdApi.DraftMessageContentText).text.text)
+    }
+
+    @Test
+    fun `chats that did not load are asked for again`() {
+        telegram.answer = { if (it is TdApi.LoadChats) TdApi.Error(500, "Request aborted") else null }
+        telegram.authorize(TdApi.AuthorizationStateReady())
+        val root = contentRoot(Robolectric.buildActivity(MainActivity::class.java).setup().get())
+        val before = telegram.sent<TdApi.LoadChats>().size
+        telegram.answer = { null }
+        repeat(3) { settle(root) }
+        assertEquals(before + 1, telegram.sent<TdApi.LoadChats>().size)
+        assertTrue("Чатов пока нет" in root.texts() || root.texts().none { it == "Загрузка…" }, root.texts().toString())
+    }
+
+    @Test
+    fun `newer messages that did not load are asked for again`() {
+        logIn()
+        serve(*numbered(1L..50L))
+        val root = contentRoot(openChat().get())
+        settle(root)
+        val newest = Samples.text(60, Samples.ANNA, "Сообщение 60")
+        telegram.answer = { if (it is TdApi.GetChatHistory) TdApi.Error(500, "Request aborted") else null }
+        telegram.update(TdApi.UpdateChatLastMessage(Samples.ANNA, newest, emptyArray()))
+        serve(*numbered(1L..60L))
+        repeat(4) { settle(root) }
+        assertTrue("Сообщение 60" in root.bubbles(), root.bubbles().toString())
+    }
+
+    @Test
+    fun `a redraw while newer messages load does not lose the end of the chat`() {
+        logIn()
+        serve(*numbered(1L..50L))
+        val root = contentRoot(openChat().get())
+        settle(root)
+        val stored = numbered(1L..60L)
+        serve(*stored)
+        var late: (() -> Unit)? = null
+        telegram.hold = { query, onResult ->
+            (query is TdApi.GetChatHistory && late == null).also { if (it) late = { onResult(Samples.history(query as TdApi.GetChatHistory, stored.toList())) } }
+        }
+        telegram.update(TdApi.UpdateChatLastMessage(Samples.ANNA, stored.last(), emptyArray()))
+        telegram.update(TdApi.UpdateMessageEdited(Samples.ANNA, 50, 1, null))
+        telegram.update(TdApi.UpdateDeleteMessages(Samples.ANNA, longArrayOf(49), true, false))
+        settle(root)
+        late!!()
+        settle(root)
+        assertTrue("Сообщение 60" in root.bubbles(), root.bubbles().toString())
+    }
+
+    @Test
+    fun `a failed start is explained and can be tried again`() {
+        telegram.answer = { if (it is TdApi.SetTdlibParameters) TdApi.Error(400, "Can't open database") else null }
+        telegram.authorize(TdApi.AuthorizationStateWaitTdlibParameters())
+        val root = contentRoot(Robolectric.buildActivity(MainActivity::class.java).setup().get())
+        val message = root.find<InkTextView>().single { it.isShown && "Can't open database" in it.text }
+        telegram.answer = { null }
+        message.performClick()
+        assertEquals(2, telegram.sent<TdApi.SetTdlibParameters>().size)
+        assertFalse(root.texts().any { "Can't open database" in it })
+    }
 }

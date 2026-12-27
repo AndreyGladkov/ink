@@ -99,8 +99,9 @@ class VoiceRecorder(private val context: Context) {
 
         /** Leaves alone a [path] that is not a recording of this app. */
         fun delete(context: Context, path: String) {
-            val file = File(path)
-            if (file.parentFile == folder(context)) file.delete()
+            // TDLib gives back the path with its symlinks resolved, and filesDir has one.
+            val file = File(path).canonicalFile
+            if (file.parentFile == folder(context).canonicalFile) file.delete()
         }
     }
 }

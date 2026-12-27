@@ -30,13 +30,14 @@ class LoginActivity : LookActivity() {
     private lateinit var next: InkButton
     private lateinit var resend: InkButton
     private lateinit var otherNumber: InkButton
+    private lateinit var startAgain: InkButton
     private lateinit var connection: InkTextView
     private var step: LoginStep? = null
     private var changedFrom: TdApi.AuthorizationState? = null
     private val isChangingNumber get() = changedFrom != null && changedFrom === session.authorization
     private val observer: (TdApi.Object) -> Unit = { update ->
         when (update) {
-            is TdApi.UpdateAuthorizationState -> show()
+            is TdApi.UpdateAuthorizationState, is TdApi.Error -> show()
             is TdApi.UpdateConnectionState -> showConnection()
         }
     }
@@ -61,6 +62,10 @@ class LoginActivity : LookActivity() {
             changedFrom = session.authorization
             show()
         }
+        startAgain = InkSettings.rowButton(this, getString(R.string.start_again)) {
+            session.startAgain()
+            show()
+        }
         val proxies = InkSettings.rowButton(this, getString(R.string.proxies)) { startActivity(Intent(this, ProxiesActivity::class.java)) }
         proxies.isVisible = session.hasKey
         InkWindow.setContent(this, LinearLayout(this).apply {
@@ -71,7 +76,7 @@ class LoginActivity : LookActivity() {
             addView(hint)
             addView(field, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(GAP_DP) })
             addView(error)
-            listOf(next, resend, otherNumber).forEach(::addView)
+            listOf(next, resend, otherNumber, startAgain).forEach(::addView)
             addView(View(this@LoginActivity), LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
             addView(connection)
             addView(proxies)
@@ -97,6 +102,7 @@ class LoginActivity : LookActivity() {
             return finish()
         }
         val current = if (isChangingNumber) LoginStep.PHONE else LoginStep.of(state)
+        val failure = session.failure.takeIf { state is TdApi.AuthorizationStateWaitTdlibParameters }
         if (current != step) {
             field.setText("")
             error.text = ""
@@ -107,11 +113,13 @@ class LoginActivity : LookActivity() {
             current != null -> getString(current.title)
             state is TdApi.AuthorizationStateWaitRegistration -> getString(R.string.login_register)
             state is TdApi.AuthorizationStateWaitPremiumPurchase -> getString(R.string.login_official_only)
+            failure != null -> getString(R.string.start_failed, failure)
             else -> getString(R.string.chats_loading)
         }
         hint.text = if (isChangingNumber) getString(R.string.login_phone_hint) else hintFor(state)
         hint.isVisible = hint.text.isNotEmpty()
         error.isVisible = error.text.isNotEmpty()
+        startAgain.isVisible = failure != null
         field.isVisible = current != null
         next.isVisible = current != null
         resend.isVisible = current == LoginStep.CODE && (state as? TdApi.AuthorizationStateWaitCode)?.codeInfo?.nextType != null

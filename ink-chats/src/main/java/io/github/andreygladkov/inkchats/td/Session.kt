@@ -10,7 +10,7 @@ import android.os.Looper
 import androidx.core.content.edit
 import io.github.andreygladkov.ink.inkPrefs
 import io.github.andreygladkov.inkchats.BuildConfig
-import io.github.andreygladkov.inkchats.media.Recording
+import io.github.andreygladkov.inkchats.media.UnsentVoices
 import io.github.andreygladkov.inkchats.media.VoiceRecorder
 import io.github.andreygladkov.inkchats.tabs.Favorites
 import io.github.andreygladkov.inkchats.tabs.TabOrder
@@ -24,6 +24,9 @@ class Session(
     private val connect: ((TdApi.Object) -> Unit) -> Telegram,
 ) {
     private lateinit var telegram: Telegram
+    private val directory = File(context.filesDir, "td")
+    private val downloads = File(directory, "files")
+    private var isLeaving = false
     private val observers = LinkedHashSet<(TdApi.Object) -> Unit>()
 
     var chats = ChatStore()
@@ -36,8 +39,11 @@ class Session(
         private set
     val isConnected: Boolean get() = connection is TdApi.ConnectionStateReady || connection is TdApi.ConnectionStateUpdating
 
-    /** Voice messages recorded and not sent, by their chats. */
-    val unsentVoices = HashMap<Long, Recording>()
+    val unsentVoices = UnsentVoices(context)
+
+    /** Why TDLib did not start; it tells of that only in its answer and goes on waiting for the parameters. */
+    var failure: String? = null
+        private set
 
     val hasKey: Boolean get() = key != null
     val isReady: Boolean get() = authorization is TdApi.AuthorizationStateReady
@@ -53,6 +59,8 @@ class Session(
         telegram = connect(::onUpdate)
         watchNetwork()
     }
+
+    fun startAgain() = sendParameters()
 
     fun send(query: TdApi.Function<*>, onResult: (TdApi.Object) -> Unit = {}) = telegram.send(query, onResult)
 
@@ -93,6 +101,7 @@ class Session(
             is TdApi.AuthorizationStateWaitTdlibParameters -> sendParameters()
             is TdApi.AuthorizationStateReady -> context.inkPrefs().edit { putBoolean(PREF_LOGGED_IN, true) }
             is TdApi.AuthorizationStateLoggingOut -> {
+                isLeaving = true
                 context.inkPrefs().edit { putBoolean(PREF_LOGGED_IN, false) }
                 Favorites.set(context, emptySet())
                 TabOrder.clear(context)
@@ -101,6 +110,8 @@ class Session(
             }
             is TdApi.AuthorizationStateClosed -> {
                 chats = ChatStore()
+                if (isLeaving) downloads.deleteRecursively()
+                isLeaving = false
                 telegram = connect(::onUpdate)
             }
             else -> Unit
@@ -108,11 +119,11 @@ class Session(
     }
 
     private fun sendParameters() {
+        failure = null
         val key = key ?: return
-        val directory = File(context.filesDir, "td")
         send(TdApi.SetTdlibParameters().apply {
             databaseDirectory = directory.path
-            filesDirectory = File(directory, "files").path
+            filesDirectory = downloads.path
             databaseEncryptionKey = ByteArray(0)
             useFileDatabase = true
             useChatInfoDatabase = true
@@ -123,7 +134,11 @@ class Session(
             deviceModel = "${Build.MANUFACTURER} ${Build.MODEL}"
             systemVersion = Build.VERSION.RELEASE
             applicationVersion = BuildConfig.VERSION_NAME
-        })
+        }) { result ->
+            if (result !is TdApi.Error) return@send
+            failure = result.message
+            observers.toList().forEach { it(result) }
+        }
         setOption("notification_group_count_max", TdApi.OptionValueInteger(NOTIFIED_CHATS))
         setOption("notification_group_size_max", TdApi.OptionValueInteger(NOTIFIED_MESSAGES))
         setOption("use_storage_optimizer", TdApi.OptionValueBoolean(true))

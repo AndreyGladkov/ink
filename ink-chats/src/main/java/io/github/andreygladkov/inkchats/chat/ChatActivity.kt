@@ -92,6 +92,7 @@ class ChatActivity : LookActivity() {
     private var place = 0
     private var jumpingTo = 0L
     private var isLoadingNewer = false
+    private var hasLostNewest = false
     private var hasLoadedNewer = false
     private var wasAtNewest = true
     private var opensAtEnd = false
@@ -203,6 +204,7 @@ class ChatActivity : LookActivity() {
         super.onResume()
         isResumed = true
         voiceBar.showUnsent()
+        scheduleRedraw()
         if (selected == null) showCompose()
         if (isFound) {
             setOpen(true)
@@ -299,16 +301,25 @@ class ChatActivity : LookActivity() {
         val from = history.oldestId
         load(TdApi.GetChatHistory(chatId, from, 0, LOAD_COUNT, false)) { result ->
             isLoading = false
-            if (result !is TdApi.Messages) return@load show()
+            if (result !is TdApi.Messages) {
+                if (items == null) note.text = (result as? TdApi.Error)?.message.orEmpty()
+                return@load retry(::loadOlder)
+            }
             history.addOlder(result, from)
             if (needsMoreToOpen()) loadOlder() else show()
         }
     }
 
     private fun onLastMessage(id: Long) {
-        if (items == null || !history.hasNewest || id <= history.newestId) return
-        history.detach()
-        loadNewer()
+        if (items == null) return
+        if (id == 0L && history.hasNewest) {
+            // After a long break TDLib first takes the last message away, and then tells only of the newest one.
+            history.detach()
+            hasLostNewest = !history.hasNewest
+        } else if (hasLostNewest || history.hasNewest && id > history.newestId) {
+            history.detach()
+            loadNewer()
+        }
     }
 
     /** TDLib tells of every new message only in an open chat, and after a long break only of the last one. */
@@ -317,11 +328,14 @@ class ChatActivity : LookActivity() {
         isLoadingNewer = true
         val from = history.newestId
         load(TdApi.GetChatHistory(chatId, from, 1 - LOAD_NEWER_COUNT, LOAD_NEWER_COUNT, false)) { result ->
-            isLoadingNewer = false
-            if (result is TdApi.Messages) {
-                history.addNewer(result, from, chat?.lastMessage?.id ?: 0)
-                hasLoadedNewer = true
+            if (result !is TdApi.Messages) return@load retry {
+                isLoadingNewer = false
+                loadNewer()
             }
+            isLoadingNewer = false
+            hasLostNewest = false
+            history.addNewer(result, from, chat?.lastMessage?.id ?: 0)
+            hasLoadedNewer = true
             scheduleRedraw()
         }
     }
@@ -332,6 +346,11 @@ class ChatActivity : LookActivity() {
         session.send(query) { if (!isDestroyed && asked == place) onLoaded(it) }
     }
 
+    private fun retry(load: () -> Unit) {
+        val asked = place
+        main.postDelayed({ if (asked == place) load() }, RETRY_MS)
+    }
+
     private fun leavePlace(toNewest: Boolean) {
         place++
         jumpingTo = 0
@@ -340,6 +359,7 @@ class ChatActivity : LookActivity() {
         items = null
         isLoading = false
         isLoadingNewer = false
+        hasLostNewest = false
     }
 
     private fun goToNewest() {
@@ -396,7 +416,7 @@ class ChatActivity : LookActivity() {
         target = null
         opensAtEnd = false
         hasLoadedNewer = false
-        wasAtNewest = history.hasNewest
+        wasAtNewest = history.hasNewest || wasAtNewest && (isLoadingNewer || hasLostNewest)
         items = shown
         updateMenu()
         if (shown == before) return
@@ -714,7 +734,7 @@ class ChatActivity : LookActivity() {
         val repliedTo = replyingTo
         session.send(TdApi.SendMessage(chatId, null, replyTo(repliedTo), null, null, content)) { result ->
             if (result !is TdApi.Error) return@send
-            session.unsentVoices.putIfAbsent(chatId, recording)
+            session.unsentVoices.add(chatId, recording)
             if (isDestroyed) return@send
             say(result.message)
             voiceBar.showUnsent()
@@ -794,7 +814,7 @@ class ChatActivity : LookActivity() {
         }
         setOnClickListener {
             if (failure.canRetry) return@setOnClickListener resend(message)
-            if (canReturn) composeBar.field.setText(listOf(message.body.text, composeBar.field.text.toString()).filter(String::isNotBlank).joinToString("\n"))
+            if (canReturn) composeBar.field.setText(joined(message.body.text, composeBar.field.text.toString()))
             forgetRecording(message)
             session.send(TdApi.DeleteMessages(chatId, longArrayOf(message.id), false))
         }
@@ -843,11 +863,13 @@ class ChatActivity : LookActivity() {
         val content = TdApi.InputMessageText(TdApi.FormattedText(text, emptyArray()), null, true)
         val repliedTo = replyingTo
         session.send(TdApi.SendMessage(chatId, null, replyTo(repliedTo), null, null, content)) { result ->
-            if (result !is TdApi.Error || isDestroyed) return@send
+            if (result !is TdApi.Error) return@send
+            if (isDestroyed) return@send keepDraft(joined(text, chat?.let(MessageLabels::draft).orEmpty()), repliedTo)
             say(result.message)
-            if (!composeBar.field.text.isNullOrEmpty()) return@send
-            composeBar.field.setText(text)
-            setReply(repliedTo)
+            composeBar.field.setText(joined(text, composeBar.field.text.toString()))
+            composeBar.field.setSelection(composeBar.field.length())
+            if (replyingTo == 0L) setReply(repliedTo)
+            if (!isResumed) saveDraft()
         }
         composeBar.field.setText("")
         setReply(0)
@@ -881,8 +903,14 @@ class ChatActivity : LookActivity() {
         if (shownDraft == null || text.trim() == shownDraft?.trim() && replyingTo == shownReply) return
         shownDraft = text
         shownReply = replyingTo
-        val draft = if (text.isBlank() && replyingTo == 0L) null
-        else TdApi.DraftMessage(replyTo(replyingTo), (System.currentTimeMillis() / 1000).toInt(), TdApi.DraftMessageContentText(TdApi.FormattedText(text, emptyArray()), null), 0, null)
+        keepDraft(text, replyingTo)
+    }
+
+    private fun joined(first: String, second: String) = listOf(first, second).filter(String::isNotBlank).joinToString("\n")
+
+    private fun keepDraft(text: String, repliedTo: Long) {
+        val draft = if (text.isBlank() && repliedTo == 0L) null
+        else TdApi.DraftMessage(replyTo(repliedTo), (System.currentTimeMillis() / 1000).toInt(), TdApi.DraftMessageContentText(TdApi.FormattedText(text, emptyArray()), null), 0, null)
         session.send(TdApi.SetChatDraftMessage(chatId, null, draft))
     }
 
@@ -896,6 +924,7 @@ class ChatActivity : LookActivity() {
         private const val MAX_TO_OPEN = 400
         private const val LOAD_AHEAD = 20
         private const val PHOTO_RETRY_MS = 30_000L
+        private const val RETRY_MS = 5_000L
         private const val REDRAW_DELAY_MS = 150L
         private const val DAY_PADDING_DP = 8f
 

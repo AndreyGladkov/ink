@@ -111,7 +111,7 @@ class TabEditActivity : LookActivity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        outState.putString(STATE_NAME, name.text.toString())
+        if (loadedName != null || !name.text.isNullOrEmpty()) outState.putString(STATE_NAME, name.text.toString())
         outState.putString(STATE_ICON, chosenIcon)
         outState.putLongArray(STATE_ADDED, changes.filterValues { it }.keys.toLongArray())
         outState.putLongArray(STATE_REMOVED, changes.filterValues { !it }.keys.toLongArray())
@@ -173,7 +173,8 @@ class TabEditActivity : LookActivity() {
         session.send(TdApi.LoadChats(source, LOAD_COUNT)) { result ->
             when {
                 isDestroyed -> Unit
-                result is TdApi.Error -> onLoaded()
+                result is TdApi.Error && result.code == NOTHING_LEFT -> onLoaded()
+                result is TdApi.Error -> window.decorView.postDelayed({ if (!isDestroyed) loadAll(source, onLoaded) }, RETRY_MS)
                 else -> loadAll(source, onLoaded)
             }
         }
@@ -252,6 +253,8 @@ class TabEditActivity : LookActivity() {
         private const val STATE_ADDED = "added"
         private const val STATE_REMOVED = "removed"
         private const val LOAD_COUNT = 100
+        private const val NOTHING_LEFT = 404
+        private const val RETRY_MS = 5_000L
         private const val PADDING_DP = 16f
         private const val ICON_PADDING_DP = 12f
         private const val ICON_DP = 24f

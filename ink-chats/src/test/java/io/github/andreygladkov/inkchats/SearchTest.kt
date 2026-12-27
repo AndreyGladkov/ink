@@ -168,4 +168,20 @@ class SearchTest {
         val opened = shadowOf(activity).nextStartedActivity
         assertEquals(SearchActivity::class.java.name to Samples.ANNA, opened.component?.className to opened.getLongExtra("chat", 0))
     }
+
+    @Test
+    fun `a failed search is not called an empty one`() {
+        telegram.answer = { if (it is TdApi.SearchChatMessages) TdApi.Error(500, "Request aborted") else null }
+        val texts = open(Samples.ANNA).type("дача").texts()
+        assertTrue("Request aborted" in texts && "Ничего не найдено" !in texts, texts.toString())
+    }
+
+    @Test
+    fun `a secret chat is searched on the phone`() {
+        val secret = 77L
+        telegram.update(TdApi.UpdateNewChat(Samples.chat(secret, "Анна", TdApi.ChatTypeSecret(7, Samples.ANNA), 3)))
+        telegram.answer = { if (it is TdApi.SearchSecretMessages) found(listOf(Samples.text(7, secret, "Едем на дачу"))) else null }
+        assertEquals(listOf("Едем на дачу"), open(secret).type("дача").rows().map { it.second })
+        assertTrue(telegram.sent<TdApi.SearchChatMessages>().isEmpty())
+    }
 }

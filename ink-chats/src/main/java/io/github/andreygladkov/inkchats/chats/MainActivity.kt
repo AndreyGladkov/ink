@@ -78,6 +78,8 @@ class MainActivity : Activity() {
     private val proxyState get() = getString(if (session.isConnected) R.string.proxy_connected else R.string.proxy_disconnected)
     private val backToStart = BackToStart(this) { tabBar.select(home) }
     private var isLoading = false
+    private var isWaitingToRetry = false
+    private val askedFolders = HashSet<String>()
     private var reached = 0
     private val loaded = HashSet<String>()
     private val redraw = Runnable(::show)
@@ -205,6 +207,7 @@ class MainActivity : Activity() {
         super.onPause()
         session.stopObserving(observer)
         main.removeCallbacksAndMessages(null)
+        isWaitingToRetry = false
     }
 
     private fun onUpdate(update: TdApi.Object) {
@@ -215,7 +218,11 @@ class MainActivity : Activity() {
                 main.postDelayed(showConnection, if (update.state is TdApi.ConnectionStateReady) 0 else CONNECTION_SHOWN_AFTER_MS)
             }
             is TdApi.UpdateOption -> if (update.name == Session.OPTION_PROXY) showProxy()
-            is TdApi.UpdateChatFolders -> showTabs()
+            is TdApi.UpdateChatFolders -> {
+                showTabs()
+                if (session.isReady) loadFolders()
+            }
+            is TdApi.Error -> showFailure()
             else -> if (session.isReady && update.affectsList()) scheduleRedraw()
         }
     }
@@ -230,14 +237,26 @@ class MainActivity : Activity() {
 
     private fun onAuthorization() {
         when (session.authorization) {
-            null, is TdApi.AuthorizationStateWaitTdlibParameters -> if (!session.hasKey) openLogin()
+            null, is TdApi.AuthorizationStateWaitTdlibParameters -> if (!session.hasKey) openLogin() else showFailure()
             is TdApi.AuthorizationStateReady -> {
                 ConnectionService.startIfWanted(this)
                 askToNotify()
+                message.setOnClickListener(null)
+                message.isClickable = false
                 showTabs()
                 show()
+                loadFolders()
             }
             else -> openLogin()
+        }
+    }
+
+    private fun showFailure() {
+        val reason = session.failure ?: return
+        message.text = "${getString(R.string.start_failed, reason)}\n\n${getString(R.string.start_again)}"
+        message.setOnClickListener {
+            message.setText(R.string.chats_loading)
+            session.startAgain()
         }
     }
 
@@ -267,14 +286,25 @@ class MainActivity : Activity() {
     private fun loadMore() {
         val source = tab.source
         val key = sourceKey(source)
-        if (isLoading || key in loaded || !session.isReady) return
+        if (isLoading || isWaitingToRetry || key in loaded || !session.isReady) return
         isLoading = true
         session.send(TdApi.LoadChats(source, LOAD_COUNT)) { result ->
             isLoading = false
-            if (result is TdApi.Error && result.code == NOTHING_LEFT) loaded += key
+            if (result is TdApi.Error) if (result.code == NOTHING_LEFT) loaded += key else isWaitingToRetry = true
             if (isDestroyed) return@send
             show()
-            if (result is TdApi.Ok || result is TdApi.Error && result.code == NOTHING_LEFT) loadMoreIfShort()
+            if (result is TdApi.Ok || result is TdApi.Error && result.code == NOTHING_LEFT) return@send loadMoreIfShort()
+            main.postDelayed({
+                isWaitingToRetry = false
+                loadMoreIfShort()
+            }, RETRY_MS)
+        }
+    }
+
+    /** TDLib places a chat in a folder only once the folder's list is loaded, and the badges count the chats placed there. */
+    private fun loadFolders() = tabs.filterIsInstance<ChatTab.Folder>().filter { askedFolders.add(it.key) }.forEach { folder ->
+        session.send(TdApi.LoadChats(folder.source, LOAD_COUNT)) { result ->
+            if (result is TdApi.Error && result.code != NOTHING_LEFT) askedFolders -= folder.key
         }
     }
 
@@ -286,7 +316,7 @@ class MainActivity : Activity() {
         message.isVisible = shown.isEmpty()
         message.setText(if (sourceKey(tab.source) in loaded) R.string.chats_empty else R.string.chats_loading)
         tabs.forEach { each -> tabBar.setBadge(each, each.chats(session.chats, favorites).count(::isUnread)) }
-        if (shown == rows) return
+        if (shown == rows) return loadMoreIfShort()
         val isFirst = rows == null
         rows = shown
         val adapter = object : InkPagedList.Adapter {
@@ -347,6 +377,7 @@ class MainActivity : Activity() {
         const val NOTHING_LEFT = 404
         const val LOAD_COUNT = 50
         const val LOAD_AHEAD = 25
+        const val RETRY_MS = 5_000L
         const val REDRAW_DELAY_MS = 500L
         const val CONNECTION_SHOWN_AFTER_MS = 2000L
     }

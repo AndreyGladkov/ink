@@ -14,6 +14,8 @@ import io.github.andreygladkov.ink.ui.InkEditText
 import io.github.andreygladkov.ink.ui.InkTextView
 import io.github.andreygladkov.inkchats.chat.ChatActivity
 import io.github.andreygladkov.inkchats.chat.VoiceBar
+import io.github.andreygladkov.inkchats.media.Recording
+import io.github.andreygladkov.inkchats.media.UnsentVoices
 import io.github.andreygladkov.inkchats.media.VoiceRecorder
 import io.github.andreygladkov.inkchats.media.VoiceRow
 import io.github.andreygladkov.inkchats.media.Waveform
@@ -29,6 +31,8 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowMediaPlayer
 import org.robolectric.shadows.util.DataSource
+import java.io.File
+import java.nio.file.Files
 import java.time.Duration
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -242,5 +246,40 @@ class VoiceTest {
         telegram.update(TdApi.UpdateFile(Samples.file(5, "/voice/a.ogg")))
         settle(root)
         assertEquals("0:34, играет", root.voices().single().text.toString())
+    }
+
+    @Test
+    fun `sending while recording sends the new recording and keeps the refused one`() {
+        val root = contentRoot(open(Samples.text(1, Samples.ANNA, "Привет")).get())
+        var refuse: (() -> Unit)? = null
+        telegram.hold = { query, onResult -> (query is TdApi.SendMessage && refuse == null).also { if (it) refuse = { onResult(TdApi.Error(400, "VOICE_FORBIDDEN")) } } }
+        record(root, 5)
+        root.button("Отправить").performClick()
+        record(root, 8)
+        refuse!!()
+        root.button("Отправить").performClick()
+        settle(root)
+        val lengths = telegram.sent<TdApi.SendMessage>().map { (it.inputMessageContent as TdApi.InputMessageVoiceNote).voiceNote.duration }
+        assertEquals(listOf(5, 8), lengths)
+        assertTrue("Записано, 0:05" in root.texts(), root.texts().toString())
+    }
+
+    @Test
+    fun `an unsent recording outlives the app`() {
+        val file = VoiceRecorder.folder(app).apply { mkdirs() }.resolve("1.ogg").apply { writeText("x") }
+        UnsentVoices(app).add(Samples.ANNA, Recording(file.path, 5, byteArrayOf(1, -1)))
+        val kept = UnsentVoices(app).next(Samples.ANNA)!!
+        assertEquals(Triple(file.path, 5, listOf<Byte>(1, -1)), Triple(kept.path, kept.seconds, kept.waveform.toList()))
+        file.delete()
+        assertEquals(null, UnsentVoices(app).next(Samples.ANNA))
+    }
+
+    @Test
+    fun `a sent recording is deleted by a path that goes another way`() {
+        val sent = VoiceRecorder.folder(app).apply { mkdirs() }.resolve("1.ogg").apply { writeText("x") }
+        val link = File(app.cacheDir, "link").toPath()
+        Files.createSymbolicLink(link, app.filesDir.toPath())
+        VoiceRecorder.delete(app, link.resolve("voice/1.ogg").toString())
+        assertFalse(sent.exists())
     }
 }

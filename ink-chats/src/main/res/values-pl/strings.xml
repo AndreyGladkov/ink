@@ -5,6 +5,8 @@
     <string name="you_prefix">Ja: %1$s</string>
     <string name="draft_prefix">Szkic: %1$s</string>
     <string name="chats_loading">Ładowanie…</string>
+    <string name="start_failed">Telegram się nie uruchomił: %1$s</string>
+    <string name="start_again">Spróbuj ponownie</string>
     <string name="chats_empty">Nie ma jeszcze czatów</string>
     <string name="chat_empty">Nie ma jeszcze wiadomości</string>
     <string name="chat_missing">Nie udało się otworzyć czatu</string>

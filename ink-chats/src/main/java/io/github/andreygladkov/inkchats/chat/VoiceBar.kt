@@ -8,6 +8,7 @@ import io.github.andreygladkov.ink.ui.InkTextView
 import io.github.andreygladkov.ink.ui.iconButton
 import io.github.andreygladkov.inkchats.R
 import io.github.andreygladkov.inkchats.media.Recording
+import io.github.andreygladkov.inkchats.media.UnsentVoices
 import io.github.andreygladkov.inkchats.media.VoiceRecorder
 import io.github.andreygladkov.inkchats.media.lengthLabel
 import java.io.File
@@ -18,10 +19,10 @@ import io.github.andreygladkov.ink.R as InkR
  * Takes the place of the field while a voice message is recorded and until it is sent or thrown away. A recording left
  * unsent waits in [unsent] under its chat, so it is still there when the chat is opened again.
  */
-class VoiceBar(context: Context, private val unsent: MutableMap<Long, Recording>, private val chatId: Long, private val onSend: (Recording) -> Unit, private val onClose: () -> Unit) : LinearLayout(context) {
+class VoiceBar(context: Context, private val unsent: UnsentVoices, private val chatId: Long, private val onSend: (Recording) -> Unit, private val onClose: () -> Unit) : LinearLayout(context) {
     private val recorder = VoiceRecorder(context)
     private val status = InkTextView(context).apply { gravity = Gravity.CENTER }
-    private val recording: Recording? get() = unsent[chatId]
+    private val recording: Recording? get() = unsent.next(chatId)
 
     init {
         isVisible = false
@@ -49,7 +50,7 @@ class VoiceBar(context: Context, private val unsent: MutableMap<Long, Recording>
         if (!recorder.isRecording) return
         keepScreenOn = false
         val held = recorder.stop() ?: return close()
-        unsent[chatId] = held
+        unsent.add(chatId, held)
         showUnsent()
     }
 
@@ -61,17 +62,22 @@ class VoiceBar(context: Context, private val unsent: MutableMap<Long, Recording>
     }
 
     fun discard() {
-        val discarded = recording ?: recorder.stop()
-        discarded?.let { File(it.path).delete() }
-        unsent.remove(chatId)
-        close()
+        take()?.let { File(it.path).delete() }
+        showNext()
     }
 
     private fun send() {
-        val finished = recording ?: recorder.stop()
-        unsent.remove(chatId)
-        close()
+        val finished = take()
+        showNext()
         finished?.let(onSend)
+    }
+
+    /** What is being recorded now comes before a message that was refused meanwhile. */
+    private fun take(): Recording? = if (recorder.isRecording) recorder.stop() else unsent.take(chatId)
+
+    private fun showNext() {
+        keepScreenOn = false
+        if (recording != null) showUnsent() else close()
     }
 
     private fun close() {

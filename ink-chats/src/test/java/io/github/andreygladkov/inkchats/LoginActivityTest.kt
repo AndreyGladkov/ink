@@ -157,4 +157,27 @@ class LoginActivityTest {
         telegram.authorize(codeState())
         assertFalse("Неверный код" in root.shownTexts())
     }
+
+    @Test
+    fun `a failed start is explained and can be tried again`() {
+        telegram.answer = { if (it is TdApi.SetTdlibParameters) TdApi.Error(400, "Can't open database") else null }
+        val root = contentRoot(open())
+        telegram.authorize(TdApi.AuthorizationStateWaitTdlibParameters())
+        assertTrue("Telegram не запустился: Can't open database" in root.shownTexts(), root.shownTexts().toString())
+        telegram.answer = { null }
+        root.tap("Попробовать ещё раз")
+        assertEquals(2, telegram.sent<TdApi.SetTdlibParameters>().size)
+        assertFalse("Попробовать ещё раз" in root.shownTexts())
+    }
+
+    @Test
+    fun `leaving the account deletes the downloaded files, and closing alone does not`() {
+        val downloaded = TestChatsApp.get().filesDir.resolve("td/files/documents/a.pdf").apply { parentFile!!.mkdirs(); writeText("x") }
+        telegram.authorize(TdApi.AuthorizationStateClosed())
+        assertTrue(downloaded.exists())
+        val next = TestChatsApp.connected()
+        next.authorize(TdApi.AuthorizationStateLoggingOut())
+        next.authorize(TdApi.AuthorizationStateClosed())
+        assertFalse(downloaded.exists())
+    }
 }
