@@ -13,6 +13,7 @@ import android.net.Uri
 import android.os.Looper
 import android.os.ParcelFileDescriptor
 import android.provider.MediaStore
+import android.util.Size
 import android.view.MotionEvent
 import android.view.View
 import androidx.core.content.FileProvider
@@ -32,6 +33,7 @@ import io.github.andreygladkov.inkchats.media.DocumentRow
 import io.github.andreygladkov.inkchats.media.Part
 import io.github.andreygladkov.inkchats.media.PhotoActivity
 import io.github.andreygladkov.inkchats.media.PhotoPreview
+import io.github.andreygladkov.inkchats.media.Pictures
 import io.github.andreygladkov.inkchats.media.SavedFiles
 import io.github.andreygladkov.inkchats.media.ZoomView
 import org.drinkless.tdlib.TdApi
@@ -81,15 +83,23 @@ class MediaTest {
         return Robolectric.buildActivity(ChatActivity::class.java, ChatActivity.intent(app, Samples.ANNA)).setup().get().also(::settle)
     }
 
-    private fun settle(activity: Activity) = settle { false }.also { drawn(contentRoot(activity)) }
+    private fun settle(activity: Activity) = settlePictures().also { drawn(contentRoot(activity)) }
 
-    /** Files are read and written on threads of their own. */
+    /** Files are read and written on threads of their own, which a busy computer may hold back for long. */
     private fun settle(isDone: () -> Boolean) {
-        repeat(40) {
+        val deadline = System.nanoTime() + Duration.ofSeconds(20).toNanos()
+        do {
             shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(100))
-            if (isDone()) return
             Thread.sleep(5)
-        }
+        } while (!isDone() && System.nanoTime() < deadline)
+    }
+
+    /** Pictures are read one after another, so the answer about one asked for last comes after all the others. */
+    private fun settlePictures() = repeat(3) {
+        var isAnswered = false
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1))
+        Pictures.load("none", Size(1, 1)) { isAnswered = true }
+        settle { isAnswered }
     }
 
     private fun stored(name: String, write: (File) -> Unit) = File(app.filesDir, "td/files/$name").apply {
@@ -246,7 +256,7 @@ class MediaTest {
     private fun ZoomView.swipe(fromX: Float, fromY: Float, toX: Float, toY: Float) {
         dispatchTouchEvent(MotionEvent.obtain(0, 0, MotionEvent.ACTION_DOWN, fromX, fromY, 0))
         dispatchTouchEvent(MotionEvent.obtain(0, 50, MotionEvent.ACTION_UP, toX, toY, 0))
-        settle { false }
+        settlePictures()
     }
 
     @Test
