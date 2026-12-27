@@ -11,6 +11,7 @@ Every pixel is pure black or white, with no antialiasing and no animations.
 - Private chats, groups and channels. A chat opens on its first unread message, and only the messages shown are marked as read.
 - Tabs: All, Favorites, Private, Groups, Channels and your Telegram folders. A new tab with chosen chats is a folder, so it appears on your other devices too; favorites stay on the phone. Tabs can be reordered and hidden.
 - Text messages, replies, copying, deleting, drafts shared with other devices, «sent» and «read» marks.
+- Buttons under messages: links, proxies and answers to bots. Games, payments and mini apps do not open.
 - Photos in black and white, full screen with zoom. Files such as PDF are downloaded, opened in another app or saved to Downloads. Videos open in another app.
 - Voice messages: listening at 1×, 1.5× and 2×, and recording.
 - Search across your chats, messages, and public groups and channels, which can be joined from their page; and search within a chat.
@@ -26,7 +27,7 @@ See [PRIVACY.md](PRIVACY.md) for what is kept and sent where.
 
 ## Installation
 
-Requires Android 11 or newer and a 64-bit ARM phone.
+The app is still in development and has no release yet: until then it can only be built from source. Requires Android 11 or newer and a 64-bit ARM phone.
 
 - **GitHub:** download `InkChats-<version>-release.apk` from [Releases](https://github.com/AndreyGladkov/ink/releases).
 - **[Obtainium](https://github.com/ImranR98/Obtainium):** add `https://github.com/AndreyGladkov/ink` as an app and set "Filter release titles by regular expression" to `^Ink Chats `, because the repository also publishes other apps.
@@ -68,6 +69,7 @@ Bundled components: TDLib (Boost Software License 1.0), OpenSSL 3 (Apache Licens
 - Личные чаты, группы и каналы. Чат открывается на первом непрочитанном сообщении, прочитанными отмечаются только показанные.
 - Вкладки: «Все», «Избранное», «Личные», «Группы», «Каналы» и ваши папки Telegram. Новая вкладка с выбранными чатами — это папка, она появится и на других устройствах; избранное хранится на телефоне. Порядок вкладок можно менять, лишние скрыть.
 - Текстовые сообщения, ответы, копирование, удаление, общие с другими устройствами черновики, отметки «отправлено» и «прочитано».
+- Кнопки под сообщениями: ссылки, прокси и ответы ботам. Игры, оплата и мини-приложения не открываются.
 - Фото в чёрно-белом, на весь экран и с увеличением. Файлы, например PDF, скачиваются, открываются в другом приложении или сохраняются в «Загрузки». Видео открываются в другом приложении.
 - Голосовые: слушать на 1×, 1,5× и 2× и записывать.
 - Поиск по своим чатам, сообщениям и публичным группам и каналам, куда можно вступить прямо с их страницы, и поиск внутри чата.
@@ -83,7 +85,7 @@ Telegram показывает в каналах рекламу и обязыва
 
 ### Установка
 
-Нужен Android 11 или новее и 64-битный ARM-телефон.
+Приложение ещё в разработке, релиза нет: пока его можно только собрать из исходников. Нужен Android 11 или новее и 64-битный ARM-телефон.
 
 - **GitHub:** скачайте `InkChats-<версия>-release.apk` в [Releases](https://github.com/AndreyGladkov/ink/releases).
 - **[Obtainium](https://github.com/ImranR98/Obtainium):** добавьте `https://github.com/AndreyGladkov/ink` и в поле «Filter release titles by regular expression» укажите `^Ink Chats ` — в репозитории публикуются и другие приложения.
