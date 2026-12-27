@@ -1,5 +1,6 @@
 package io.github.andreygladkov.inkmessages
 
+import io.github.andreygladkov.ink.ui.MessageDates
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import org.junit.runner.RunWith

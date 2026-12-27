@@ -1,0 +1,1 @@
+The first release: private chats, groups and channels in pages, tabs and folders, replies, photos, files, voice messages, search, proxies and notifications without Google services.

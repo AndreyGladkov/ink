@@ -21,6 +21,7 @@ jobs:
       calendar: ${{ steps.filter.outputs.calendar }}
       notes: ${{ steps.filter.outputs.notes }}
       music: ${{ steps.filter.outputs.music }}
+      chats: ${{ steps.filter.outputs.chats }}
     steps:
       - uses: actions/checkout@v4
 
@@ -69,6 +70,9 @@ jobs:
             music:
               - *ui
               - 'ink-music/**'
+            chats:
+              - *ui
+              - 'ink-chats/**'
 
   ui:
     needs: changes
@@ -481,3 +485,53 @@ jobs:
         with:
           name: music-reports
           path: ink-music/build/reports
+
+  chats:
+    needs: changes
+    if: ${{ needs.changes.outputs.chats == 'true' || github.event_name == 'workflow_dispatch' }}
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      - uses: gradle/actions/setup-gradle@v3
+
+      - uses: actions/cache@v4
+        id: tdlib
+        with:
+          path: |
+            ink-chats/tdlib/java
+            ink-chats/tdlib/libs
+          key: tdlib-${{ hashFiles('ink-chats/tdlib/build.sh', 'ink-chats/tdlib/*.patch') }}
+
+      - name: Build TDLib
+        if: ${{ steps.tdlib.outputs.cache-hit != 'true' }}
+        run: |
+          sudo apt-get update && sudo apt-get install -y gperf php-cli ninja-build
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'ndk;28.0.13004108' > /dev/null
+          ink-chats/tdlib/build.sh "$RUNNER_TEMP/tdlib"
+
+      - name: Unit tests
+        run: ./gradlew :ink-chats:testDebugUnitTest
+
+      - name: Lint
+        run: ./gradlew :ink-chats:lintRelease
+
+      - name: Build release APK
+        run: ./gradlew :ink-chats:assembleRelease
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: InkChats-unsigned
+          path: ink-chats/build/outputs/apk/release/*.apk
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ failure() }}
+        with:
+          name: chats-reports
+          path: ink-chats/build/reports

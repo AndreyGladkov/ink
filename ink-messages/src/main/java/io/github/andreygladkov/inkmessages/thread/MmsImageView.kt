@@ -1,5 +1,6 @@
 package io.github.andreygladkov.inkmessages.thread
 
+import io.github.andreygladkov.ink.ui.BubbleView
 import android.content.ContentResolver
 import android.content.Context
 import android.graphics.Bitmap

@@ -1,5 +1,6 @@
 package io.github.andreygladkov.inkmessages.thread
 
+import io.github.andreygladkov.ink.ui.BubbleView
 import android.content.Intent
 import android.os.Looper
 import android.os.SystemClock
