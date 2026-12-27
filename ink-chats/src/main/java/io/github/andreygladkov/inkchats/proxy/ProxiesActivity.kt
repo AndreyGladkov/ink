@@ -29,7 +29,9 @@ class ProxiesActivity : InkPagedActivity() {
     private var proxies: List<Row>? = null
     private val replies = HashMap<Int, Reply>()
 
-    override fun outsideState(): Any? = proxies to replies.toMap()
+    override fun outsideState(): Any? = listOf(proxies, replies.toMap(), session.isConnected)
+
+    private val observer: (TdApi.Object) -> Unit = { if (it is TdApi.UpdateConnectionState) rebuildIfChanged() }
 
     override fun startAction(): View = InkHeader.button(this, R.drawable.ic_add, getString(R.string.proxy_add)) {
         startActivity(Intent(this, ProxyEditActivity::class.java))
@@ -39,7 +41,13 @@ class ProxiesActivity : InkPagedActivity() {
 
     override fun onResume() {
         super.onResume()
+        session.observe(observer)
         load(ping = true)
+    }
+
+    override fun onPause() {
+        super.onPause()
+        session.stopObserving(observer)
     }
 
     override fun InkPagedItems.build() {
@@ -57,7 +65,7 @@ class ProxiesActivity : InkPagedActivity() {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
         setPadding(0, (GAP_DP * resources.displayMetrics.density).roundToInt(), 0, 0)
-        addView(InkSettings.rowButton(this@ProxiesActivity, "${row.address}\n${status(row)}") { change(TdApi.EnableProxy(row.id)) }.apply { isSelected = row.isEnabled },
+        addView(InkSettings.rowButton(this@ProxiesActivity, listOfNotNull(row.address, status(row), connection().takeIf { row.isEnabled }).joinToString("\n")) { change(TdApi.EnableProxy(row.id)) }.apply { isSelected = row.isEnabled },
             LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
         addView(InkActionMenu(this@ProxiesActivity, InkR.drawable.ic_delete, getString(R.string.proxy_delete)).apply {
             actions = listOf(InkAction(InkR.drawable.ic_delete, getString(R.string.proxy_delete), getString(R.string.proxy_delete_confirm)) { change(TdApi.RemoveProxy(row.id)) })
@@ -72,6 +80,8 @@ class ProxiesActivity : InkPagedActivity() {
             is Reply.After -> getString(R.string.proxy_replied, kind, reply.ms)
         }
     }
+
+    private fun connection() = getString(if (session.isConnected) R.string.proxy_connected else R.string.proxy_disconnected)
 
     private fun change(query: TdApi.Function<*>) = session.send(query) { if (!isDestroyed) load(ping = false) }
 

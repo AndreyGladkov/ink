@@ -56,6 +56,8 @@
     <string name="proxy_other">Другой вид</string>
     <string name="proxy_silent">%1$s, не отвечает</string>
     <string name="proxy_replied">%1$s, %2$d мс</string>
+    <string name="proxy_connected">Есть связь через прокси</string>
+    <string name="proxy_disconnected">Нет связи через прокси</string>
     <string name="proxy_link">Ссылка</string>
     <string name="proxy_link_invalid">Это не ссылка на прокси</string>
     <string name="proxy_invalid">Такой прокси не принят: %1$s</string>

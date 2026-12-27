@@ -177,10 +177,14 @@ class ProxyTest {
         }
         val root = open<ProxiesActivity>()
         fun row(start: String) = root.shownButtons().single { it.text.startsWith(start) }
-        assertEquals("proxy.example.com:443\nMTProto, 120 мс", row("proxy").text.toString())
+        assertEquals("proxy.example.com:443\nMTProto, 120 мс\nНет связи через прокси", row("proxy").text.toString())
         assertEquals("10.0.0.1:1080\nSOCKS5, не отвечает", row("10.").text.toString())
         assertTrue(row("proxy").isSelected && !row("10.").isSelected)
         assertTrue(row("proxy").run { bottom <= (parent as View).height })
+
+        telegram.update(TdApi.UpdateConnectionState(TdApi.ConnectionStateReady()))
+        render(root)
+        assertEquals("proxy.example.com:443\nMTProto, 120 мс\nЕсть связь через прокси", row("proxy").text.toString())
 
         row("10.").performClick()
         render(root)

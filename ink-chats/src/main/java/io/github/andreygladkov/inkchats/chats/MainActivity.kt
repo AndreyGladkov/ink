@@ -30,6 +30,7 @@ import io.github.andreygladkov.ink.ui.InkTabRow
 import io.github.andreygladkov.ink.ui.InkTextView
 import io.github.andreygladkov.ink.ui.InkWindow
 import io.github.andreygladkov.ink.ui.MessageDates
+import io.github.andreygladkov.ink.ui.iconButton
 import io.github.andreygladkov.inkchats.MessageLabels
 import io.github.andreygladkov.inkchats.R
 import io.github.andreygladkov.inkchats.chat.ChatActivity
@@ -45,6 +46,7 @@ import io.github.andreygladkov.inkchats.tabs.Favorites
 import io.github.andreygladkov.inkchats.tabs.TabEditActivity
 import io.github.andreygladkov.inkchats.tabs.TabOrder
 import io.github.andreygladkov.inkchats.tabs.TabsActivity
+import io.github.andreygladkov.inkchats.td.Session
 import org.drinkless.tdlib.TdApi
 import io.github.andreygladkov.ink.R as InkR
 
@@ -60,6 +62,7 @@ class MainActivity : Activity() {
     private lateinit var message: InkTextView
     private lateinit var connection: InkButton
     private var rows: List<Row>? = null
+    private lateinit var proxy: InkButton
     private lateinit var menu: InkActionMenu
     private lateinit var tabSlot: FrameLayout
     private lateinit var tabBar: InkTabBar<ChatTab>
@@ -83,6 +86,10 @@ class MainActivity : Activity() {
         look = SharedSettings.look(this)
         list = InkPagedList(this).apply {
             onPageShown = { first -> if (!scrolls) onReached(first) }
+            proxy = iconButton(this@MainActivity, R.drawable.ic_proxy_off, getString(R.string.proxy_disconnected)).apply {
+                isVisible = false
+                setOnClickListener { openProxies() }
+            }.also(::addFooterView)
             menu = InkActionMenu(this@MainActivity).also(::addFooterView)
             setPageNumberAction(InkR.drawable.ic_settings, getString(InkR.string.settings)) {
                 startActivity(Intent(this@MainActivity, SettingsActivity::class.java))
@@ -97,7 +104,7 @@ class MainActivity : Activity() {
             isBordered = false
             textScale = InkStyle.SECONDARY_SCALE
             isVisible = false
-            setOnClickListener { startActivity(Intent(this@MainActivity, ProxiesActivity::class.java)) }
+            setOnClickListener { openProxies() }
         }
         val pageRow = list.detachFooter()
         tabSlot = FrameLayout(this)
@@ -180,6 +187,7 @@ class MainActivity : Activity() {
         super.onResume()
         if (SharedSettings.look(this) != look) return recreate()
         session.observe(observer)
+        showProxy()
         if (session.authorization == null && !session.hasKey) return openLogin()
         onAuthorization()
         main.postDelayed(showConnection, CONNECTION_SHOWN_AFTER_MS)
@@ -198,6 +206,7 @@ class MainActivity : Activity() {
                 main.removeCallbacks(showConnection)
                 main.postDelayed(showConnection, if (update.state is TdApi.ConnectionStateReady) 0 else CONNECTION_SHOWN_AFTER_MS)
             }
+            is TdApi.UpdateOption -> if (update.name == Session.OPTION_PROXY) showProxy()
             is TdApi.UpdateChatFolders -> showTabs()
             else -> if (session.isReady && update.affectsList()) scheduleRedraw()
         }
@@ -309,7 +318,16 @@ class MainActivity : Activity() {
         val label = connectionLabel(session.connection)
         connection.isVisible = label != null
         label?.let(connection::setText)
+        showProxy()
     }
+
+    private fun showProxy() {
+        proxy.isVisible = session.hasProxy
+        proxy.icon = if (session.isConnected) R.drawable.ic_proxy_on else R.drawable.ic_proxy_off
+        proxy.contentDescription = getString(if (session.isConnected) R.string.proxy_connected else R.string.proxy_disconnected)
+    }
+
+    private fun openProxies() = startActivity(Intent(this, ProxiesActivity::class.java))
 
     private companion object {
         const val STATE_TAB = "tab"

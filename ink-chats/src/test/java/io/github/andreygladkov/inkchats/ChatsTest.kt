@@ -126,6 +126,26 @@ class ChatsTest {
     }
 
     @Test
+    @Config(qualifiers = SMALL_QUALIFIERS)
+    fun `a shield says that a proxy is on and whether it works`() {
+        logIn()
+        telegram.update(TdApi.UpdateConnectionState(TdApi.ConnectionStateReady()))
+        val root = contentRoot(Robolectric.buildActivity(MainActivity::class.java).setup().get())
+        fun shield(): String? {
+            settle(root, SMALL_WIDTH, SMALL_HEIGHT)
+            return root.find<InkButton>().filter { it.isShown }.map { it.contentDescription?.toString() }.singleOrNull { it?.endsWith("через прокси") == true }
+        }
+        assertEquals(null, shield())
+        telegram.update(TdApi.UpdateOption("enabled_proxy_id", TdApi.OptionValueInteger(3)))
+        assertEquals("Есть связь через прокси", shield())
+        assertDrawnBlackAndWhite(root)
+        telegram.update(TdApi.UpdateConnectionState(TdApi.ConnectionStateConnectingToProxy()))
+        assertEquals("Нет связи через прокси", shield())
+        telegram.update(TdApi.UpdateOption("enabled_proxy_id", TdApi.OptionValueEmpty()))
+        assertEquals(null, shield())
+    }
+
+    @Test
     fun `the connection is named above the chats and leaves the tabs in place`() {
         logIn()
         telegram.update(TdApi.UpdateConnectionState(TdApi.ConnectionStateReady()))

@@ -56,6 +56,8 @@
     <string name="proxy_other">Andere Art</string>
     <string name="proxy_silent">%1$s, antwortet nicht</string>
     <string name="proxy_replied">%1$s, %2$d ms</string>
+    <string name="proxy_connected">Über den Proxy verbunden</string>
+    <string name="proxy_disconnected">Keine Verbindung über den Proxy</string>
     <string name="proxy_link">Link</string>
     <string name="proxy_link_invalid">Das ist kein Proxy-Link</string>
     <string name="proxy_invalid">Proxy nicht angenommen: %1$s</string>

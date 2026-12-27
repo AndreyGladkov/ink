@@ -32,6 +32,9 @@ class Session(
         private set
     var connection: TdApi.ConnectionState = TdApi.ConnectionStateConnecting()
         private set
+    var hasProxy = false
+        private set
+    val isConnected: Boolean get() = connection is TdApi.ConnectionStateReady || connection is TdApi.ConnectionStateUpdating
 
     /** Voice messages recorded and not sent, by their chats. */
     val unsentVoices = HashMap<Long, Recording>()
@@ -78,6 +81,7 @@ class Session(
         when (update) {
             is TdApi.UpdateAuthorizationState -> onAuthorization(update.authorizationState)
             is TdApi.UpdateConnectionState -> connection = update.state
+            is TdApi.UpdateOption -> if (update.name == OPTION_PROXY) hasProxy = update.value is TdApi.OptionValueInteger
             is TdApi.UpdateMessageSendSucceeded -> (update.message.content as? TdApi.MessageVoiceNote)?.let { VoiceRecorder.delete(context, it.voiceNote.voice.local.path) }
         }
         observers.toList().forEach { it(update) }
@@ -158,6 +162,7 @@ class Session(
     }
 
     companion object {
+        const val OPTION_PROXY = "enabled_proxy_id"
         const val PREF_LOGGED_IN = "logged_in"
         private const val NOTIFIED_CHATS = 10L
         private const val NOTIFIED_MESSAGES = 6L
