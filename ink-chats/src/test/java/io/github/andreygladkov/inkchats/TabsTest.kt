@@ -1,6 +1,7 @@
 package io.github.andreygladkov.inkchats
 
 import android.app.Activity
+import android.graphics.Rect
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -30,6 +31,8 @@ import io.github.andreygladkov.inkchats.chats.MainActivity
 import io.github.andreygladkov.inkchats.tabs.ChatTab
 import io.github.andreygladkov.inkchats.tabs.Favorites
 import io.github.andreygladkov.inkchats.tabs.FolderEdit
+import io.github.andreygladkov.inkchats.tabs.FolderIcons
+import io.github.andreygladkov.inkchats.tabs.IconGrid
 import io.github.andreygladkov.inkchats.tabs.TabEditActivity
 import io.github.andreygladkov.inkchats.tabs.TabOrder
 import io.github.andreygladkov.inkchats.tabs.TabsActivity
@@ -480,6 +483,29 @@ class TabsTest {
         telegram.answer = { null }
         repeat(3) { settle(activity) }
         assertTrue(telegram.sent<TdApi.LoadChats>().size > before)
+    }
+
+    @Test
+    @Config(qualifiers = SMALL_QUALIFIERS)
+    fun `all icons are on one page, and nothing offers to turn it`() {
+        (1L..60L).forEach { add(Samples.chat(1000 + it, "Чат $it", TdApi.ChatTypePrivate(1000 + it), 100 + it)) }
+        val activity = edit(null)
+        val root = settle(activity, SMALL_WIDTH, SMALL_HEIGHT)
+        fun arrows() = root.find<InkButton>().filter { it.isShown && it.contentDescription in listOf("Предыдущая страница", "Следующая страница") }
+        assertTrue(arrows().isNotEmpty())
+        root.find<InkButton>().single { it.isShown && it.contentDescription == "Без значка" }.performClick()
+        settle(activity, SMALL_WIDTH, SMALL_HEIGHT)
+        assertTrue(arrows().isEmpty())
+        val cells = root.find<IconGrid>().single().find<InkButton>()
+        assertEquals(FolderIcons.all.size + 1, cells.size)
+        val grid = root.find<IconGrid>().single()
+        cells.forEach { cell ->
+            val bounds = Rect(0, 0, cell.width, cell.height).also { grid.offsetDescendantRectToMyCoords(cell, it) }
+            assertTrue(!bounds.isEmpty && bounds.bottom <= grid.height && cell.height >= cell.iconSizeDp * cell.resources.displayMetrics.density, "$bounds ${grid.height}")
+        }
+        cells.last().performClick()
+        settle(activity, SMALL_WIDTH, SMALL_HEIGHT)
+        assertTrue(arrows().isNotEmpty())
     }
 
     @Test

@@ -125,17 +125,34 @@ class ChatsTest {
         assertFalse("Подключение к прокси…" in root.texts())
     }
 
+    private fun checkShieldMovesNothing(width: Int, height: Int) {
+        logIn()
+        (1L..40L).forEach { telegram.update(TdApi.UpdateNewChat(Samples.chat(1000 + it, "Чат $it", TdApi.ChatTypePrivate(1000 + it), it))) }
+        telegram.update(TdApi.UpdateConnectionState(TdApi.ConnectionStateReady()))
+        val root = contentRoot(Robolectric.buildActivity(MainActivity::class.java).setup().get())
+        fun places() = root.find<InkButton>().filter { it.isShown && it.contentDescription != "Есть связь через прокси" && it.contentDescription != null }
+            .associate { it.contentDescription.toString() to it.boundsIn(root) }
+        settle(root, width, height)
+        root.find<InkPagedList>().single().turnPage(1)
+        settle(root, width, height)
+        val before = places()
+        assertTrue("Следующая страница" in before && "Предыдущая страница" in before, before.keys.toString())
+        telegram.update(TdApi.UpdateOption("enabled_proxy_id", TdApi.OptionValueInteger(3)))
+        settle(root, width, height)
+        assertEquals(before, places())
+        val shield = root.button("Есть связь через прокси")!!.boundsIn(root)
+        val tabs = root.find<InkTabBar<*>>().first().boundsIn(root)
+        assertTrue(shield.width() == shield.height() && shield.width() > 0 && shield.right <= root.width && shield.bottom <= tabs.top, "$shield $tabs")
+    }
+
+    private fun View.boundsIn(root: ViewGroup) = android.graphics.Rect(0, 0, width, height).also { root.offsetDescendantRectToMyCoords(this, it) }
+
+    @Test
+    fun `the shield of the proxy floats over the chats and moves nothing`() = checkShieldMovesNothing(824, 1648)
+
     @Test
     @Config(qualifiers = SMALL_QUALIFIERS)
-    fun `a small screen names the proxy in the menu, where the page number keeps its room`() {
-        logIn()
-        telegram.update(TdApi.UpdateConnectionState(TdApi.ConnectionStateReady()))
-        telegram.update(TdApi.UpdateOption("enabled_proxy_id", TdApi.OptionValueInteger(3)))
-        val root = contentRoot(Robolectric.buildActivity(MainActivity::class.java).setup().get())
-        settle(root, SMALL_WIDTH, SMALL_HEIGHT)
-        assertTrue(root.find<InkButton>().none { it.isShown && it.contentDescription == "Есть связь через прокси" })
-        assertTrue(root.menuItem("Есть связь через прокси").isShown)
-    }
+    fun `the shield finds its place on a small screen too`() = checkShieldMovesNothing(SMALL_WIDTH, SMALL_HEIGHT)
 
     @Test
     fun `a shield says that a proxy is on and whether it works`() {
