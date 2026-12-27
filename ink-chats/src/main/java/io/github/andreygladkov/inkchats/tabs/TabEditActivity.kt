@@ -141,6 +141,7 @@ class TabEditActivity : LookActivity() {
         icons.isVisible = areShown
         iconButton.isSelected = areShown
         backToChats.isAway = areShown
+        list.isPagerHidden = areShown
         if (areShown) getSystemService(InputMethodManager::class.java)?.hideSoftInputFromWindow(name.windowToken, 0)
     }
 
