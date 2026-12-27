@@ -49,6 +49,7 @@ import io.github.andreygladkov.inkchats.tabs.TabOrder
 import io.github.andreygladkov.inkchats.tabs.TabsActivity
 import io.github.andreygladkov.inkchats.td.Session
 import org.drinkless.tdlib.TdApi
+import kotlin.math.roundToInt
 import io.github.andreygladkov.ink.R as InkR
 
 class MainActivity : Activity() {
@@ -74,7 +75,6 @@ class MainActivity : Activity() {
     /** The app opens on it, and the way back leads to it. */
     private val home get() = tabs.first()
     private val placeOnTab = HashMap<String, Long>()
-    private val hasRoomForProxy get() = resources.configuration.screenWidthDp >= ROOMY_WIDTH_DP
     private val proxyIcon get() = if (session.isConnected) R.drawable.ic_proxy_on else R.drawable.ic_proxy_off
     private val proxyState get() = getString(if (session.isConnected) R.string.proxy_connected else R.string.proxy_disconnected)
     private val backToStart = BackToStart(this) { tabBar.select(home) }
@@ -92,10 +92,6 @@ class MainActivity : Activity() {
         look = SharedSettings.look(this)
         list = InkPagedList(this).apply {
             onPageShown = { first -> if (!scrolls) onReached(first) }
-            proxy = iconButton(this@MainActivity, R.drawable.ic_proxy_off, getString(R.string.proxy_disconnected)).apply {
-                isVisible = false
-                setOnClickListener { openProxies() }
-            }.also(::addFooterView)
             menu = InkActionMenu(this@MainActivity).also(::addFooterView)
             addFooterView(iconButton(this@MainActivity, R.drawable.ic_edit, getString(R.string.write)).apply {
                 setOnClickListener { startActivity(Intent(this@MainActivity, ContactsActivity::class.java)) }
@@ -103,6 +99,14 @@ class MainActivity : Activity() {
             setPageNumberAction(InkR.drawable.ic_settings, getString(InkR.string.settings)) {
                 startActivity(Intent(this@MainActivity, SettingsActivity::class.java))
             }
+        }
+        proxy = iconButton(this, R.drawable.ic_proxy_off, getString(R.string.proxy_disconnected)).apply {
+            isVisible = false
+            isBordered = true
+            cornerRadiusDp = PROXY_DP / 2
+            minWidth = dp(PROXY_DP)
+            minHeight = dp(PROXY_DP)
+            setOnClickListener { openProxies() }
         }
         message = InkTextView(this).apply {
             gravity = Gravity.CENTER
@@ -124,6 +128,7 @@ class MainActivity : Activity() {
             addView(FrameLayout(this@MainActivity).apply {
                 addView(list)
                 addView(message)
+                addView(proxy, FrameLayout.LayoutParams(dp(PROXY_DP), dp(PROXY_DP), Gravity.BOTTOM or Gravity.END).apply { setMargins(0, 0, dp(PROXY_MARGIN_DP), dp(PROXY_MARGIN_DP)) })
             }, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
             addView(tabSlot, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
             addView(pageRow, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
@@ -193,7 +198,6 @@ class MainActivity : Activity() {
             (tab as? ChatTab.Folder)?.let { folder ->
                 InkAction(InkR.drawable.ic_delete, getString(R.string.tab_delete), getString(R.string.tab_delete_confirm)) { session.send(TdApi.DeleteChatFolder(folder.id, longArrayOf())) }
             },
-            InkAction(proxyIcon, proxyState, onClick = ::openProxies).takeIf { session.hasProxy && !hasRoomForProxy },
         )
     }
 
@@ -367,11 +371,12 @@ class MainActivity : Activity() {
     }
 
     private fun showProxy() {
-        proxy.isVisible = session.hasProxy && hasRoomForProxy
+        proxy.isVisible = session.hasProxy
         proxy.icon = proxyIcon
         proxy.contentDescription = proxyState
-        showMenu()
     }
+
+    private fun dp(value: Float) = (value * resources.displayMetrics.density).roundToInt()
 
     private fun openProxies() = startActivity(Intent(this, ProxiesActivity::class.java))
 
@@ -379,7 +384,8 @@ class MainActivity : Activity() {
         const val STATE_TAB = "tab"
         const val REQUEST_TAB = 1
         const val MAX_TABS = 5
-        const val ROOMY_WIDTH_DP = 360
+        const val PROXY_DP = 48f
+        const val PROXY_MARGIN_DP = 8f
         const val PREF_ASKED = "asked_to_notify"
         const val NOTHING_LEFT = 404
         const val LOAD_COUNT = 50
