@@ -33,6 +33,12 @@ object AlarmScheduler {
         manager.setAlarmClock(info, fire(context, upcoming.alarm.id))
     }
 
+    fun rescheduleAll(context: Context) {
+        reschedule(context)
+        TimerActions.reschedule(context)
+        PomodoroActions.reschedule(context)
+    }
+
     private fun fire(context: Context, alarmId: Int?): PendingIntent {
         val intent = Intent(context, FireReceiver::class.java)
         alarmId?.let { intent.putExtra(EXTRA_ALARM_ID, it) }
@@ -49,9 +55,7 @@ object AlarmScheduler {
     class RescheduleReceiver : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             if (intent.action !in RESCHEDULE_ACTIONS) return
-            reschedule(context)
-            TimerActions.reschedule(context)
-            PomodoroActions.reschedule(context)
+            rescheduleAll(context)
         }
     }
 }
