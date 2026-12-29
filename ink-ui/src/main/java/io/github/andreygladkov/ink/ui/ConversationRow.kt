@@ -1,4 +1,4 @@
-package io.github.andreygladkov.inkmessages.conversations
+package io.github.andreygladkov.ink.ui
 
 import android.content.Context
 import android.graphics.Canvas
@@ -11,10 +11,6 @@ import io.github.andreygladkov.ink.R
 import io.github.andreygladkov.ink.eink.InkStyle
 import io.github.andreygladkov.ink.haptics.HapticChannel
 import io.github.andreygladkov.ink.haptics.Haptics
-import io.github.andreygladkov.ink.ui.InkButton
-import io.github.andreygladkov.ink.ui.InkTextView
-import io.github.andreygladkov.ink.ui.InkTitleView
-import io.github.andreygladkov.ink.ui.iconButton
 import kotlin.math.roundToInt
 
 class ConversationRow(context: Context) : LinearLayout(context) {

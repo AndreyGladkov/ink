@@ -13,9 +13,11 @@ class RecordingAppWidgetHost : ShadowAppWidgetHost() {
     @Implementation
     protected fun startAppWidgetConfigureActivityForResult(activity: Activity, appWidgetId: Int, intentFlags: Int, requestCode: Int, options: Bundle?) {
         configured.add(appWidgetId)
+        if (options != null) lentRight.add(appWidgetId)
     }
 
     companion object {
         val configured = mutableListOf<Int>()
+        val lentRight = mutableListOf<Int>()
     }
 }

@@ -1,7 +1,7 @@
-package io.github.andreygladkov.inkmessages
+package io.github.andreygladkov.ink.ui
 
 import android.content.Context
-import io.github.andreygladkov.ink.ui.DatePatterns
+import io.github.andreygladkov.ink.R
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId

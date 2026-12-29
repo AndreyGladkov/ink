@@ -14,12 +14,18 @@ import kotlin.math.roundToInt
 interface InkTab {
     @get:StringRes val title: Int
     @get:DrawableRes val icon: Int
+
+    /** What the tab is called; a tab named by the user has no resource of its own for it. */
+    fun label(context: Context): String = context.getString(title)
+
+    /** Stands for the tab where others show only an icon, for one with no [icon]. */
+    fun shortLabel(context: Context): String = ""
 }
 
 /**
  * A [floating] bar is a rounded block of words, or without [showLabels] of icons, the chosen one also named while
  * [namesChosen], sized to them and meant to sit centred above the page row; otherwise the tabs share the screen's
- * width under a line.
+ * width under a line. A floating bar of more than [maxShown] tabs shows that many around the chosen one.
  */
 class InkTabBar<T : InkTab>(
     context: Context,
@@ -28,6 +34,7 @@ class InkTabBar<T : InkTab>(
     private val onSelect: (T) -> Unit,
     private val floating: Boolean = false,
     private val namesChosen: Boolean = context.inkPrefs().getBoolean(PREF_CHOSEN_NAME, CHOSEN_NAME_BY_DEFAULT),
+    private val maxShown: Int = Int.MAX_VALUE,
 ) : LinearLayout(context) {
     private val inkStyle = InkStyle.of(context)
     private val line = Paint().apply {
@@ -40,6 +47,8 @@ class InkTabBar<T : InkTab>(
 
     private val counts = HashMap<T, Int>()
     private var fittedForWidth = -1
+    private var firstShown = 0
+    private val shownButtons get() = buttons.values.filter { it.visibility != GONE }
 
     var selected: T? = null
         private set
@@ -62,12 +71,12 @@ class InkTabBar<T : InkTab>(
         icon = tab.icon
         iconSizeDp = TAB_ICON_DP
         if (showLabels) {
-            setText(tab.title)
+            text = tab.label(context)
             maxLines = 1
             val padding = (LABEL_PADDING_DP * resources.displayMetrics.density).roundToInt()
             setPadding(padding, paddingTop, padding, paddingBottom)
         } else {
-            contentDescription = context.getString(tab.title)
+            contentDescription = tab.label(context)
         }
         isBordered = false
         setOnClickListener { select(tab, afterRedraw = true) }
@@ -75,10 +84,11 @@ class InkTabBar<T : InkTab>(
 
     private fun word(tab: T) = FloatingOutline.item(context).apply {
         if (showLabels) {
-            setText(tab.title)
+            text = tab.label(context)
         } else {
             icon = tab.icon
-            contentDescription = context.getString(tab.title)
+            text = tab.shortLabel(context)
+            contentDescription = tab.label(context)
         }
         setOnClickListener { select(tab, afterRedraw = true) }
     }
@@ -100,11 +110,11 @@ class InkTabBar<T : InkTab>(
         val button = buttons.getValue(tab)
         val count = counts[tab] ?: 0
         val isNamed = floating && (showLabels || namesChosen && tab == selected)
-        button.badge = if (count > 0 && !isNamed) count.toString() else null
+        button.badge = if (count > 0 && !isNamed && tab.icon != 0) count.toString() else null
         if (!floating) return
-        val title = context.getString(tab.title)
+        val title = if (isNamed) tab.label(context) else tab.shortLabel(context)
         val text = when {
-            !isNamed -> ""
+            title.isEmpty() -> ""
             count > 0 -> "$title $count"
             else -> title
         }
@@ -128,9 +138,18 @@ class InkTabBar<T : InkTab>(
         onSelectionChanged?.invoke()
         buttons.forEach { (t, button) -> button.isSelected = t == tab }
         if (floating) tabs.forEach(::showCount)
+        showAround(tabs.indexOf(tab))
         // The animation callback runs before this frame's traversal and the post after it, so the new
         // selection reaches the panel before the tab's content is built.
         if (afterRedraw) postOnAnimation { post { if (selected == tab) onSelect(tab) } } else onSelect(tab)
+    }
+
+    /** The chosen tab keeps a neighbour on either side while there is one, so the way on is always in sight. */
+    private fun showAround(index: Int) {
+        if (tabs.size <= maxShown) return
+        firstShown = firstShown.coerceIn(index - maxShown + 2, (index - 1).coerceAtLeast(index - maxShown + 2)).coerceIn(0, tabs.size - maxShown)
+        tabs.forEachIndexed { at, tab -> buttons.getValue(tab).visibility = if (at in firstShown until firstShown + maxShown) VISIBLE else GONE }
+        fittedForWidth = -1
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
@@ -159,7 +178,7 @@ class InkTabBar<T : InkTab>(
     private fun scaleOfWords(rowWidthPx: Int, paddingDp: Float): Float {
         val side = (paddingDp * resources.displayMetrics.density).roundToInt()
         buttons.values.forEach { it.setPadding(side, 0, side, 0) }
-        return fittedRowScale(buttons.values, rowWidthPx, InkStyle.SECONDARY_SCALE)
+        return fittedRowScale(shownButtons, rowWidthPx, InkStyle.SECONDARY_SCALE)
     }
 
     override fun onDraw(canvas: Canvas) {

@@ -1,5 +1,6 @@
 package io.github.andreygladkov.inkmessages
 
+import io.github.andreygladkov.ink.ui.MessageDates
 import java.time.LocalDate
 import java.time.ZoneOffset
 import java.time.ZonedDateTime

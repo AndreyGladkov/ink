@@ -23,6 +23,12 @@ open class InkButton @JvmOverloads constructor(
     enum class IconPosition { TOP, START, BOTTOM }
 
     var hapticChannel: HapticChannel = HapticChannel.BUTTONS
+    var borderDp = InkStyle.LINE_DP
+        set(value) {
+            field = value
+            borderPx = (value * density).roundToInt().coerceAtLeast(1)
+            invalidate()
+        }
     var isBordered: Boolean = true
         set(value) {
             field = value
@@ -87,7 +93,7 @@ open class InkButton @JvmOverloads constructor(
     private val fill = Paint().apply { isAntiAlias = false }
     private val shape = Path()
     private val cornerRadii = FloatArray(8)
-    private val borderPx = (InkStyle.LINE_DP * density).roundToInt().coerceAtLeast(1)
+    private var borderPx = (InkStyle.LINE_DP * density).roundToInt().coerceAtLeast(1)
     var paddingDp: Float = PADDING_DP
         set(value) {
             field = value

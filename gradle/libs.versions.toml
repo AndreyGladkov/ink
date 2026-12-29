@@ -8,6 +8,7 @@ media3 = "1.11.1"
 android-gradle = { module = "com.android.tools.build:gradle", version.ref = "agp" }
 kotlin-gradle = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
 androidx-core = { module = "androidx.core:core-ktx", version = "1.17.0" }
+androidx-annotation = { module = "androidx.annotation:annotation-jvm", version = "1.9.1" }
 ez-vcard = { module = "com.googlecode.ez-vcard:ez-vcard", version = "0.12.1" }
 commonmark = { module = "org.commonmark:commonmark", version.ref = "commonmark" }
 commonmark-tables = { module = "org.commonmark:commonmark-ext-gfm-tables", version.ref = "commonmark" }
