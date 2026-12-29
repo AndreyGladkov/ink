@@ -1,5 +1,6 @@
 package io.github.andreygladkov.inkclock
 
+import android.app.AlarmManager
 import android.app.Application
 import android.content.Intent
 import android.os.Looper
@@ -23,9 +24,12 @@ import io.github.andreygladkov.inkclock.alarm.AlarmActions
 import io.github.andreygladkov.inkclock.alarm.AlarmEditActivity
 import io.github.andreygladkov.inkclock.alarm.AlarmStore
 import io.github.andreygladkov.inkclock.desk.DeskClockActivity
+import io.github.andreygladkov.inkclock.pomodoro.PomodoroStore
 import io.github.andreygladkov.inkclock.ring.RingActivity
 import io.github.andreygladkov.inkclock.ring.RingService
 import io.github.andreygladkov.inkclock.settings.SettingsActivity
+import io.github.andreygladkov.inkclock.timer.Timer
+import io.github.andreygladkov.inkclock.timer.TimerStore
 import kotlin.test.assertNull
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -34,6 +38,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.time.DayOfWeek
+import java.time.ZonedDateTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -46,6 +51,7 @@ import kotlin.test.assertTrue
 class MainActivityTest {
     private val context = ApplicationProvider.getApplicationContext<Application>()
     private val store = AlarmStore.of(context)
+    private val alarmManager = context.getSystemService(AlarmManager::class.java)
 
     @Test fun listsAlarmsByTimeWithTheNextOneInBlackAndWhite() {
         store.save(Alarm(1, 9, 0, isEnabled = false))
@@ -56,6 +62,23 @@ class MainActivityTest {
         assertTrue("Каждый день · Работа" in texts)
         assertTrue(texts.any { it.startsWith("Следующий: ") && "06:30" in it }, "$texts")
         assertPureBlackAndWhite(render(contentRoot(activity)))
+    }
+
+    @Test fun openingSetsAgainTheAlarmAForceStopErased() {
+        store.save(Alarm(1, 6, 30, days = DayOfWeek.entries.toSet()))
+        assertNull(alarmManager.nextAlarmClock)
+        open()
+        assertEquals(store.get(1)!!.nextRing(ZonedDateTime.now())!!.toInstant().toEpochMilli(), alarmManager.nextAlarmClock?.triggerTime)
+    }
+
+    @Test fun openingSetsAgainTheTimerAndThePomodoroAForceStopErased() {
+        val timer = Timer.start(300_000, System.currentTimeMillis())
+        TimerStore.of(context).save(timer)
+        val pomodoros = PomodoroStore.of(context)
+        val pomodoro = pomodoros.pomodoro().start(System.currentTimeMillis())
+        pomodoros.save(pomodoro)
+        open()
+        assertEquals(setOf(timer.endsAt, pomodoro.endsAt(pomodoros.plan())), shadowOf(alarmManager).scheduledAlarms.map { it.triggerAtMs }.toSet())
     }
 
     @Test fun newAlarmDeskClockAndSettingsSitInThePageRowUnderTheTabs() {
