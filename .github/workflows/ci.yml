@@ -551,7 +551,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: AndreyGladkov/ink-display
-          ref: 006f3495b271c1d266e56ade3647c9f8f942581f
+          ref: 83d51a0c94b6cbaf8e7e5aefaf58cdac3f1cda18
           path: ink-display
 
       - uses: actions/setup-node@v4
