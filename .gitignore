@@ -8,3 +8,4 @@ build
 __pycache__
 ink-chats/tdlib/java
 ink-chats/tdlib/libs
+ink-browser/src/main/assets/ink-display

@@ -72,7 +72,6 @@ class InkPagedList(
     private val next = pagerButton(R.drawable.ic_page_down, R.string.page_next) { flip(page - towardsTop) }
     private val startSlot = FooterSlot(context, lineAtEnd = true, prev)
     private val endSlot = FooterSlot(context, lineAtEnd = false, next)
-    private var iconWhenNoNumber = 0
     private var label: InkTextView = InkTextView(context).apply {
         gravity = Gravity.CENTER
         textScale = InkStyle.SECONDARY_SCALE
@@ -268,34 +267,12 @@ class InkPagedList(
      * can be turned off with [PREF_NUMBER_ICON].
      */
     fun setPageNumberAction(@DrawableRes icon: Int, description: String, onClick: () -> Unit) {
-        val number = InkButton(context).apply {
-            text = label.text
-            textScale = InkStyle.SECONDARY_SCALE
-            isBordered = false
-            isFillRounded = true
-            this.icon = icon
-            iconPosition = InkButton.IconPosition.BOTTOM
-            iconSizeDp = NUMBER_ICON_DP
-            paddingDp = NUMBER_PADDING_DP
-            val sides = (NUMBER_SIDE_PADDING_DP * resources.displayMetrics.density).roundToInt()
-            setPadding(sides, paddingTop, sides, paddingBottom)
-            minHeight = 0
-            contentDescription = description
-            setOnClickListener { onClick() }
-        }
+        val number = InkPageNumber(context, icon, description, onClick).apply { show(label.text) }
         footerRow()
         val index = middle.indexOfChild(label)
         if (index >= 0) middle.removeViewAt(index)
         middle.addView(number, index.coerceAtLeast(0), LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT))
         label = number
-        if (!context.inkPrefs().getBoolean(PREF_NUMBER_ICON, true)) iconWhenNoNumber = icon
-        fitNumberIcon()
-    }
-
-    /** Without a page number in it the button would be empty and Settings could not be found, so the icon stays then. */
-    private fun fitNumberIcon() {
-        if (iconWhenNoNumber == 0) return
-        (label as InkButton).icon = if (label.text.isEmpty()) iconWhenNoNumber else 0
     }
 
     /** Takes the page row out of the list, for a screen that puts it elsewhere, such as under its tabs. */
@@ -450,14 +427,14 @@ class InkPagedList(
         next.visibility = pagerVisibility(turnedPx < overflowPx || if (anchorEnd) hasFirst else hasLast)
         startSlot.invalidate()
         endSlot.invalidate()
-        label.text = when {
+        val number = when {
             count == 0 -> ""
             anchorEnd && !current.isComplete -> ""
             anchorEnd -> context.getString(R.string.page_of, current.knownPages - page, current.knownPages)
             current.isComplete -> context.getString(R.string.page_of, page + 1, current.knownPages)
             else -> context.getString(R.string.page_of_unknown, page + 1)
         }
-        fitNumberIcon()
+        (label as? InkPageNumber)?.show(number) ?: run { label.text = number }
     }
 
     private fun pagerVisibility(shown: Boolean) = when {
@@ -607,9 +584,6 @@ class InkPagedList(
         const val ROW_PADDING_DP = 8f
         private const val REACH_DP = 24f
         private const val ROW_OVERLAP_DP = 24f
-        private const val NUMBER_ICON_DP = 16f
-        private const val NUMBER_PADDING_DP = 6f
-        private const val NUMBER_SIDE_PADDING_DP = 16f
         private const val BACKGROUND_CHUNK = 3
         private const val BACKGROUND_PAUSE_MS = 16L
     }
