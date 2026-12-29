@@ -1,0 +1,12 @@
+Ink Browser is a web browser for Android phones with e-ink screens, built for the Hisense A9 as a companion to the other Ink apps. Sites are shown black on white and turned a page at a time, without scrolling or animations.
+
+<ul>
+<li>Pages are turned with buttons, the volume keys or a swipe, and a number shows the place in the site.</li>
+<li>A single site can be shown in its own colors.</li>
+<li>Tabs, bookmarks, history, downloads and private tabs.</li>
+<li>Search with DuckDuckGo, Google or Yandex, find on the page, text size of sites, desktop version.</li>
+<li>Video on the full screen; the sound goes on with the phone locked.</li>
+<li>Camera, microphone and location only for the sites you allow.</li>
+</ul>
+
+It runs on GeckoView, the engine of Firefox, and is not affiliated with Mozilla. It has no server of its own and sends nothing to its author.

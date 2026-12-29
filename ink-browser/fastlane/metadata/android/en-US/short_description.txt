@@ -1,0 +1,1 @@
+A browser for e-ink: black on white, in pages instead of scrolling
