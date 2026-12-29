@@ -127,6 +127,40 @@ class InkActionMenuTest {
         assertFalse(menu.isSelected)
     }
 
+    @Test fun aQuestionWiderThanTheScreenGoesOnToTheNextLine() {
+        val question = "Really delete it? " + "Nothing else will be lost. ".repeat(3).trim()
+        val lengthy = InkAction(R.drawable.ic_delete, "Delete", question) { ran += "delete" }
+        shadowOf(Looper.getMainLooper()).idle()
+        listOf(listOf(lengthy), listOf(move, lengthy)).forEach { actions ->
+            menu.actions = actions
+            menu.performClick()
+            val block = popup()!!
+            assertTrue(block.width < menu.rootView.width)
+            if (actions.size > 1) rows().last().performClick()
+            render(block.contentView, block.width, block.height)
+            val row = rows().last()
+            assertEquals(question, row.text.toString())
+            assertTrue(row.lineCount > 1 && row.layout.height <= row.height - row.paddingTop - row.paddingBottom)
+            assertTrue(row.bottom <= block.height)
+            block.dismiss()
+        }
+    }
+
+    @Test fun roomIsKeptForEveryLineOfAQuestionOfAnyLength() {
+        shadowOf(Looper.getMainLooper()).idle()
+        (1..60).forEach { length ->
+            val question = "Delete? " + "a ".repeat(length).trim()
+            menu.actions = listOf(move, InkAction(R.drawable.ic_delete, "Delete", question) {})
+            menu.performClick()
+            val block = popup()!!
+            rows().last().performClick()
+            render(block.contentView, block.width, block.height)
+            val row = rows().last()
+            assertTrue(row.layout.height <= row.height - row.paddingTop - row.paddingBottom, "$length letters")
+            block.dismiss()
+        }
+    }
+
     @Test fun theBlockIsPureBlackAndWhite() {
         menu.actions = listOf(move, delete)
         menu.performClick()

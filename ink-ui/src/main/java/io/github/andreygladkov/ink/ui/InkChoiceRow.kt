@@ -15,13 +15,14 @@ class InkChoiceRow<T>(
     private val onChoose: (T) -> Unit,
 ) : LinearLayout(context) {
     private val buttons: List<Pair<T, InkButton>>
+    private val spacing: Int
 
     init {
         orientation = VERTICAL
         val density = resources.displayMetrics.density
         val gap = (GAP_DP * density).roundToInt()
         val sharedBorderOverlap = -(InkStyle.LINE_DP * density).roundToInt().coerceAtLeast(1)
-        val spacing = if (isJoined) sharedBorderOverlap else gap
+        spacing = if (isJoined) sharedBorderOverlap else gap
         addView(InkTextView(context).apply {
             text = title
             setPadding(0, gap * 3, 0, gap * 2)
@@ -45,6 +46,17 @@ class InkChoiceRow<T>(
             value to button
         }
         addView(row)
+    }
+
+    /** The options share one size, at which the longest of them is whole. */
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        if (MeasureSpec.getMode(widthMeasureSpec) != MeasureSpec.UNSPECIFIED) {
+            val width = MeasureSpec.getSize(widthMeasureSpec) - paddingLeft - paddingRight
+            val shown = buttons.map { it.second }
+            val scale = fittedLabelScale(shown, (width - spacing * (shown.size - 1)) / shown.size, InkStyle.SECONDARY_SCALE)
+            shown.forEach { if (it.textScale != scale) it.textScale = scale }
+        }
+        super.onMeasure(widthMeasureSpec, heightMeasureSpec)
     }
 
     private fun choose(value: T) {

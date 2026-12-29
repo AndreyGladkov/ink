@@ -3,6 +3,7 @@ package io.github.andreygladkov.inkbrowser
 object Address {
     private val LOCAL = Regex("""^(localhost|\d{1,3}(\.\d{1,3}){3})([:/?#].*)?$""", RegexOption.IGNORE_CASE)
     private val SCHEME = Regex("^(https?|about|file|view-source):.*", RegexOption.IGNORE_CASE)
+    private val WEB_PAGE = Regex("^https?://.+", RegexOption.IGNORE_CASE)
     private val MOBILE_HOST = Regex("""^(https?://)(?:(?:m|mobile)\.([^/?#:.]+\.[^/?#:]+)|([^/?#:.]+\.)m\.([^/?#:.]+\.[^/?#:]+))""", RegexOption.IGNORE_CASE)
     private val HOST = Regex("""^(localhost|\d{1,3}(\.\d{1,3}){3}|[^\s/:?#.]+(\.[^\s/:?#.]+)*\.\p{L}{2,})(:\d+)?([/?#]\S*)?$""", RegexOption.IGNORE_CASE)
 
@@ -19,6 +20,8 @@ object Address {
 
     /** The same page of the site for computers, where the address itself is of the one for phones. */
     fun ofDesktop(url: String): String = MOBILE_HOST.replace(url) { found -> found.groupValues.drop(1).joinToString("") }
+
+    fun isWebPage(url: String): Boolean = WEB_PAGE.matches(url)
 
     fun isSameSite(url: String?, other: String): Boolean = url != null && hostIn(url) == hostIn(other)
 

@@ -2,7 +2,9 @@ package io.github.andreygladkov.inkbrowser
 
 import org.junit.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class AddressTest {
     @Test
@@ -39,6 +41,12 @@ class AddressTest {
             "https://example.com/m.html" to "https://example.com/m.html",
             "https://team.example.com" to "https://team.example.com",
         ).forEach { (phone, computer) -> assertEquals(computer, Address.ofDesktop(phone)) }
+    }
+
+    @Test
+    fun `other apps may open web pages alone`() {
+        listOf("https://example.com/a", "HTTP://192.168.1.1").forEach { assertTrue(Address.isWebPage(it), it) }
+        listOf("file:///sdcard/a.html", "about:config", "view-source:https://example.com", "content://a/b", "javascript:alert(1)", "https:").forEach { assertFalse(Address.isWebPage(it), it) }
     }
 
     @Test

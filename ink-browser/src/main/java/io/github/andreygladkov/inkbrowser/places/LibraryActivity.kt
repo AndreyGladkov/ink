@@ -7,13 +7,13 @@ import android.view.View
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.LinearLayout
 import io.github.andreygladkov.ink.inkPrefs
-import io.github.andreygladkov.ink.ui.InkHeader
+import io.github.andreygladkov.ink.ui.InkAction
+import io.github.andreygladkov.ink.ui.InkActionMenu
 import io.github.andreygladkov.ink.ui.InkPagedActivity
 import io.github.andreygladkov.ink.ui.InkPagedItems
 import io.github.andreygladkov.ink.ui.InkSettings
 import io.github.andreygladkov.ink.ui.InkTab
 import io.github.andreygladkov.ink.ui.InkTabBar
-import io.github.andreygladkov.ink.ui.confirmBeforeAction
 import io.github.andreygladkov.ink.ui.iconButton
 import io.github.andreygladkov.inkbrowser.Browser
 import io.github.andreygladkov.inkbrowser.InkDisplay
@@ -59,12 +59,12 @@ class LibraryActivity : InkPagedActivity() {
         browser.save()
     }
 
-    override fun startAction(): View = InkHeader.button(this, R.drawable.ic_add, getString(R.string.tab_new)) {
-        browser.openBlank()
-        finish()
-    }
+    private val mainAction by lazy { InkActionMenu(this) }
+    private val secondaryAction by lazy { InkActionMenu(this) }
 
-    override fun endAction(): View = InkHeader.back(this, ::finish)
+    override fun startAction(): View = mainAction
+
+    override fun endAction(): View = secondaryAction
 
     override fun bottomBar(): View = InkTabBar(this, Kind.entries, inkPrefs().getBoolean(InkTabBar.PREF_LABELS, InkTabBar.LABELS_BY_DEFAULT), onSelect = { chosen ->
         if (chosen != kind) {
@@ -73,23 +73,37 @@ class LibraryActivity : InkPagedActivity() {
         }
     }, floating = true).apply { select(kind) }
 
+    private fun showActions() {
+        val isHistory = kind == Kind.HISTORY
+        mainAction.actions = listOf(if (isHistory) clearHistory() else newTab(R.drawable.ic_add, R.string.tab_new, isPrivate = false))
+        mainAction.visibility = if (isHistory && browser.places.history().isEmpty()) View.INVISIBLE else View.VISIBLE
+        secondaryAction.actions = listOf(
+            if (kind == Kind.TABS) newTab(R.drawable.ic_private, R.string.tab_new_private, isPrivate = true)
+            else InkAction(InkR.drawable.ic_arrow_back, getString(InkR.string.back), onClick = ::finish),
+        )
+    }
+
+    private fun newTab(icon: Int, label: Int, isPrivate: Boolean) = InkAction(icon, getString(label)) {
+        browser.openBlank(isPrivate = isPrivate)
+        finish()
+    }
+
+    private fun clearHistory() = InkAction(InkR.drawable.ic_delete, getString(R.string.history_clear), getString(R.string.history_clear_confirm)) {
+        browser.places.clearHistory()
+        rebuildFromTop()
+    }
+
     override fun InkPagedItems.build() {
-        section(getString(kind.title))
+        showActions()
         when (kind) {
             Kind.TABS -> addTabs()
             Kind.BOOKMARKS -> addPlaces(browser.places.bookmarks(), R.string.bookmarks_empty, R.string.bookmark_remove, browser.places::removeBookmark)
-            Kind.HISTORY -> addHistory()
+            Kind.HISTORY -> addPlaces(browser.places.history(), R.string.history_empty, R.string.history_remove, browser.places::removeVisit)
             Kind.DOWNLOADS -> addDownloads()
         }
     }
 
     private fun InkPagedItems.addTabs() {
-        item {
-            InkSettings.rowButton(this@LibraryActivity, getString(R.string.tab_new_private)) {
-                browser.openBlank(isPrivate = true)
-                finish()
-            }
-        }
         val tabs = browser.tabs.all.filterNot { it.isBlank }
         if (tabs.isEmpty()) return hint(R.string.tabs_empty)
         tabs.forEach { tab ->
@@ -104,19 +118,6 @@ class LibraryActivity : InkPagedActivity() {
         getString(R.string.tab_recording).takeIf { browser.isRecording(tab) },
         getString(R.string.tab_playing).takeIf { browser.isPlaying(tab) },
     ).joinToString(" · ").ifEmpty { null }
-
-    private fun InkPagedItems.addHistory() {
-        val history = browser.places.history()
-        if (history.isNotEmpty()) item {
-            InkSettings.rowButton(this@LibraryActivity, getString(R.string.history_clear)) { }.apply {
-                confirmBeforeAction(R.string.history_clear_confirm) {
-                    browser.places.clearHistory()
-                    rebuildFromTop()
-                }
-            }
-        }
-        addPlaces(history, R.string.history_empty, R.string.history_remove, browser.places::removeVisit)
-    }
 
     private fun InkPagedItems.addPlaces(places: List<Place>, empty: Int, remove: Int, onRemove: (String) -> Unit) {
         if (places.isEmpty()) return hint(empty)

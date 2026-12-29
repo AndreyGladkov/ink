@@ -28,7 +28,6 @@ import io.github.andreygladkov.ink.ui.InkActionMenu
 import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkEditText
 import io.github.andreygladkov.ink.ui.InkHeader
-import io.github.andreygladkov.ink.ui.InkTextView
 import io.github.andreygladkov.ink.ui.InkWindow
 import io.github.andreygladkov.inkbrowser.places.LibraryActivity
 import io.github.andreygladkov.inkbrowser.places.Place
@@ -91,12 +90,7 @@ class MainActivity : Activity(), Browser.Screen {
         menu = InkActionMenu(this)
         tabs = InkHeader.button(this, R.drawable.ic_tabs, getString(R.string.tabs)) { startActivity(Intent(this, LibraryActivity::class.java)) }
         line = InkHeader.line(this)
-        privateNote = InkTextView(this).apply {
-            setText(R.string.private_note)
-            gravity = Gravity.CENTER_VERTICAL
-            val side = (NOTE_SIDE_DP * resources.displayMetrics.density).roundToInt()
-            setPadding(side, side, side, side)
-        }
+        privateNote = PrivateNoteView(this)
         row = PageRow(this, tabs, menu, { startActivity(Intent(this, SettingsActivity::class.java)) }, { browser.stop() }, ::turn) { toEnd -> browser.current?.link?.jump(toEnd) }
         find = FindBar(this) {
             row.isVisible = true
@@ -123,15 +117,18 @@ class MainActivity : Activity(), Browser.Screen {
         screen.padForKeyboard { !prompts.isVisible }
         prompts.padForKeyboard { true }
         val isReopened = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
-        if (savedInstanceState == null && !isReopened) intent.dataString?.let { browser.openInNewTab(it, isPrivate = false) }
+        if (savedInstanceState == null && !isReopened) pageIn(intent)?.let { browser.openInNewTab(it, isPrivate = false) }
         browser.start()
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        intent.dataString?.let { browser.openInNewTab(it, isPrivate = false) }
+        pageIn(intent)?.let { browser.openInNewTab(it, isPrivate = false) }
     }
+
+    /** An intent that names this screen gets past the schemes in the manifest, and could open a file as if the user had asked for it. */
+    private fun pageIn(intent: Intent): String? = intent.dataString?.takeIf(Address::isWebPage)
 
     override fun onStart() {
         super.onStart()
@@ -406,7 +403,6 @@ class MainActivity : Activity(), Browser.Screen {
 
     private companion object {
         const val PADDING_DP = 12f
-        const val NOTE_SIDE_DP = 24f
         const val ADDRESS_IME = EditorInfo.IME_ACTION_GO or EditorInfo.IME_FLAG_NO_EXTRACT_UI
         const val SUGGEST_AFTER_MS = 300L
         const val PREF_NOTIFICATIONS_ASKED = "notifications_asked"
