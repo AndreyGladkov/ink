@@ -1,0 +1,1 @@
+Alarms, the timer and the pomodoro are set again when you open the app after the phone has stopped it in the background and erased them. Such an alarm used to stay on in the list but not ring until a restart or a change.
