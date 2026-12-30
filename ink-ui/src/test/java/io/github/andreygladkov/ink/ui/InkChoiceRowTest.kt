@@ -48,6 +48,17 @@ class InkChoiceRowTest {
         assertEquals(listOf(false, true), row.find<InkButton>().map { it.isSelected })
     }
 
+    @Test fun optionsTooLongForTheirShareShrinkTogetherUntilWhole() {
+        val row = InkChoiceRow(context, "Title", listOf(1 to "Black on white paper", 2 to "White"), 1) {}
+        render(row, 360, 300)
+        val buttons = row.find<InkButton>()
+        buttons.forEach { assertEquals(1, it.lineCount) }
+        assertEquals(1, buttons.map { it.textScale }.distinct().size)
+        assertTrue(buttons.first().textScale < InkStyle.SECONDARY_SCALE)
+        render(row, 824, 300)
+        assertEquals(InkStyle.SECONDARY_SCALE, buttons.first().textScale)
+    }
+
     private fun row(isJoined: Boolean) =
         InkChoiceRow(context, "Title", listOf(1 to "One", 2 to "Two", 3 to "Three"), 2, isJoined = isJoined) {}
 }

@@ -33,6 +33,7 @@ import io.github.andreygladkov.ink.ui.PermissionGate
 import io.github.andreygladkov.ink.ui.iconButton
 import io.github.andreygladkov.inkclock.alarm.AlarmEditActivity
 import io.github.andreygladkov.inkclock.alarm.AlarmListScreen
+import io.github.andreygladkov.inkclock.alarm.AlarmScheduler
 import io.github.andreygladkov.inkclock.desk.DeskClockActivity
 import io.github.andreygladkov.inkclock.pomodoro.PomodoroScreen
 import io.github.andreygladkov.inkclock.ring.RingActivity
@@ -63,6 +64,8 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         look = SharedSettings.look(this)
+        // A force stop, by the user or by the phone's own background cleaner, erases all that was set with AlarmManager.
+        AlarmScheduler.rescheduleAll(this)
         screens = mapOf(Tab.ALARMS to AlarmListScreen(this), Tab.TIMER to TimerScreen(this), Tab.STOPWATCH to StopwatchScreen(this),
             Tab.POMODORO to PomodoroScreen(this))
         val content = FrameLayout(this).apply { screens.values.forEach { addView(it.apply { visibility = View.INVISIBLE }) } }

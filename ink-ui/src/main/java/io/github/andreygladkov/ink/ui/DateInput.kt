@@ -11,7 +11,14 @@ import java.time.YearMonth
 /** A month at a time with arrows instead of a scrolling picker, which would leave a trail of redraws on e-ink. */
 class DateInput(context: Context, private val selected: LocalDate?, private val today: LocalDate, state: Bundle? = null) : LinearLayout(context) {
     private val locale get() = resources.configuration.locales[0]
-    private var month = state?.getString(STATE_MONTH)?.let(YearMonth::parse) ?: YearMonth.from(selected ?: today)
+    var month: YearMonth = state?.getString(STATE_MONTH)?.let(YearMonth::parse) ?: YearMonth.from(selected ?: today)
+        set(value) {
+            field = value
+            show()
+            onMonth?.invoke(value)
+        }
+
+    var onMonth: ((YearMonth) -> Unit)? = null
     private val grid = MonthGrid(context)
     private val monthLabel = InkTextView(context).apply {
         gravity = Gravity.CENTER
@@ -47,7 +54,6 @@ class DateInput(context: Context, private val selected: LocalDate?, private val 
 
     private fun step(months: Long) {
         month = month.plusMonths(months)
-        show()
     }
 
     private fun show() {

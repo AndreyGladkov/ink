@@ -21,6 +21,7 @@ jobs:
       calendar: ${{ steps.filter.outputs.calendar }}
       notes: ${{ steps.filter.outputs.notes }}
       music: ${{ steps.filter.outputs.music }}
+      browser: ${{ steps.filter.outputs.browser }}
       chats: ${{ steps.filter.outputs.chats }}
     steps:
       - uses: actions/checkout@v4
@@ -70,6 +71,9 @@ jobs:
             music:
               - *ui
               - 'ink-music/**'
+            browser:
+              - *ui
+              - 'ink-browser/**'
             chats:
               - *ui
               - 'ink-chats/**'
@@ -535,3 +539,51 @@ jobs:
         with:
           name: chats-reports
           path: ink-chats/build/reports
+
+  browser:
+    needs: changes
+    if: ${{ needs.changes.outputs.browser == 'true' || github.event_name == 'workflow_dispatch' }}
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/checkout@v4
+        with:
+          repository: AndreyGladkov/ink-display
+          ref: 6a6b2f56712b21a44e6e967d04e9f7e6667167bf
+          path: ink-display
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      - uses: gradle/actions/setup-gradle@v3
+
+      - name: Build Ink Display
+        run: yarn --cwd ink-display install --frozen-lockfile && sh ink-browser/ink-display.sh ink-display
+
+      - name: Unit tests
+        run: ./gradlew :ink-browser:testDebugUnitTest
+
+      - name: Lint
+        run: ./gradlew :ink-browser:lintRelease
+
+      - name: Build release APK
+        run: ./gradlew :ink-browser:assembleRelease
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: InkBrowser-unsigned
+          path: ink-browser/build/outputs/apk/release/*.apk
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ failure() }}
+        with:
+          name: browser-reports
+          path: ink-browser/build/reports

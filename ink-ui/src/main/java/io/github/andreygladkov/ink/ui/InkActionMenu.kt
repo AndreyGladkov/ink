@@ -7,6 +7,7 @@ import android.os.SystemClock
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.view.WindowInsets
 import android.widget.LinearLayout
 import android.widget.PopupWindow
 import androidx.annotation.DrawableRes
@@ -68,9 +69,11 @@ class InkActionMenu(
 
     private fun open() {
         if (actions.isEmpty()) return
-        val rows = actions.map { row(it, isAsking = actions.size == 1) }
-        val block = InkActionBlock(context, rows)
-        block.measure(MeasureSpec.UNSPECIFIED, MeasureSpec.UNSPECIFIED)
+        open(actions)
+    }
+
+    private fun open(shown: List<InkAction>) {
+        val block = fitting(shown)
         val margin = (MARGIN_DP * density).roundToInt()
         isSelected = true
         popup = PopupWindow(block, block.measuredWidth, block.measuredHeight, true).apply {
@@ -85,6 +88,29 @@ class InkActionMenu(
         }
     }
 
+    /** What does not fit over the row waits behind the last line of the block. */
+    private fun fitting(shown: List<InkAction>): View {
+        val room = roomAbove()
+        val whole = block(shown.map { row(it, isAsking = actions.size == 1) })
+        if (whole.measuredHeight <= room || shown.size <= 2) return whole
+        return (shown.size - 1 downTo 1).firstNotNullOfOrNull { count ->
+            val rest = InkAction(R.drawable.ic_more, context.getString(R.string.more_rest)) { open(shown.drop(count)) }
+            block((shown.take(count) + rest).map { row(it, isAsking = false) }).takeIf { it.measuredHeight <= room || count == 1 }
+        } ?: whole
+    }
+
+    private fun block(rows: List<View>) = InkActionBlock(context, rows).apply { measure(atMost(roomAcross()), MeasureSpec.UNSPECIFIED) }
+
+    private fun roomAcross() = rootView.width - 2 * (MARGIN_DP * density).roundToInt()
+
+    private fun atMost(width: Int) = MeasureSpec.makeMeasureSpec(width, MeasureSpec.AT_MOST)
+
+    private fun roomAbove(): Int {
+        val at = IntArray(2).also(::getLocationInWindow)
+        val bars = rootWindowInsets?.getInsets(WindowInsets.Type.systemBars())?.top ?: 0
+        return at[1] - bars - (MARGIN_DP * density).roundToInt() / 2
+    }
+
     private fun row(action: InkAction, isAsking: Boolean) = InkButton(context).apply {
         layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         icon = action.icon
@@ -93,7 +119,6 @@ class InkActionMenu(
         gravity = Gravity.START or Gravity.CENTER_VERTICAL
         isBordered = false
         isSelected = action.isOn
-        maxLines = 1
         val run = {
             popup?.dismiss()
             action.onClick()
@@ -103,10 +128,12 @@ class InkActionMenu(
             setOnClickListener { run() }
         } else {
             text = action.confirm
-            measure(MeasureSpec.UNSPECIFIED, MeasureSpec.UNSPECIFIED)
+            measure(atMost(roomAcross() - 2 * InkActionBlock.insetPx(density)), MeasureSpec.UNSPECIFIED)
             val askingWidth = measuredWidth
+            val askingHeight = measuredHeight
             text = action.label
             minWidth = maxOf(minWidth, askingWidth)
+            minHeight = maxOf(minHeight, askingHeight)
             var askedAt: Long? = null
             setOnClickListener {
                 val now = SystemClock.uptimeMillis()
@@ -130,13 +157,13 @@ class InkActionMenu(
 
 private class InkActionBlock(context: Context, rows: List<View>) : LinearLayout(context) {
     private val style = InkStyle.of(context)
-    private val linePx = (InkStyle.LINE_DP * resources.displayMetrics.density).roundToInt().coerceAtLeast(1)
+    private val linePx = linePx(resources.displayMetrics.density)
     private val paint = Paint().apply { isAntiAlias = false }
 
     init {
         orientation = VERTICAL
         setWillNotDraw(false)
-        val inset = linePx + (INSET_DP * resources.displayMetrics.density).roundToInt()
+        val inset = insetPx(resources.displayMetrics.density)
         setPadding(inset, inset, inset, inset)
         dividerDrawable = DottedDrawable(context)
         showDividers = SHOW_DIVIDER_MIDDLE
@@ -154,7 +181,12 @@ private class InkActionBlock(context: Context, rows: List<View>) : LinearLayout(
         super.onDraw(canvas)
     }
 
-    private companion object {
-        const val INSET_DP = 4f
+    companion object {
+        private const val INSET_DP = 4f
+
+        private fun linePx(density: Float) = (InkStyle.LINE_DP * density).roundToInt().coerceAtLeast(1)
+
+        /** The border and the room inside it, on each side of the rows. */
+        fun insetPx(density: Float) = linePx(density) + (INSET_DP * density).roundToInt()
     }
 }
