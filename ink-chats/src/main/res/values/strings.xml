@@ -153,6 +153,11 @@
     <string name="delete_for_me">Delete for me</string>
     <string name="delete_for_all">Delete for everyone</string>
     <string name="delete_confirm">Really delete?</string>
+    <string name="chat_clear">Clear the conversation</string>
+    <string name="chat_clear_confirm">Clear? Only for me</string>
+    <string name="chat_delete_for_me">Delete the chat for me</string>
+    <string name="chat_delete_for_both">Delete the chat for both</string>
+    <string name="chat_delete_for_both_confirm">Delete for both? It cannot be undone</string>
     <string name="message_gone">This message is no longer there</string>
     <string name="to_newest">To the newest messages</string>
     <string name="reply_line">↩ %1$s</string>
@@ -181,6 +186,11 @@
     <string name="link_no_app">No app opens this link</string>
     <string name="button_copied">Copied</string>
     <string name="button_unsupported">This button doesn’t work here</string>
+    <string name="bot_buttons">Bot buttons</string>
+    <string name="bot_buttons_before">Earlier buttons</string>
+    <string name="bot_buttons_after">More buttons</string>
+    <string name="bot_start">Start</string>
+    <string name="bot_give_phone">Send the bot my number %1$s</string>
     <string name="ad_sponsored">Sponsored</string>
     <string name="ad_recommended">Recommended</string>
     <string name="ad_fullscreen">Full screen</string>

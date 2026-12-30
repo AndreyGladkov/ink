@@ -3,6 +3,7 @@ package io.github.andreygladkov.ink.ui
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.os.SystemClock
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -14,7 +15,10 @@ import io.github.andreygladkov.ink.R
 import io.github.andreygladkov.ink.eink.InkStyle
 import kotlin.math.roundToInt
 
-/** With [confirm] the action runs only on a second tap, on that question in place of [label]. */
+/**
+ * With [confirm] the action runs only on a second tap, on that question in place of [label]. An e-ink panel shows the
+ * question late, so a tap that comes before it could be read is taken for a repeat of the first.
+ */
 class InkAction(@DrawableRes val icon: Int, val label: String, val confirm: String? = null, val onClick: () -> Unit) {
     /** A mode that is switched on is shown inverted in the block. */
     var isOn = false
@@ -130,10 +134,15 @@ class InkActionMenu(
             text = action.label
             minWidth = maxOf(minWidth, askingWidth)
             minHeight = maxOf(minHeight, askingHeight)
-            var isArmed = false
+            var askedAt: Long? = null
             setOnClickListener {
-                if (isArmed) return@setOnClickListener run()
-                isArmed = true
+                val now = SystemClock.uptimeMillis()
+                val asked = askedAt
+                if (asked != null) {
+                    if (now - asked >= READ_MS) run()
+                    return@setOnClickListener
+                }
+                askedAt = now
                 text = action.confirm
             }
         }
@@ -142,6 +151,7 @@ class InkActionMenu(
     private companion object {
         const val ICON_DP = 24f
         const val MARGIN_DP = 12f
+        const val READ_MS = 700L
     }
 }
 

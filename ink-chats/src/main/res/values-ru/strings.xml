@@ -147,6 +147,11 @@
     <string name="delete_for_me">Удалить у меня</string>
     <string name="delete_for_all">Удалить у всех</string>
     <string name="delete_confirm">Точно удалить?</string>
+    <string name="chat_clear">Очистить переписку</string>
+    <string name="chat_clear_confirm">Очистить? Только у меня</string>
+    <string name="chat_delete_for_me">Удалить чат у меня</string>
+    <string name="chat_delete_for_both">Удалить чат у обоих</string>
+    <string name="chat_delete_for_both_confirm">Удалить у обоих? Вернуть нельзя</string>
     <string name="message_gone">Этого сообщения уже нет</string>
     <string name="to_newest">К последним сообщениям</string>
     <string name="reply_line">↩ %1$s</string>
@@ -175,6 +180,11 @@
     <string name="link_no_app">Нет приложения для этой ссылки</string>
     <string name="button_copied">Скопировано</string>
     <string name="button_unsupported">Здесь эта кнопка не работает</string>
+    <string name="bot_buttons">Кнопки бота</string>
+    <string name="bot_buttons_before">Предыдущие кнопки</string>
+    <string name="bot_buttons_after">Ещё кнопки</string>
+    <string name="bot_start">Старт</string>
+    <string name="bot_give_phone">Отправить боту мой номер %1$s</string>
     <string name="ad_sponsored">Реклама</string>
     <string name="ad_recommended">Рекомендация</string>
     <string name="ad_fullscreen">На весь экран</string>

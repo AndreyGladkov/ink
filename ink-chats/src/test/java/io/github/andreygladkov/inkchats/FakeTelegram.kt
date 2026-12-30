@@ -103,6 +103,19 @@ object Samples {
             }
         }
 
+    fun sticker(id: Long, chatId: Long, format: TdApi.StickerFormat = TdApi.StickerFormatWebp(), thumbnail: TdApi.Thumbnail? = null) = text(id, chatId, "").apply {
+        content = TdApi.MessageSticker().apply {
+            sticker = TdApi.Sticker().apply {
+                width = 512
+                height = 512
+                emoji = "😀"
+                this.format = format
+                this.thumbnail = thumbnail
+                sticker = file(7)
+            }
+        }
+    }
+
     fun voice(id: Long, chatId: Long, file: TdApi.File) = text(id, chatId, "").apply {
         content = TdApi.MessageVoiceNote().apply {
             caption = TdApi.FormattedText("", emptyArray())
