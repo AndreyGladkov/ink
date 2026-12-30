@@ -17,6 +17,7 @@ import io.github.andreygladkov.ink.eink.InkStyle
 import io.github.andreygladkov.ink.find
 import io.github.andreygladkov.ink.inkPrefs
 import io.github.andreygladkov.ink.menuItem
+import io.github.andreygladkov.ink.openMenu
 import io.github.andreygladkov.ink.render
 import io.github.andreygladkov.ink.ui.BubbleView
 import io.github.andreygladkov.ink.ui.ConversationRow
@@ -445,6 +446,83 @@ class ChatsTest {
         assertTrue(telegram.sent<TdApi.DeleteMessages>().isEmpty())
         item.performClick()
         assertTrue(telegram.sent<TdApi.DeleteMessages>().single().revoke)
+    }
+
+    private fun letDelete(chat: TdApi.Chat, forSelf: Boolean, forAll: Boolean) {
+        chat.canBeDeletedOnlyForSelf = forSelf
+        chat.canBeDeletedForAllUsers = forAll
+        val before = telegram.answer
+        telegram.answer = { if (it is TdApi.GetChat) chat else before(it) }
+    }
+
+    private val removals = setOf("Очистить переписку", "Удалить чат у меня", "Удалить чат у обоих")
+
+    @Test
+    fun `a conversation is cleared only when asked twice, and the chat stays open`() {
+        logIn()
+        serve(Samples.text(1, Samples.ANNA, "Привет"))
+        letDelete(Samples.privateChat(), forSelf = true, forAll = true)
+        val activity = openChat().get()
+        val root = contentRoot(activity)
+        settle(root)
+        assertTrue("Привет" in root.bubbles())
+        val clear = root.menuItem("Очистить переписку")
+        clear.performClick()
+        assertTrue(telegram.sent<TdApi.DeleteChatHistory>().isEmpty())
+        serve()
+        clear.performClick()
+        settle(root)
+        val sent = telegram.sent<TdApi.DeleteChatHistory>().single()
+        assertFalse(sent.removeFromChatList || sent.revoke)
+        assertFalse(activity.isFinishing)
+        assertTrue(root.bubbles().isEmpty())
+    }
+
+    @Test
+    fun `a chat is deleted for both without leaving a draft behind`() {
+        logIn()
+        serve(Samples.text(1, Samples.ANNA, "Привет"))
+        letDelete(Samples.privateChat(), forSelf = true, forAll = true)
+        val opened = openChat()
+        val root = contentRoot(opened.get())
+        settle(root)
+        root.find<InkEditText>().single().setText("Недописанное")
+        val delete = root.menuItem("Удалить чат у обоих")
+        repeat(2) { delete.performClick() }
+        settle(root)
+        val sent = telegram.sent<TdApi.DeleteChatHistory>().single()
+        assertTrue(sent.removeFromChatList && sent.revoke)
+        assertTrue(opened.get().isFinishing)
+        opened.pause()
+        assertTrue(telegram.sent<TdApi.SetChatDraftMessage>().isEmpty())
+    }
+
+    @Test
+    fun `a chat that may not be deleted stays, and tells why`() {
+        logIn()
+        serve(Samples.text(1, Samples.ANNA, "Привет"))
+        letDelete(Samples.privateChat(), forSelf = true, forAll = false)
+        val before = telegram.answer
+        telegram.answer = { if (it is TdApi.DeleteChatHistory) TdApi.Error(400, "CHAT_FORBIDDEN") else before(it) }
+        val activity = openChat().get()
+        val root = contentRoot(activity)
+        settle(root)
+        assertEquals(removals - "Удалить чат у обоих", root.openMenu().map { it.text.toString() }.filter { it in removals }.toSet())
+        val delete = root.menuItem("Удалить чат у меня")
+        repeat(2) { delete.performClick() }
+        settle(root)
+        assertFalse(activity.isFinishing)
+        assertEquals("CHAT_FORBIDDEN", ShadowToast.getTextOfLatestToast())
+    }
+
+    @Test
+    fun `a group is never offered to be deleted for everyone`() {
+        logIn()
+        serve(Samples.text(1, Samples.ANNA, "Привет"))
+        letDelete(Samples.chat(Samples.ANNA, "Группа", TdApi.ChatTypeBasicGroup(5), 5), forSelf = true, forAll = true)
+        val root = contentRoot(openChat().get())
+        settle(root)
+        assertEquals(setOf("Очистить переписку"), root.openMenu().map { it.text.toString() }.filter { it in removals }.toSet())
     }
 
     @Test

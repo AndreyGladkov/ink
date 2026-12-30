@@ -18,12 +18,14 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+import android.view.WindowInsets
 import android.view.WindowManager
 import android.view.inputmethod.InputMethodManager
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.Toast
 import androidx.core.net.toUri
+import androidx.core.view.isGone
 import androidx.core.view.isInvisible
 import androidx.core.view.isVisible
 import io.github.andreygladkov.ink.eink.InkStyle
@@ -50,8 +52,10 @@ import io.github.andreygladkov.inkchats.media.FileState
 import io.github.andreygladkov.inkchats.media.Media
 import io.github.andreygladkov.inkchats.media.PhotoActivity
 import io.github.andreygladkov.inkchats.media.PhotoPreview
+import io.github.andreygladkov.inkchats.media.Picture
 import io.github.andreygladkov.inkchats.media.Recording
 import io.github.andreygladkov.inkchats.media.SavedFiles
+import io.github.andreygladkov.inkchats.media.StickerPreview
 import io.github.andreygladkov.inkchats.media.VoicePlayer
 import io.github.andreygladkov.inkchats.media.VoiceRecorder
 import io.github.andreygladkov.inkchats.media.VoiceRow
@@ -75,8 +79,15 @@ class ChatActivity : LookActivity() {
     private lateinit var composeBar: ComposeBar
     private lateinit var voiceBar: VoiceBar
     private lateinit var join: InkButton
-    private lateinit var linkBar: LinearLayout
-    private lateinit var openLink: InkButton
+    private lateinit var start: InkButton
+    private lateinit var botKeyboardView: BotKeyboardView
+    private var botKeyboard: BotKeyboard? = null
+    private var wantsBotKeyboard = true
+    private var numberAskedBy: BotKeyboard? = null
+    private var lastSaid: Pair<MessageButton.Action.Say, Long>? = null
+    private var isTyping = false
+    private lateinit var askBar: LinearLayout
+    private lateinit var agree: InkButton
     private lateinit var replyBar: LinearLayout
     private lateinit var replyText: InkTextView
     private lateinit var back: View
@@ -86,6 +97,7 @@ class ChatActivity : LookActivity() {
     private var isLoading = false
     private var isResumed = false
     private var isFound = false
+    private var removable: TdApi.Chat? = null
     private var isToWrite = false
     private var isOpen = false
     private var shownDraft: String? = null
@@ -157,9 +169,18 @@ class ChatActivity : LookActivity() {
             setText(R.string.chats_loading)
             setBackgroundColor(InkStyle.of(this@ChatActivity).background)
         }
-        composeBar = ComposeBar(this, ::sendText, ::record).apply { isVisible = false }
+        composeBar = ComposeBar(this, ::sendText, ::record, ::switchKeyboard).apply { isVisible = false }
         voiceBar = VoiceBar(this, session.unsentVoices, chatId, ::sendVoice, ::showCompose)
         join = InkSettings.rowButton(this, getString(R.string.join), ::join).apply { isVisible = false }
+        start = InkSettings.rowButton(this, getString(R.string.bot_start), ::startBot).apply { isVisible = false }
+        botKeyboardView = BotKeyboardView(this) { button -> botKeyboard?.let { onButton(it.messageId, button.action) } }.apply {
+            isVisible = false
+            setOnApplyWindowInsetsListener { _, insets ->
+                isTyping = insets.isVisible(WindowInsets.Type.ime())
+                showBotKeyboard()
+                insets
+            }
+        }
         replyText = InkTextView(this).apply {
             textScale = InkStyle.SECONDARY_SCALE
             maxLines = 1
@@ -172,17 +193,17 @@ class ChatActivity : LookActivity() {
             addView(replyText, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
             addView(iconButton(this@ChatActivity, InkR.drawable.ic_close, getString(R.string.reply_cancel)).apply { setOnClickListener { setReply(0) } })
         }
-        openLink = InkButton(this).apply {
+        agree = InkButton(this).apply {
             isBordered = false
             textScale = InkStyle.SECONDARY_SCALE
             maxLines = 3
             ellipsize = TextUtils.TruncateAt.MIDDLE
         }
-        linkBar = LinearLayout(this).apply {
+        askBar = LinearLayout(this).apply {
             gravity = Gravity.CENTER_VERTICAL
             isVisible = false
-            addView(openLink, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-            addView(iconButton(this@ChatActivity, InkR.drawable.ic_close, getString(R.string.link_cancel)).apply { setOnClickListener { linkBar.isVisible = false } })
+            addView(agree, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+            addView(iconButton(this@ChatActivity, InkR.drawable.ic_close, getString(R.string.link_cancel)).apply { setOnClickListener { closeQuestion() } })
         }
         InkWindow.setContent(this, LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -191,11 +212,13 @@ class ChatActivity : LookActivity() {
                 addView(list)
                 addView(note)
             }, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
-            addView(linkBar, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+            addView(askBar, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+            addView(botKeyboardView, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
             addView(replyBar, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
             addView(composeBar, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
             addView(voiceBar, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
             addView(join, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+            addView(start, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
             addView(pageRow, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
         }, underKeyboard = pageRow)
         if (savedInstanceState == null && intent.getBooleanExtra(EXTRA_WRITE, false)) {
@@ -251,8 +274,11 @@ class ChatActivity : LookActivity() {
             if (isDestroyed) return@send
             if (result is TdApi.Error) return@send note.setText(R.string.chat_missing)
             isFound = true
+            // TDLib sends no update when what may be deleted changes, so only a fresh answer tells it.
+            removable = result as? TdApi.Chat
             if (chat?.isMarkedAsUnread == true) session.send(TdApi.ToggleChatIsMarkedAsUnread(chatId, false))
             if (isResumed) setOpen(true)
+            loadBotKeyboard()
             val wanted = intent.getLongExtra(EXTRA_MESSAGE_ID, 0)
             if (wanted != 0L) goTo(wanted) else openAtUnread()
         }
@@ -266,6 +292,7 @@ class ChatActivity : LookActivity() {
         if (update is TdApi.UpdateBasicGroup) return scheduleRedraw()
         if (update is TdApi.UpdateFile) return onFile(update.file)
         if (update is TdApi.UpdateChatDraftMessage && update.chatId == chatId) return followDraft()
+        if (update is TdApi.UpdateChatReplyMarkup && update.chatId == chatId) return useBotKeyboard(update.replyMarkupMessage)
         if (update is TdApi.UpdateChatLastMessage && update.chatId == chatId) return onLastMessage(update.lastMessage?.id ?: 0)
         if (history.apply(update)) {
             scheduleRedraw()
@@ -546,7 +573,9 @@ class ChatActivity : LookActivity() {
         val chat = chat ?: return
         join.isVisible = session.chats.canJoin(chat)
         composeBar.canRecord = session.chats.canSendVoice(chat)
-        composeBar.isVisible = session.chats.canWrite(chat) && !voiceBar.isVisible
+        start.isVisible = session.chats.canWrite(chat) && session.chats.isBot(chat) && chat.lastMessage == null && history.hasAll && history.size == 0
+        composeBar.isVisible = session.chats.canWrite(chat) && !voiceBar.isVisible && !start.isVisible
+        showBotKeyboard()
         replyBar.isVisible = replyingTo != 0L && (composeBar.isVisible || voiceBar.isVisible)
         if (shownDraft == null) followDraft()
         if (isToWrite && composeBar.isVisible) {
@@ -555,14 +584,119 @@ class ChatActivity : LookActivity() {
         }
     }
 
+    private fun loadBotKeyboard() {
+        val messageId = chat?.replyMarkupMessageId?.takeIf { it != 0L } ?: return useBotKeyboard(null)
+        session.send(TdApi.GetMessage(chatId, messageId)) { result ->
+            if (!isDestroyed && chat?.replyMarkupMessageId == messageId) useBotKeyboard(result as? TdApi.Message)
+        }
+    }
+
+    private fun useBotKeyboard(message: TdApi.Message?) {
+        val keyboard = BotKeyboard.of(message)
+        if (keyboard == botKeyboard) return
+        botKeyboard = keyboard
+        wantsBotKeyboard = keyboard?.opensItself == true
+        if (numberAskedBy != null && numberAskedBy?.messageId != keyboard?.messageId) closeQuestion()
+        composeBar.hasKeyboard = keyboard != null
+        composeBar.field.hint = keyboard?.placeholder
+        botKeyboardView.rows = keyboard?.rows.orEmpty()
+        showBotKeyboard()
+    }
+
+    /** With the letters open as well the chat would have no room left. */
+    private fun showBotKeyboard() {
+        botKeyboardView.isVisible = botKeyboard != null && wantsBotKeyboard && !isTyping && !composeBar.isGone
+    }
+
+    private fun switchKeyboard() {
+        wantsBotKeyboard = isTyping || !wantsBotKeyboard
+        if (isTyping) getSystemService(InputMethodManager::class.java)?.hideSoftInputFromWindow(composeBar.windowToken, 0) else showBotKeyboard()
+    }
+
+    private fun startBot() {
+        val botId = chat?.let(session.chats::botId) ?: return
+        start.isEnabled = false
+        session.send(TdApi.SendBotStartMessage(botId, chatId, "")) { result ->
+            if (isDestroyed) return@send
+            start.isEnabled = true
+            if (result is TdApi.Error) say(result.message)
+        }
+    }
+
+    private fun askToGivePhone() {
+        val me = session.chats.me() ?: return
+        val keyboard = botKeyboard ?: return
+        ask(getString(R.string.bot_give_phone, "+${me.phoneNumber.removePrefix("+")}")) {
+            answerBot(keyboard, TdApi.InputMessageContact(TdApi.Contact(me.phoneNumber, me.firstName, me.lastName, "", me.id)))
+        }
+        numberAskedBy = keyboard
+    }
+
+    /** An e-ink panel shows a tap late, and TDLib takes a message at once, so only time tells a second tap from another answer. */
+    private fun say(answer: MessageButton.Action.Say) {
+        val keyboard = botKeyboard ?: return
+        val now = SystemClock.uptimeMillis()
+        if (lastSaid?.let { (said, at) -> said == answer && now - at < REPEATED_TAP_MS } == true) return
+        lastSaid = answer to now
+        answerBot(keyboard, TdApi.InputMessageText(TdApi.FormattedText(answer.text, emptyArray()), null, false))
+    }
+
+    /** What is typed in the field stays there. In a group a bot may see only the answers to its own messages. */
+    private fun answerBot(keyboard: BotKeyboard, content: TdApi.InputMessageContent) {
+        val isAlone = chat?.type is TdApi.ChatTypePrivate
+        session.send(TdApi.SendMessage(chatId, null, replyTo(if (isAlone) 0 else keyboard.messageId), null, null, content)) { result ->
+            if (result is TdApi.Error) {
+                if (isDestroyed) return@send
+                lastSaid = null
+                opensAtEnd = false
+                return@send say(result.message)
+            }
+            if (!keyboard.isOneTime) return@send
+            session.send(TdApi.DeleteChatReplyMarkup(chatId, keyboard.messageId))
+            if (isDestroyed || botKeyboard?.messageId != keyboard.messageId) return@send
+            wantsBotKeyboard = false
+            showBotKeyboard()
+        }
+        showSent()
+    }
+
     private fun updateMenu() {
         reply.isVisible = allowed?.canBeReplied == true && chat?.let(session.chats::canWrite) == true
         val message = selected
         menu.actions = if (message != null) actionsOn(message) else listOfNotNull(
             InkAction(R.drawable.ic_search, getString(R.string.search_in_chat)) { startActivity(SearchActivity.intent(this, chatId)) }.takeIf { items != null },
             InkAction(InkR.drawable.ic_page_down, getString(R.string.to_newest), onClick = ::goToNewest).takeIf { !history.hasNewest && items != null },
-        )
+        ) + removals()
         menu.isVisible = menu.actions.isNotEmpty()
+    }
+
+    /** For a group "for all users" would mean everyone's messages, so only a chat of two offers it. */
+    private fun removals(): List<InkAction> {
+        val chat = removable ?: return emptyList()
+        val isPrivate = chat.type is TdApi.ChatTypePrivate
+        return listOfNotNull(
+            removal(R.string.chat_clear, R.string.chat_clear_confirm, TdApi.DeleteChatHistory(chatId, false, false)).takeIf { chat.canBeDeletedOnlyForSelf && !items.isNullOrEmpty() },
+            removal(R.string.chat_delete_for_me, R.string.delete_confirm, TdApi.DeleteChatHistory(chatId, true, false)).takeIf { chat.canBeDeletedOnlyForSelf && isPrivate },
+            removal(R.string.chat_delete_for_both, R.string.chat_delete_for_both_confirm, TdApi.DeleteChatHistory(chatId, true, true)).takeIf { chat.canBeDeletedForAllUsers && isPrivate },
+        )
+    }
+
+    private fun removal(name: Int, question: Int, query: TdApi.DeleteChatHistory) = InkAction(InkR.drawable.ic_delete, getString(name), getString(question)) {
+        session.send(query) { result ->
+            if (isDestroyed) return@send
+            if (result is TdApi.Error) return@send say(result.message)
+            if (!query.removeFromChatList) return@send goToNewest()
+            forgetDraft()
+            finish()
+        }
+    }
+
+    /** A draft saved on the way out would bring the deleted chat back to the list. */
+    private fun forgetDraft() {
+        composeBar.field.setText("")
+        setReply(0)
+        shownDraft = ""
+        shownReply = 0
     }
 
     private fun actionsOn(message: ChatMessage) = listOfNotNull(
@@ -590,6 +724,8 @@ class ChatActivity : LookActivity() {
                 if (isDestroyed) return@send
                 if (result is TdApi.Chat) startActivity(intent(this, result.id)) else if (result is TdApi.Error) say(result.message)
             }
+            is MessageButton.Action.Say -> say(action)
+            MessageButton.Action.GivePhone -> askToGivePhone()
             MessageButton.Action.Unsupported -> say(R.string.button_unsupported)
         }
     }
@@ -604,7 +740,9 @@ class ChatActivity : LookActivity() {
 
     private fun delete(message: ChatMessage, name: Int, isForAll: Boolean) = InkAction(InkR.drawable.ic_delete, getString(name), getString(R.string.delete_confirm)) {
         forgetRecording(message)
-        session.send(TdApi.DeleteMessages(chatId, longArrayOf(message.id), isForAll))
+        session.send(TdApi.DeleteMessages(chatId, longArrayOf(message.id), isForAll)) { result ->
+            if (result is TdApi.Error && !isDestroyed) say(result.message)
+        }
         clearSelection()
     }
 
@@ -612,13 +750,21 @@ class ChatActivity : LookActivity() {
         (message.media as? Media.Document)?.takeIf { it.kind == DocumentKind.VOICE }?.let { VoiceRecorder.delete(this, it.file.path) }
     }
 
-    private fun askToOpen(url: String) {
-        openLink.text = getString(R.string.link_open, url)
-        openLink.setOnClickListener {
-            linkBar.isVisible = false
-            open(url)
+    private fun askToOpen(url: String) = ask(getString(R.string.link_open, url)) { open(url) }
+
+    private fun closeQuestion() {
+        askBar.isVisible = false
+        numberAskedBy = null
+    }
+
+    private fun ask(question: String, onAgreed: () -> Unit) {
+        numberAskedBy = null
+        agree.text = question
+        agree.setOnClickListener {
+            closeQuestion()
+            onAgreed()
         }
-        linkBar.isVisible = true
+        askBar.isVisible = true
     }
 
     private fun open(url: String) {
@@ -694,6 +840,7 @@ class ChatActivity : LookActivity() {
         is Media.Photo -> (if (media.isHidden) hiddenPhoto(message) else PhotoPreview(this, media).apply { contentDescription = getString(R.string.photo) }).apply {
             setOnClickListener { startActivity(PhotoActivity.intent(this@ChatActivity, chatId, message.id)) }
         }
+        is Media.Sticker -> StickerPreview(this, media).apply { contentDescription = getString(R.string.content_sticker, media.emoji) }
         is Media.Document -> if (media.kind == DocumentKind.VOICE) voice(message, media) else DocumentRow(this, media, message.canSave, ChatBubble.borderDp(message), onTap = { onDocument(message, media) }, onSave = { button ->
             button.isEnabled = false
             SavedFiles.save(this, media.file.path, media.mimeType) { isSaved ->
@@ -804,7 +951,9 @@ class ChatActivity : LookActivity() {
     /** Photos come by themselves, but only for the page being read. One that failed is asked for again after a pause. */
     private fun loadPhotos(positions: IntRange) {
         val now = SystemClock.elapsedRealtime()
-        positions.mapNotNull { ((items?.getOrNull(it) as? ChatItem.Bubble)?.message?.media as? Media.Photo)?.takeIf { photo -> !photo.isHidden }?.preview }
+        positions.mapNotNull { (items?.getOrNull(it) as? ChatItem.Bubble)?.message?.media as? Picture }
+            .filterNot { it is Media.Photo && it.isHidden }
+            .map(Picture::preview)
             .filter { it.state == FileState.ABSENT && now - (askedPhotos[it.id] ?: -PHOTO_RETRY_MS) >= PHOTO_RETRY_MS }
             .forEach {
                 askedPhotos[it.id] = now
@@ -894,10 +1043,7 @@ class ChatActivity : LookActivity() {
             if (replyingTo == 0L) setReply(repliedTo)
             if (!isResumed) saveDraft()
         }
-        composeBar.field.setText("")
-        setReply(0)
-        shownDraft = ""
-        shownReply = 0
+        forgetDraft()
         showSent()
     }
 
@@ -949,6 +1095,7 @@ class ChatActivity : LookActivity() {
         private const val LOAD_AHEAD = 20
         private const val PHOTO_RETRY_MS = 30_000L
         private const val RETRY_MS = 5_000L
+        const val REPEATED_TAP_MS = 1000L
         private const val REDRAW_DELAY_MS = 150L
         private const val DAY_PADDING_DP = 8f
 

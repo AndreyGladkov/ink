@@ -147,6 +147,11 @@
     <string name="delete_for_me">Supprimer pour moi</string>
     <string name="delete_for_all">Supprimer pour tous</string>
     <string name="delete_confirm">Vraiment supprimer ?</string>
+    <string name="chat_clear">Vider la conversation</string>
+    <string name="chat_clear_confirm">Vider ? Seulement pour moi</string>
+    <string name="chat_delete_for_me">Supprimer le chat pour moi</string>
+    <string name="chat_delete_for_both">Supprimer le chat pour les deux</string>
+    <string name="chat_delete_for_both_confirm">Supprimer pour les deux ? C\'est définitif</string>
     <string name="message_gone">Ce message n’existe plus</string>
     <string name="to_newest">Aux derniers messages</string>
     <string name="reply_line">↩ %1$s</string>
@@ -175,6 +180,11 @@
     <string name="link_no_app">Aucune application n’ouvre ce lien</string>
     <string name="button_copied">Copié</string>
     <string name="button_unsupported">Ce bouton ne fonctionne pas ici</string>
+    <string name="bot_buttons">Boutons du bot</string>
+    <string name="bot_buttons_before">Boutons précédents</string>
+    <string name="bot_buttons_after">Plus de boutons</string>
+    <string name="bot_start">Démarrer</string>
+    <string name="bot_give_phone">Envoyer au bot mon numéro %1$s</string>
     <string name="ad_sponsored">Sponsorisé</string>
     <string name="ad_recommended">Recommandé</string>
     <string name="ad_fullscreen">Plein écran</string>
