@@ -8,6 +8,8 @@ import android.view.ViewGroup
 import io.github.andreygladkov.ink.A9_QUALIFIERS
 import io.github.andreygladkov.ink.contentRoot
 import io.github.andreygladkov.ink.find
+import io.github.andreygladkov.ink.letQuestionBeRead
+import io.github.andreygladkov.ink.menuItem
 import io.github.andreygladkov.ink.render
 import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkEditText
@@ -36,6 +38,7 @@ import java.nio.file.Files
 import java.time.Duration
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
@@ -206,6 +209,24 @@ class VoiceTest {
         root.button("Отправить").performClick()
         assertEquals(1, telegram.sent<TdApi.SendMessage>().size)
         assertTrue(root.find<InkEditText>().single().isShown)
+    }
+
+    @Test
+    fun `recordings go with the deleted chat`() {
+        open(Samples.text(1, Samples.ANNA, "Привет")).also { record(contentRoot(it.get())) }.pause().stop().destroy()
+        val path = app.session.unsentVoices.next(Samples.ANNA)!!.path
+        File(path).writeText("voice")
+        val before = telegram.answer
+        telegram.answer = { if (it is TdApi.GetChat) Samples.privateChat().apply { canBeDeletedOnlyForSelf = true } else before(it) }
+        val again = Robolectric.buildActivity(ChatActivity::class.java, ChatActivity.intent(app, Samples.ANNA)).setup().get()
+        settle(contentRoot(again))
+        val delete = contentRoot(again).menuItem("Удалить чат у меня")
+        delete.performClick()
+        letQuestionBeRead()
+        delete.performClick()
+        assertTrue(again.isFinishing)
+        assertNull(app.session.unsentVoices.next(Samples.ANNA))
+        assertFalse(File(path).exists())
     }
 
     @Test

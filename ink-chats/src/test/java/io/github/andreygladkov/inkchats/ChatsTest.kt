@@ -16,6 +16,7 @@ import io.github.andreygladkov.ink.contentRoot
 import io.github.andreygladkov.ink.eink.InkStyle
 import io.github.andreygladkov.ink.find
 import io.github.andreygladkov.ink.inkPrefs
+import io.github.andreygladkov.ink.letQuestionBeRead
 import io.github.andreygladkov.ink.menuItem
 import io.github.andreygladkov.ink.openMenu
 import io.github.andreygladkov.ink.render
@@ -444,6 +445,7 @@ class ChatsTest {
         val item = root.menuItem("Удалить у всех")
         item.performClick()
         assertTrue(telegram.sent<TdApi.DeleteMessages>().isEmpty())
+        letQuestionBeRead()
         item.performClick()
         assertTrue(telegram.sent<TdApi.DeleteMessages>().single().revoke)
     }
@@ -470,6 +472,7 @@ class ChatsTest {
         clear.performClick()
         assertTrue(telegram.sent<TdApi.DeleteChatHistory>().isEmpty())
         serve()
+        letQuestionBeRead()
         clear.performClick()
         settle(root)
         val sent = telegram.sent<TdApi.DeleteChatHistory>().single()
@@ -488,13 +491,43 @@ class ChatsTest {
         settle(root)
         root.find<InkEditText>().single().setText("Недописанное")
         val delete = root.menuItem("Удалить чат у обоих")
-        repeat(2) { delete.performClick() }
+        delete.performClick()
+        letQuestionBeRead()
+        delete.performClick()
         settle(root)
         val sent = telegram.sent<TdApi.DeleteChatHistory>().single()
         assertTrue(sent.removeFromChatList && sent.revoke)
         assertTrue(opened.get().isFinishing)
         opened.pause()
         assertTrue(telegram.sent<TdApi.SetChatDraftMessage>().isEmpty())
+    }
+
+    private fun written(text: String) = TdApi.DraftMessage(null, 1, TdApi.DraftMessageContentText(TdApi.FormattedText(text, emptyArray()), null), 0, null)
+
+    private fun drafts() = telegram.sent<TdApi.SetChatDraftMessage>().map { (it.draftMessage?.content as? TdApi.DraftMessageContentText)?.text?.text }
+
+    @Test
+    fun `a saved draft goes before its chat, and leaving before the answer writes no new one`() {
+        logIn()
+        serve(Samples.text(1, Samples.ANNA, "Привет"))
+        telegram.update(TdApi.UpdateChatDraftMessage(Samples.ANNA, written("Старое"), emptyArray()))
+        letDelete(Samples.privateChat(), forSelf = true, forAll = true)
+        var refuse: (TdApi.Object) -> Unit = {}
+        telegram.hold = { query, onResult -> (query is TdApi.DeleteChatHistory).also { if (it) refuse = onResult } }
+        val opened = openChat()
+        val root = contentRoot(opened.get())
+        settle(root)
+        root.find<InkEditText>().single().setText("Новое")
+        val delete = root.menuItem("Удалить чат у меня")
+        delete.performClick()
+        letQuestionBeRead()
+        delete.performClick()
+        assertTrue(telegram.sent.indexOfFirst { it is TdApi.SetChatDraftMessage } < telegram.sent.indexOfFirst { it is TdApi.DeleteChatHistory })
+        telegram.update(TdApi.UpdateChatDraftMessage(Samples.ANNA, null, emptyArray()))
+        opened.pause()
+        assertEquals(listOf<String?>(null), drafts())
+        refuse(TdApi.Error(400, "CHAT_FORBIDDEN"))
+        assertEquals(listOf(null, "Новое"), drafts())
     }
 
     @Test
@@ -509,7 +542,9 @@ class ChatsTest {
         settle(root)
         assertEquals(removals - "Удалить чат у обоих", root.openMenu().map { it.text.toString() }.filter { it in removals }.toSet())
         val delete = root.menuItem("Удалить чат у меня")
-        repeat(2) { delete.performClick() }
+        delete.performClick()
+        letQuestionBeRead()
+        delete.performClick()
         settle(root)
         assertFalse(activity.isFinishing)
         assertEquals("CHAT_FORBIDDEN", ShadowToast.getTextOfLatestToast())

@@ -98,6 +98,7 @@ class ChatActivity : LookActivity() {
     private var isResumed = false
     private var isFound = false
     private var removable: TdApi.Chat? = null
+    private var isBeingDeleted = false
     private var isToWrite = false
     private var isOpen = false
     private var shownDraft: String? = null
@@ -574,6 +575,7 @@ class ChatActivity : LookActivity() {
         join.isVisible = session.chats.canJoin(chat)
         composeBar.canRecord = session.chats.canSendVoice(chat)
         start.isVisible = session.chats.canWrite(chat) && session.chats.isBot(chat) && chat.lastMessage == null && history.hasAll && history.size == 0
+        if (!start.isVisible) start.isEnabled = true
         composeBar.isVisible = session.chats.canWrite(chat) && !voiceBar.isVisible && !start.isVisible
         showBotKeyboard()
         replyBar.isVisible = replyingTo != 0L && (composeBar.isVisible || voiceBar.isVisible)
@@ -618,8 +620,9 @@ class ChatActivity : LookActivity() {
         start.isEnabled = false
         session.send(TdApi.SendBotStartMessage(botId, chatId, "")) { result ->
             if (isDestroyed) return@send
+            if (result !is TdApi.Error) return@send
             start.isEnabled = true
-            if (result is TdApi.Error) say(result.message)
+            say(result.message)
         }
     }
 
@@ -682,16 +685,34 @@ class ChatActivity : LookActivity() {
     }
 
     private fun removal(name: Int, question: Int, query: TdApi.DeleteChatHistory) = InkAction(InkR.drawable.ic_delete, getString(name), getString(question)) {
+        val spoken = items.orEmpty().filterIsInstance<ChatItem.Bubble>().map(ChatItem.Bubble::message)
+        if (query.removeFromChatList) holdDraft()
         session.send(query) { result ->
+            if (result is TdApi.Error) {
+                if (query.removeFromChatList) returnDraft()
+                if (!isDestroyed) say(result.message)
+                return@send
+            }
+            spoken.forEach(::forgetRecording)
+            if (query.removeFromChatList) voiceBar.discardAll()
             if (isDestroyed) return@send
-            if (result is TdApi.Error) return@send say(result.message)
-            if (!query.removeFromChatList) return@send goToNewest()
-            forgetDraft()
-            finish()
+            if (query.removeFromChatList) finish() else goToNewest()
         }
     }
 
-    /** A draft saved on the way out would bring the deleted chat back to the list. */
+    /** A chat with a draft stays in the list, or comes back to it, even with no messages left. */
+    private fun holdDraft() {
+        isBeingDeleted = true
+        if (chat?.draftMessage != null) session.send(TdApi.SetChatDraftMessage(chatId, null, null))
+    }
+
+    private fun returnDraft() {
+        isBeingDeleted = false
+        shownDraft = ""
+        shownReply = 0
+        if (!isResumed) saveDraft()
+    }
+
     private fun forgetDraft() {
         composeBar.field.setText("")
         setReply(0)
@@ -1058,6 +1079,7 @@ class ChatActivity : LookActivity() {
 
     /** The draft may be written on another device; it is taken while nothing else was typed here. */
     private fun followDraft() {
+        if (isBeingDeleted) return
         val chat = chat ?: return
         if (shownDraft != null && (composeBar.field.text.toString() != shownDraft || replyingTo != shownReply)) return
         val draft = MessageLabels.draft(chat).orEmpty()
@@ -1068,6 +1090,7 @@ class ChatActivity : LookActivity() {
     }
 
     private fun saveDraft() {
+        if (isBeingDeleted) return
         val text = composeBar.field.text.toString()
         if (shownDraft == null || text.trim() == shownDraft?.trim() && replyingTo == shownReply) return
         shownDraft = text

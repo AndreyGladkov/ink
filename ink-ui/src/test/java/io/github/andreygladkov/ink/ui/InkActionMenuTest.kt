@@ -12,6 +12,7 @@ import androidx.test.core.app.ApplicationProvider
 import io.github.andreygladkov.ink.R
 import io.github.andreygladkov.ink.assertPureBlackAndWhite
 import io.github.andreygladkov.ink.find
+import io.github.andreygladkov.ink.letQuestionBeRead
 import io.github.andreygladkov.ink.render
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -73,6 +74,9 @@ class InkActionMenuTest {
         assertEquals("Really delete it?", row.text.toString())
         row.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED)
         assertTrue(row.measuredWidth <= popup()!!.width)
+        row.performClick()
+        assertTrue(ran.isEmpty(), "a double tap comes before the question can be read")
+        letQuestionBeRead()
         row.performClick()
         assertEquals(listOf("delete"), ran)
     }

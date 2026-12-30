@@ -17,6 +17,7 @@ import io.github.andreygladkov.ink.eink.InkStyle
 import io.github.andreygladkov.ink.find
 import io.github.andreygladkov.ink.idleUntil
 import io.github.andreygladkov.ink.inkPrefs
+import io.github.andreygladkov.ink.letQuestionBeRead
 import io.github.andreygladkov.ink.menuButton
 import io.github.andreygladkov.ink.menuItem
 import io.github.andreygladkov.ink.openMenu
@@ -343,6 +344,7 @@ class MainActivityTest {
         delete.performClick()
         assertEquals("Удалить?", delete.text.toString())
         assertTrue(FakeMedia.deleteRequests.isEmpty())
+        letQuestionBeRead()
         delete.performClick()
         assertEquals(listOf(FakeMedia.uri(20)), FakeMedia.deleteRequests)
     }

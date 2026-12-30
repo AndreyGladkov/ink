@@ -14,6 +14,7 @@ import io.github.andreygladkov.ink.assertPureBlackAndWhite
 import io.github.andreygladkov.ink.contentRoot
 import io.github.andreygladkov.ink.find
 import io.github.andreygladkov.ink.inkPrefs
+import io.github.andreygladkov.ink.letQuestionBeRead
 import io.github.andreygladkov.ink.menuItem
 import io.github.andreygladkov.ink.openMenu
 import io.github.andreygladkov.ink.openTab
@@ -145,6 +146,7 @@ class TabsTest {
         val item = contentRoot(activity).menuItem("Удалить вкладку")
         item.performClick()
         assertTrue(telegram.sent<TdApi.DeleteChatFolder>().isEmpty())
+        letQuestionBeRead()
         item.performClick()
         val deleted = telegram.sent<TdApi.DeleteChatFolder>().single()
         assertEquals(5 to 0, deleted.chatFolderId to deleted.leaveChatIds.size)

@@ -263,6 +263,7 @@ class BotKeyboardTest {
         open()
         assertFalse(root.find<InkEditText>().single().isShown)
         tap("Старт")
+        assertFalse(buttons().single { it.text.toString() == "Старт" }.isEnabled)
         val started = telegram.sent<TdApi.SendBotStartMessage>().single()
         assertEquals(bot to bot, started.botUserId to started.chatId)
         telegram.update(TdApi.UpdateNewMessage(Samples.text(1, bot, "/start", isOutgoing = true)))
