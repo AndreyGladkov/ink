@@ -1,6 +1,6 @@
 # Ink Calendar
 
-A calendar for Android phones with e-ink screens, laid out like the month view of the iPhone's Calendar, built for the Hisense A9 and made to look and behave like [Ink Phone](../ink-phone/README.md), [Ink Messages](../ink-messages/README.md), [Ink Clock](../ink-clock/README.md), [Ink Calculator](../ink-calculator/README.md), [Ink Launcher](../ink-launcher/README.md), [Ink Weather](../ink-weather/README.md), [Ink Gallery](../ink-gallery/README.md) and [Ink Tasks](../ink-tasks/README.md). It shows the calendars already on the phone, so whatever your Google or CalDAV account syncs is there.
+A calendar for Android phones with e-ink screens, laid out like the month view of the iPhone's Calendar, built for the Hisense A9 and made to look and behave like [Ink Phone](../ink-phone/README.md), [Ink Messages](../ink-messages/README.md), [Ink Clock](../ink-clock/README.md), [Ink Calculator](../ink-calculator/README.md), [Ink Launcher](../ink-launcher/README.md), [Ink Gallery](../ink-gallery/README.md) and [Ink Tasks](../ink-tasks/README.md). It shows the calendars already on the phone, so whatever your Google or CalDAV account syncs is there.
 
 Every pixel is pure black or white, with no antialiasing and no animations.
 
@@ -47,7 +47,7 @@ Bundled components: Noto Emoji font (SIL Open Font License 1.1) and Material ico
 
 ## Ink Calendar
 
-Календарь для Android-телефонов с e-ink экраном, устроенный как месяц в Календаре на iPhone, сделан под Hisense A9 и выглядит и ведёт себя как [Ink Phone](../ink-phone/README.md#ink-phone-1), [Ink Messages](../ink-messages/README.md#ink-messages-1), [Ink Clock](../ink-clock/README.md#ink-clock-1), [Ink Calculator](../ink-calculator/README.md#ink-calculator-1), [Ink Launcher](../ink-launcher/README.md#ink-launcher-1), [Ink Weather](../ink-weather/README.md#ink-weather-1), [Ink Gallery](../ink-gallery/README.md#ink-gallery-1) и [Ink Tasks](../ink-tasks/README.md#ink-tasks-1). Он показывает календари, которые уже есть на телефоне, поэтому всё, что синхронизирует ваш аккаунт Google или CalDAV, сразу на месте.
+Календарь для Android-телефонов с e-ink экраном, устроенный как месяц в Календаре на iPhone, сделан под Hisense A9 и выглядит и ведёт себя как [Ink Phone](../ink-phone/README.md#ink-phone-1), [Ink Messages](../ink-messages/README.md#ink-messages-1), [Ink Clock](../ink-clock/README.md#ink-clock-1), [Ink Calculator](../ink-calculator/README.md#ink-calculator-1), [Ink Launcher](../ink-launcher/README.md#ink-launcher-1), [Ink Gallery](../ink-gallery/README.md#ink-gallery-1) и [Ink Tasks](../ink-tasks/README.md#ink-tasks-1). Он показывает календари, которые уже есть на телефоне, поэтому всё, что синхронизирует ваш аккаунт Google или CalDAV, сразу на месте.
 
 Каждый пиксель чисто чёрный или белый, без сглаживания и анимаций.
 

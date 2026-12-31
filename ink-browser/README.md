@@ -1,6 +1,6 @@
 # Ink Browser
 
-A web browser for Android phones with e-ink screens, built for the Hisense A9 and made to look and behave like [Ink Phone](../ink-phone/README.md), [Ink Messages](../ink-messages/README.md), [Ink Clock](../ink-clock/README.md), [Ink Calculator](../ink-calculator/README.md), [Ink Launcher](../ink-launcher/README.md), [Ink Weather](../ink-weather/README.md), [Ink Gallery](../ink-gallery/README.md), [Ink Tasks](../ink-tasks/README.md), [Ink Calendar](../ink-calendar/README.md), [Ink Notes](../ink-notes/README.md) and [Ink Music](../ink-music/README.md). Sites are shown black on white and turned a page at a time instead of scrolling.
+A web browser for Android phones with e-ink screens, built for the Hisense A9 and made to look and behave like [Ink Phone](../ink-phone/README.md), [Ink Messages](../ink-messages/README.md), [Ink Clock](../ink-clock/README.md), [Ink Calculator](../ink-calculator/README.md), [Ink Launcher](../ink-launcher/README.md), [Ink Gallery](../ink-gallery/README.md), [Ink Tasks](../ink-tasks/README.md), [Ink Calendar](../ink-calendar/README.md), [Ink Notes](../ink-notes/README.md) and [Ink Music](../ink-music/README.md). Sites are shown black on white and turned a page at a time instead of scrolling.
 
 It runs on [GeckoView](https://mozilla.github.io/geckoview/), the engine of Firefox, with the [Ink Display](https://github.com/AndreyGladkov/ink-display) extension built in. It is not affiliated with Mozilla.
 
@@ -62,7 +62,7 @@ Bundled components: GeckoView (Mozilla Public License 2.0), Ink Display (MIT Lic
 
 ## Ink Browser
 
-Браузер для Android-телефонов с e-ink экраном, сделан под Hisense A9 и выглядит и ведёт себя как [Ink Phone](../ink-phone/README.md#ink-phone-1), [Ink Messages](../ink-messages/README.md#ink-messages-1), [Ink Clock](../ink-clock/README.md#ink-clock-1), [Ink Calculator](../ink-calculator/README.md#ink-calculator-1), [Ink Launcher](../ink-launcher/README.md#ink-launcher-1), [Ink Weather](../ink-weather/README.md#ink-weather-1), [Ink Gallery](../ink-gallery/README.md#ink-gallery-1), [Ink Tasks](../ink-tasks/README.md#ink-tasks-1), [Ink Calendar](../ink-calendar/README.md#ink-calendar-1), [Ink Notes](../ink-notes/README.md#ink-notes-1) и [Ink Music](../ink-music/README.md#ink-music-1). Сайты показываются чёрным по белому и листаются страницами, без прокрутки.
+Браузер для Android-телефонов с e-ink экраном, сделан под Hisense A9 и выглядит и ведёт себя как [Ink Phone](../ink-phone/README.md#ink-phone-1), [Ink Messages](../ink-messages/README.md#ink-messages-1), [Ink Clock](../ink-clock/README.md#ink-clock-1), [Ink Calculator](../ink-calculator/README.md#ink-calculator-1), [Ink Launcher](../ink-launcher/README.md#ink-launcher-1), [Ink Gallery](../ink-gallery/README.md#ink-gallery-1), [Ink Tasks](../ink-tasks/README.md#ink-tasks-1), [Ink Calendar](../ink-calendar/README.md#ink-calendar-1), [Ink Notes](../ink-notes/README.md#ink-notes-1) и [Ink Music](../ink-music/README.md#ink-music-1). Сайты показываются чёрным по белому и листаются страницами, без прокрутки.
 
 Он работает на [GeckoView](https://mozilla.github.io/geckoview/), движке Firefox, со встроенным расширением [Ink Display](https://github.com/AndreyGladkov/ink-display). С Mozilla он не связан.
 

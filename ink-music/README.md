@@ -1,6 +1,6 @@
 # Ink Music
 
-A music and audiobook player for Android phones with e-ink screens, built for the Hisense A9 and made to look and behave like [Ink Phone](../ink-phone/README.md), [Ink Messages](../ink-messages/README.md), [Ink Clock](../ink-clock/README.md), [Ink Calculator](../ink-calculator/README.md), [Ink Launcher](../ink-launcher/README.md), [Ink Weather](../ink-weather/README.md), [Ink Gallery](../ink-gallery/README.md), [Ink Tasks](../ink-tasks/README.md), [Ink Calendar](../ink-calendar/README.md) and [Ink Notes](../ink-notes/README.md). It plays the files of the folders you choose, so whatever Syncthing or a USB cable brings to the phone is there.
+A music and audiobook player for Android phones with e-ink screens, built for the Hisense A9 and made to look and behave like [Ink Phone](../ink-phone/README.md), [Ink Messages](../ink-messages/README.md), [Ink Clock](../ink-clock/README.md), [Ink Calculator](../ink-calculator/README.md), [Ink Launcher](../ink-launcher/README.md), [Ink Gallery](../ink-gallery/README.md), [Ink Tasks](../ink-tasks/README.md), [Ink Calendar](../ink-calendar/README.md) and [Ink Notes](../ink-notes/README.md). It plays the files of the folders you choose, so whatever Syncthing or a USB cable brings to the phone is there.
 
 Every pixel is pure black or white, with no antialiasing and no animations.
 
@@ -50,7 +50,7 @@ Bundled components: AndroidX Media3 (Apache License 2.0), Noto Emoji font (SIL O
 
 ## Ink Music
 
-Плеер музыки и аудиокниг для Android-телефонов с e-ink экраном, сделан под Hisense A9 и выглядит и ведёт себя как [Ink Phone](../ink-phone/README.md#ink-phone-1), [Ink Messages](../ink-messages/README.md#ink-messages-1), [Ink Clock](../ink-clock/README.md#ink-clock-1), [Ink Calculator](../ink-calculator/README.md#ink-calculator-1), [Ink Launcher](../ink-launcher/README.md#ink-launcher-1), [Ink Weather](../ink-weather/README.md#ink-weather-1), [Ink Gallery](../ink-gallery/README.md#ink-gallery-1), [Ink Tasks](../ink-tasks/README.md#ink-tasks-1), [Ink Calendar](../ink-calendar/README.md#ink-calendar-1) и [Ink Notes](../ink-notes/README.md#ink-notes-1). Он играет файлы из выбранных папок, поэтому всё, что приносят на телефон Syncthing или USB-кабель, сразу на месте.
+Плеер музыки и аудиокниг для Android-телефонов с e-ink экраном, сделан под Hisense A9 и выглядит и ведёт себя как [Ink Phone](../ink-phone/README.md#ink-phone-1), [Ink Messages](../ink-messages/README.md#ink-messages-1), [Ink Clock](../ink-clock/README.md#ink-clock-1), [Ink Calculator](../ink-calculator/README.md#ink-calculator-1), [Ink Launcher](../ink-launcher/README.md#ink-launcher-1), [Ink Gallery](../ink-gallery/README.md#ink-gallery-1), [Ink Tasks](../ink-tasks/README.md#ink-tasks-1), [Ink Calendar](../ink-calendar/README.md#ink-calendar-1) и [Ink Notes](../ink-notes/README.md#ink-notes-1). Он играет файлы из выбранных папок, поэтому всё, что приносят на телефон Syncthing или USB-кабель, сразу на месте.
 
 Каждый пиксель чисто чёрный или белый, без сглаживания и анимаций.
 

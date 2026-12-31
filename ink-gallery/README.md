@@ -1,6 +1,6 @@
 # Ink Gallery
 
-A photo and video gallery for Android phones with e-ink screens, built for the Hisense A9 and made to look and behave like [Ink Phone](../ink-phone/README.md), [Ink Messages](../ink-messages/README.md), [Ink Clock](../ink-clock/README.md), [Ink Calculator](../ink-calculator/README.md), [Ink Launcher](../ink-launcher/README.md) and [Ink Weather](../ink-weather/README.md).
+A photo and video gallery for Android phones with e-ink screens, built for the Hisense A9 and made to look and behave like [Ink Phone](../ink-phone/README.md), [Ink Messages](../ink-messages/README.md), [Ink Clock](../ink-clock/README.md), [Ink Calculator](../ink-calculator/README.md) and [Ink Launcher](../ink-launcher/README.md).
 
 Everything but the photos and videos is pure black or white, with no antialiasing and no animations. Nothing scrolls: photos are turned like pages.
 
@@ -52,7 +52,7 @@ Bundled components: Noto Emoji font (SIL Open Font License 1.1) and Material ico
 
 ## Ink Gallery
 
-Галерея фото и видео для Android-телефонов с e-ink экраном, сделана под Hisense A9 и выглядит и ведёт себя как [Ink Phone](../ink-phone/README.md#ink-phone-1), [Ink Messages](../ink-messages/README.md#ink-messages-1), [Ink Clock](../ink-clock/README.md#ink-clock-1), [Ink Calculator](../ink-calculator/README.md#ink-calculator-1), [Ink Launcher](../ink-launcher/README.md#ink-launcher-1) и [Ink Weather](../ink-weather/README.md#ink-weather-1).
+Галерея фото и видео для Android-телефонов с e-ink экраном, сделана под Hisense A9 и выглядит и ведёт себя как [Ink Phone](../ink-phone/README.md#ink-phone-1), [Ink Messages](../ink-messages/README.md#ink-messages-1), [Ink Clock](../ink-clock/README.md#ink-clock-1), [Ink Calculator](../ink-calculator/README.md#ink-calculator-1) и [Ink Launcher](../ink-launcher/README.md#ink-launcher-1).
 
 Всё, кроме самих фото и видео, чисто чёрное или белое, без сглаживания и анимаций. Ничего не прокручивается: фото листаются страницами.
 
