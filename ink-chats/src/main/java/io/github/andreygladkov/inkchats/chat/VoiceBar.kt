@@ -66,6 +66,10 @@ class VoiceBar(context: Context, private val unsent: UnsentVoices, private val c
         showNext()
     }
 
+    fun discardAll() {
+        do discard() while (recording != null)
+    }
+
     private fun send() {
         val finished = take()
         showNext()

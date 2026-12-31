@@ -24,6 +24,11 @@ class ChatStore {
 
     fun chat(id: Long): TdApi.Chat? = chats[id]
 
+    fun me(): TdApi.User? = users[myId]
+
+    /** Null when [chat] is not with a bot. */
+    fun botId(chat: TdApi.Chat): Long? = (chat.type as? TdApi.ChatTypePrivate)?.userId?.takeIf { isBot(chat) }
+
     fun userName(id: Long): String = users[id]?.let { "${it.firstName} ${it.lastName}".trim() }.orEmpty()
 
     fun username(id: Long): String = users[id]?.usernames?.activeUsernames?.firstOrNull().orEmpty()
@@ -118,6 +123,7 @@ class ChatStore {
             is TdApi.UpdateChatPosition -> chats[update.chatId]?.apply {
                 positions = (positions.filterNot { isSameList(it.list, update.position.list) } + update.position).toTypedArray()
             }
+            is TdApi.UpdateChatReplyMarkup -> chats[update.chatId]?.replyMarkupMessageId = update.replyMarkupMessage?.id ?: 0
             is TdApi.UpdateChatReadInbox -> chats[update.chatId]?.apply {
                 lastReadInboxMessageId = update.lastReadInboxMessageId
                 unreadCount = update.unreadCount

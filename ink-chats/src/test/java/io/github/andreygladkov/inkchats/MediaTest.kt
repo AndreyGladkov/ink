@@ -25,6 +25,7 @@ import io.github.andreygladkov.ink.R as InkR
 import io.github.andreygladkov.ink.assertPureBlackAndWhite
 import io.github.andreygladkov.ink.contentRoot
 import io.github.andreygladkov.ink.find
+import io.github.andreygladkov.ink.menuItem
 import io.github.andreygladkov.ink.pixels
 import io.github.andreygladkov.ink.ui.BubbleView
 import io.github.andreygladkov.ink.ui.InkButton
@@ -36,6 +37,7 @@ import io.github.andreygladkov.inkchats.media.PhotoActivity
 import io.github.andreygladkov.inkchats.media.PhotoPreview
 import io.github.andreygladkov.inkchats.media.Pictures
 import io.github.andreygladkov.inkchats.media.SavedFiles
+import io.github.andreygladkov.inkchats.media.StickerPreview
 import io.github.andreygladkov.inkchats.media.ZoomView
 import org.drinkless.tdlib.TdApi
 import org.junit.Before
@@ -127,6 +129,67 @@ class MediaTest {
         val bitmap = createBitmap(width, height).also { draw(Canvas(it).apply { drawColor(Color.WHITE) }) }
         assertPureBlackAndWhite(bitmap)
         return bitmap.pixels().count { it == Color.BLACK }.toFloat() / (width * height)
+    }
+
+    @Test
+    fun `a sticker comes by itself and is drawn without a frame`() {
+        val activity = open(Samples.sticker(1, Samples.ANNA))
+        assertEquals(listOf(7), downloads())
+        assertTrue(contentRoot(activity).find<BubbleView>().isEmpty())
+        val empty = contentRoot(activity).find<PhotoPreview>().single()
+        assertEquals("[Стикер] 😀", contentRoot(activity).find<StickerPreview>().single().contentDescription)
+        assertTrue(emoji(activity).isShown)
+        assertEquals(0f, empty.blackShare())
+        val path = stored("a.webp") { file ->
+            val bitmap = createBitmap(512, 512)
+            Canvas(bitmap).drawRect(128f, 128f, 384f, 384f, Paint().apply { color = Color.BLACK })
+            @Suppress("DEPRECATION")
+            file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.WEBP, 100, it) }
+        }.path
+        telegram.update(TdApi.UpdateFile(Samples.file(7, path)))
+        settle(activity)
+        assertEquals(0.25f, contentRoot(activity).find<StickerPreview>().single().blackShare(), 0.02f)
+        assertFalse(emoji(activity).isShown)
+    }
+
+    private fun emoji(activity: Activity) = contentRoot(activity).find<StickerPreview>().single().find<InkTextView>().single()
+
+    @Test
+    fun `a sticker that cannot be read keeps its emoji`() {
+        val activity = open(Samples.sticker(1, Samples.ANNA))
+        telegram.update(TdApi.UpdateFile(Samples.file(7, stored("broken.webp") { it.writeText("no picture") }.path)))
+        settle(activity)
+        assertTrue(emoji(activity).isShown)
+        assertTrue(contentRoot(activity).find<StickerPreview>().single().blackShare() > 0.01f)
+    }
+
+    @Test
+    fun `an animated sticker is shown by its thumbnail, or named when it has none to draw`() {
+        val still = TdApi.Thumbnail(TdApi.ThumbnailFormatWebp(), 128, 128, Samples.file(8))
+        val activity = open(Samples.sticker(1, Samples.ANNA, TdApi.StickerFormatTgs(), still),
+            Samples.sticker(2, Samples.ANNA, TdApi.StickerFormatWebm()))
+        assertEquals(listOf(8), downloads())
+        assertEquals(1, contentRoot(activity).find<PhotoPreview>().size)
+        assertEquals(listOf("[Стикер] 😀"), contentRoot(activity).find<BubbleView>().map { it.text.toString() })
+    }
+
+    @Test
+    fun `a held sticker is deleted, and a refusal is told`() {
+        val activity = open(Samples.sticker(1, Samples.ANNA))
+        val before = telegram.answer
+        telegram.answer = {
+            when (it) {
+                is TdApi.GetMessageProperties -> TdApi.MessageProperties().apply { canBeDeletedForAllUsers = true }
+                is TdApi.DeleteMessages -> TdApi.Error(400, "MESSAGE_DELETE_FORBIDDEN")
+                else -> before(it)
+            }
+        }
+        contentRoot(activity).find<PhotoPreview>().single().performLongClick()
+        shadowOf(Looper.getMainLooper()).idle()
+        contentRoot(activity).menuItem("Точно удалить?", "Удалить у всех").performClick()
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(1L, telegram.sent<TdApi.DeleteMessages>().single().messageIds.single())
+        assertEquals("MESSAGE_DELETE_FORBIDDEN", ShadowToast.getTextOfLatestToast())
     }
 
     @Test

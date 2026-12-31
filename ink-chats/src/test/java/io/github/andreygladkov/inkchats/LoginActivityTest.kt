@@ -3,6 +3,7 @@ package io.github.andreygladkov.inkchats
 import android.text.InputType
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ScrollView
 import io.github.andreygladkov.ink.A9_QUALIFIERS
 import io.github.andreygladkov.ink.SMALL_HEIGHT
 import io.github.andreygladkov.ink.SMALL_QUALIFIERS
@@ -131,6 +132,21 @@ class LoginActivityTest {
         val shown = root.find<InkButton>().filter { it.isShown }
         assertEquals(4, shown.size)
         shown.forEach { assertTrue(it.height >= it.minHeight && it.bottom <= SMALL_HEIGHT, "${it.text} ${it.top}..${it.bottom}") }
+    }
+
+    @Test
+    @Config(qualifiers = SMALL_QUALIFIERS)
+    fun `what the keyboard leaves no room for is reached by scrolling`() {
+        telegram.authorize(TdApi.AuthorizationStateWaitPhoneNumber())
+        val root = contentRoot(open())
+        val scroll = root.find<ScrollView>().single()
+        val proxies = root.find<InkButton>().single { it.text.toString() == "Прокси" }
+        render(root, SMALL_WIDTH, SMALL_HEIGHT)
+        assertFalse(scroll.canScrollVertically(1))
+        render(root, SMALL_WIDTH, 300)
+        assertTrue(proxies.height >= proxies.minHeight && proxies.bottom > scroll.height)
+        scroll.scrollTo(0, proxies.bottom)
+        assertTrue(proxies.bottom - scroll.scrollY <= scroll.height)
     }
 
     @Test

@@ -14,6 +14,7 @@ import io.github.andreygladkov.ink.contentRoot
 import io.github.andreygladkov.ink.eink.InkStyle
 import io.github.andreygladkov.ink.find
 import io.github.andreygladkov.ink.inkPrefs
+import io.github.andreygladkov.ink.letQuestionBeRead
 import io.github.andreygladkov.ink.render
 import io.github.andreygladkov.ink.typeDigits
 import io.github.andreygladkov.ink.ui.DayCell
@@ -311,6 +312,7 @@ class TaskActivityTest {
         delete.performClick()
         assertEquals(home, Fixtures.read(context, "Дом"))
         assertEquals("Удалить?", delete.text.toString())
+        letQuestionBeRead()
         delete.performClick()
         assertEquals("# Дом\n- [ ] Полить цветы\n- [x] Позвонить маме ✅ 2026-11-23\n", Fixtures.read(context, "Дом"))
         assertTrue(activity.isFinishing)

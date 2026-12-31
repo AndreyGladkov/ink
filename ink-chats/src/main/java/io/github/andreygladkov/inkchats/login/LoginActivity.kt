@@ -8,6 +8,7 @@ import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.view.inputmethod.EditorInfo
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import androidx.core.view.isVisible
 import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.ui.InkEditText
@@ -69,7 +70,7 @@ class LoginActivity : LookActivity() {
         }
         val proxies = InkSettings.rowButton(this, getString(R.string.proxies)) { startActivity(Intent(this, ProxiesActivity::class.java)) }
         proxies.isVisible = session.hasKey
-        InkWindow.setContent(this, LinearLayout(this).apply {
+        val steps = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             val padding = dp(PADDING_DP)
             setPadding(padding, padding, padding, padding)
@@ -81,6 +82,12 @@ class LoginActivity : LookActivity() {
             addView(View(this@LoginActivity), LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
             addView(connection)
             addView(proxies)
+        }
+        InkWindow.setContent(this, ScrollView(this).apply {
+            isFillViewport = true
+            isVerticalScrollBarEnabled = false
+            overScrollMode = View.OVER_SCROLL_NEVER
+            addView(steps)
         })
     }
 
