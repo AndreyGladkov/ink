@@ -131,4 +131,24 @@
     <string name="tab_recording">Caméra ou micro en marche</string>
     <string name="tabs_recording">Onglets, l’un utilise la caméra ou le micro</string>
     <string name="recording_stop">Couper</string>
+    <string name="site_insecure">%1$s · non sécurisé</string>
+    <string name="connection_secure">la connexion est sécurisée</string>
+    <string name="connection_insecure">la connexion n’est pas sécurisée</string>
+    <string name="site_trackers">Ne pas bloquer les traqueurs</string>
+    <string name="tabs_closed">Fermés récemment</string>
+    <string name="tabs_closed_forget">Retirer des onglets fermés</string>
+    <string name="settings_blocking">Publicités et traqueurs</string>
+    <string name="settings_block">Bloquer</string>
+    <string name="blocking_nothing">Rien</string>
+    <string name="blocking_trackers">Traqueurs</string>
+    <string name="blocking_ads">Pubs aussi</string>
+    <string name="blocking_nothing_hint">Les pages ouvertes changent une fois rechargées.</string>
+    <string name="blocking_trackers_hint">Les traqueurs et une partie des publicités. On peut les laisser passer sur un site depuis le menu de la page. Les pages ouvertes changent une fois rechargées.</string>
+    <string name="blocking_ads_hint">uBlock Origin est ajouté depuis le site de Mozilla. Si un site ne marche plus, choisissez « Traqueurs ». Les pages ouvertes changent une fois rechargées.</string>
+    <string name="blocking_ads_loading">Téléchargement de uBlock Origin…</string>
+    <string name="blocking_ads_failed">uBlock Origin n’a pas été téléchargé. Vérifiez le réseau et choisissez de nouveau « Pubs aussi ».</string>
+    <string name="settings_passwords">Mots de passe</string>
+    <string name="settings_passwords_choose">Choisir un gestionnaire</string>
+    <string name="settings_passwords_hint">Les noms et mots de passe sont remplis par le gestionnaire choisi dans Android, par exemple KeePassDX.</string>
+    <string name="about_ublock">uBlock Origin, téléchargé sur demande — GPLv3</string>
 </resources>

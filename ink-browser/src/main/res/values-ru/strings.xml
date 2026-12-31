@@ -131,4 +131,24 @@
     <string name="tab_recording">Камера или микрофон включены</string>
     <string name="tabs_recording">Вкладки, в одной включены камера или микрофон</string>
     <string name="recording_stop">Выключить</string>
+    <string name="site_insecure">%1$s · не защищён</string>
+    <string name="connection_secure">соединение защищено</string>
+    <string name="connection_insecure">соединение не защищено</string>
+    <string name="site_trackers">Не блокировать трекеры</string>
+    <string name="tabs_closed">Недавно закрытые</string>
+    <string name="tabs_closed_forget">Убрать из закрытых</string>
+    <string name="settings_blocking">Реклама и трекеры</string>
+    <string name="settings_block">Блокировать</string>
+    <string name="blocking_nothing">Ничего</string>
+    <string name="blocking_trackers">Трекеры</string>
+    <string name="blocking_ads">И рекламу</string>
+    <string name="blocking_nothing_hint">Открытые страницы изменятся после обновления.</string>
+    <string name="blocking_trackers_hint">Трекеры и часть рекламы. На отдельном сайте их можно пропустить из меню страницы. Открытые страницы изменятся после обновления.</string>
+    <string name="blocking_ads_hint">С сайта Mozilla добавляется uBlock Origin. Если сайт сломался, выберите «Трекеры». Открытые страницы изменятся после обновления.</string>
+    <string name="blocking_ads_loading">Скачивается uBlock Origin…</string>
+    <string name="blocking_ads_failed">uBlock Origin не скачался. Проверьте сеть и выберите «И рекламу» ещё раз.</string>
+    <string name="settings_passwords">Пароли</string>
+    <string name="settings_passwords_choose">Выбрать менеджер паролей</string>
+    <string name="settings_passwords_hint">Имена и пароли подставляет менеджер, выбранный в Android, например KeePassDX.</string>
+    <string name="about_ublock">uBlock Origin, скачивается по выбору — GPLv3</string>
 </resources>

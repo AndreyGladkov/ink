@@ -131,4 +131,24 @@
     <string name="tab_recording">Kamera oder Mikrofon an</string>
     <string name="tabs_recording">Tabs, in einem sind Kamera oder Mikrofon an</string>
     <string name="recording_stop">Ausschalten</string>
+    <string name="site_insecure">%1$s · nicht sicher</string>
+    <string name="connection_secure">die Verbindung ist sicher</string>
+    <string name="connection_insecure">die Verbindung ist nicht sicher</string>
+    <string name="site_trackers">Tracker nicht blockieren</string>
+    <string name="tabs_closed">Kürzlich geschlossen</string>
+    <string name="tabs_closed_forget">Aus den geschlossenen entfernen</string>
+    <string name="settings_blocking">Werbung und Tracker</string>
+    <string name="settings_block">Blockieren</string>
+    <string name="blocking_nothing">Nichts</string>
+    <string name="blocking_trackers">Tracker</string>
+    <string name="blocking_ads">Auch Werbung</string>
+    <string name="blocking_nothing_hint">Offene Seiten ändern sich nach dem Neuladen.</string>
+    <string name="blocking_trackers_hint">Tracker und ein Teil der Werbung. Auf einer einzelnen Website lassen sie sich im Menü der Seite zulassen. Offene Seiten ändern sich nach dem Neuladen.</string>
+    <string name="blocking_ads_hint">uBlock Origin wird von der Mozilla-Website hinzugefügt. Funktioniert eine Website nicht, wähle „Tracker“. Offene Seiten ändern sich nach dem Neuladen.</string>
+    <string name="blocking_ads_loading">uBlock Origin wird geladen…</string>
+    <string name="blocking_ads_failed">uBlock Origin wurde nicht geladen. Prüfe das Netz und wähle „Auch Werbung“ noch einmal.</string>
+    <string name="settings_passwords">Passwörter</string>
+    <string name="settings_passwords_choose">Passwortmanager wählen</string>
+    <string name="settings_passwords_hint">Namen und Passwörter trägt der in Android gewählte Manager ein, zum Beispiel KeePassDX.</string>
+    <string name="about_ublock">uBlock Origin, wird bei Auswahl geladen — GPLv3</string>
 </resources>

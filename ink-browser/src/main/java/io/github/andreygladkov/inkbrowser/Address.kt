@@ -1,5 +1,7 @@
 package io.github.andreygladkov.inkbrowser
 
+import androidx.core.net.toUri
+
 object Address {
     private val LOCAL = Regex("""^(localhost|\d{1,3}(\.\d{1,3}){3})([:/?#].*)?$""", RegexOption.IGNORE_CASE)
     private val SCHEME = Regex("^(https?|about|file|view-source):.*", RegexOption.IGNORE_CASE)
@@ -22,6 +24,9 @@ object Address {
     fun ofDesktop(url: String): String = MOBILE_HOST.replace(url) { found -> found.groupValues.drop(1).joinToString("") }
 
     fun isWebPage(url: String): Boolean = WEB_PAGE.matches(url)
+
+    /** A page over plain http, or one over https whose [brokenHost] the engine told of. */
+    fun isInsecure(url: String, brokenHost: String?): Boolean = url.startsWith("http://", ignoreCase = true) || brokenHost != null && url.toUri().host.equals(brokenHost, ignoreCase = true)
 
     fun isSameSite(url: String?, other: String): Boolean = url != null && hostIn(url) == hostIn(other)
 

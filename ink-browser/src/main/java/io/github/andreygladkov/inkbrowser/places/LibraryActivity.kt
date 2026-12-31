@@ -89,7 +89,7 @@ class LibraryActivity : InkPagedActivity() {
     }
 
     private fun clearHistory() = InkAction(InkR.drawable.ic_delete, getString(R.string.history_clear), getString(R.string.history_clear_confirm)) {
-        browser.places.clearHistory()
+        browser.clearHistory()
         rebuildFromTop()
     }
 
@@ -98,18 +98,27 @@ class LibraryActivity : InkPagedActivity() {
         when (kind) {
             Kind.TABS -> addTabs()
             Kind.BOOKMARKS -> addPlaces(browser.places.bookmarks(), R.string.bookmarks_empty, R.string.bookmark_remove, browser.places::removeBookmark)
-            Kind.HISTORY -> addPlaces(browser.places.history(), R.string.history_empty, R.string.history_remove, browser.places::removeVisit)
+            Kind.HISTORY -> addPlaces(browser.places.history(), R.string.history_empty, R.string.history_remove, browser::removeVisit)
             Kind.DOWNLOADS -> addDownloads()
         }
     }
 
     private fun InkPagedItems.addTabs() {
         val tabs = browser.tabs.all.filterNot { it.isBlank }
-        if (tabs.isEmpty()) return hint(R.string.tabs_empty)
+        if (tabs.isEmpty()) hint(R.string.tabs_empty)
         tabs.forEach { tab ->
             item {
-                row(tab.name, tab.url, R.string.tab_close, note = noteOn(tab), isChosen = tab === browser.tabs.current, onOpen = { browser.select(tab) }) { browser.close(tab) }
+                row(tab.name, tab.url, R.string.tab_close, note = noteOn(tab), isChosen = tab === browser.tabs.current, onOpen = { browser.select(tab) }) { browser.putAway(tab) }
             }
+        }
+        addClosed(browser.tabs.closed)
+    }
+
+    private fun InkPagedItems.addClosed(tabs: List<Tab>) {
+        if (tabs.isEmpty()) return
+        section(getString(R.string.tabs_closed))
+        tabs.forEach { tab ->
+            item { row(tab.name, tab.url, R.string.tabs_closed_forget, isChosen = false, onOpen = { browser.reopen(tab) }) { browser.tabs.forgetClosed { it === tab } } }
         }
     }
 

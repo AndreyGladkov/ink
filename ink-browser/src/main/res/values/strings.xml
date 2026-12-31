@@ -135,4 +135,24 @@
     <string name="tab_recording">Camera or microphone on</string>
     <string name="tabs_recording">Tabs, one has the camera or the microphone on</string>
     <string name="recording_stop">Turn off</string>
+    <string name="site_insecure">%1$s · not secure</string>
+    <string name="connection_secure">the connection is secure</string>
+    <string name="connection_insecure">the connection is not secure</string>
+    <string name="site_trackers">Do not block trackers</string>
+    <string name="tabs_closed">Recently closed</string>
+    <string name="tabs_closed_forget">Remove from the closed</string>
+    <string name="settings_blocking">Ads and trackers</string>
+    <string name="settings_block">Block</string>
+    <string name="blocking_nothing">Nothing</string>
+    <string name="blocking_trackers">Trackers</string>
+    <string name="blocking_ads">Ads too</string>
+    <string name="blocking_nothing_hint">Open pages change once reloaded.</string>
+    <string name="blocking_trackers_hint">Trackers and part of the ads. They can be let through on a single site from the page’s menu. Open pages change once reloaded.</string>
+    <string name="blocking_ads_hint">uBlock Origin is added from Mozilla’s site. If a site breaks, choose “Trackers”. Open pages change once reloaded.</string>
+    <string name="blocking_ads_loading">Downloading uBlock Origin…</string>
+    <string name="blocking_ads_failed">uBlock Origin was not downloaded. Check the network and choose “Ads too” again.</string>
+    <string name="settings_passwords">Passwords</string>
+    <string name="settings_passwords_choose">Choose a password manager</string>
+    <string name="settings_passwords_hint">Names and passwords are filled in by the manager chosen in Android, such as KeePassDX.</string>
+    <string name="about_ublock">uBlock Origin, downloaded when chosen — GPLv3</string>
 </resources>

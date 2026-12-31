@@ -1,11 +1,14 @@
 package io.github.andreygladkov.inkbrowser
 
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
+@RunWith(RobolectricTestRunner::class)
 class AddressTest {
     @Test
     fun `an address opens as it is, a site gets https and the rest is searched for`() {
@@ -53,5 +56,15 @@ class AddressTest {
     fun `only a site typed without a scheme is looked for without https`() {
         assertEquals("http://example.com/a", Address.withoutHttps(" example.com/a "))
         listOf("https://example.com", "http://example.com", "192.168.1.1", "погода").forEach { assertNull(Address.withoutHttps(it)) }
+    }
+
+    @Test
+    fun `a page is not secure over http or when the engine says so of its own site`() {
+        assertTrue(Address.isInsecure("http://a.com/", null))
+        assertTrue(Address.isInsecure("HTTP://a.com/", null))
+        assertFalse(Address.isInsecure("https://a.com/", null))
+        assertTrue(Address.isInsecure("https://a.com/", "a.com"))
+        assertFalse(Address.isInsecure("https://a.com/", "b.com"))
+        assertFalse(Address.isInsecure("about:blank", null))
     }
 }

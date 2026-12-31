@@ -131,4 +131,24 @@
     <string name="tab_recording">Fotocamera o microfono attivi</string>
     <string name="tabs_recording">Schede, una usa la fotocamera o il microfono</string>
     <string name="recording_stop">Spegni</string>
+    <string name="site_insecure">%1$s · non sicuro</string>
+    <string name="connection_secure">la connessione è sicura</string>
+    <string name="connection_insecure">la connessione non è sicura</string>
+    <string name="site_trackers">Non bloccare i tracker</string>
+    <string name="tabs_closed">Chiuse di recente</string>
+    <string name="tabs_closed_forget">Togli dalle chiuse</string>
+    <string name="settings_blocking">Annunci e tracker</string>
+    <string name="settings_block">Bloccare</string>
+    <string name="blocking_nothing">Niente</string>
+    <string name="blocking_trackers">Tracker</string>
+    <string name="blocking_ads">E annunci</string>
+    <string name="blocking_nothing_hint">Le pagine aperte cambiano dopo il ricaricamento.</string>
+    <string name="blocking_trackers_hint">I tracker e parte degli annunci. Su un singolo sito si possono lasciar passare dal menu della pagina. Le pagine aperte cambiano dopo il ricaricamento.</string>
+    <string name="blocking_ads_hint">uBlock Origin viene aggiunto dal sito di Mozilla. Se un sito non funziona, scegli «Tracker». Le pagine aperte cambiano dopo il ricaricamento.</string>
+    <string name="blocking_ads_loading">Download di uBlock Origin…</string>
+    <string name="blocking_ads_failed">uBlock Origin non è stato scaricato. Controlla la rete e scegli di nuovo «E annunci».</string>
+    <string name="settings_passwords">Password</string>
+    <string name="settings_passwords_choose">Scegli il gestore di password</string>
+    <string name="settings_passwords_hint">Nomi e password sono inseriti dal gestore scelto in Android, per esempio KeePassDX.</string>
+    <string name="about_ublock">uBlock Origin, scaricato su scelta — GPLv3</string>
 </resources>

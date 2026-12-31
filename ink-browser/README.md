@@ -12,6 +12,10 @@ It runs on [GeckoView](https://mozilla.github.io/geckoview/), the engine of Fire
 - Black text on a white background, without animations; a single site can be shown in its own colors, and black and white can be turned off for all.
 - Tabs, bookmarks, history and downloads. Addresses are suggested from bookmarks and history alone.
 - Private tabs: what is opened there stays out of the history, and cookies and site data go when the last of them is closed.
+- A lock by the page number shows whether the connection to the site is secure, and the menu names the site.
+- Trackers and part of the ads are blocked by the lists of the engine; uBlock Origin can be added in the settings to block the rest. Trackers can be let through on a single site.
+- The last closed tabs can be opened again.
+- Names and passwords are filled in by the password manager chosen in Android, such as KeePassDX.
 - Search with DuckDuckGo, Google or Yandex, find on the page, text of sites from 100 to 175 %, desktop version of a site, sharing.
 - Lists, dates, colors, files and questions of sites are answered in blocks made for e-ink, long lists with a search.
 - Video on the full screen. The sound goes on with the phone locked, with pause on the lock screen, while the picture is not drawn.
@@ -19,7 +23,7 @@ It runs on [GeckoView](https://mozilla.github.io/geckoview/), the engine of Fire
 - Links that open other apps; a link to an app that is not installed opens the page the site offers instead.
 - Settings for text size, font weight, button corners, colors, lists, tab labels and vibration are shared with the other Ink apps.
 
-There are no saved passwords, no sync and no other extensions.
+The browser keeps no passwords itself, has no sync and takes no extensions other than uBlock Origin.
 
 See [PRIVACY.md](PRIVACY.md) for what is kept and sent where.
 
@@ -66,6 +70,10 @@ Bundled components: GeckoView (Mozilla Public License 2.0), Ink Display (MIT Lic
 - Чёрный текст на белом фоне, без анимаций; отдельный сайт можно показать в его цветах, а чёрно-белый режим выключить для всех.
 - Вкладки, закладки, история и загрузки. Адреса подсказываются только из закладок и истории.
 - Приватные вкладки: открытое в них не попадает в историю, а cookies и данные сайтов удаляются, когда закрывается последняя из них.
+- Замок у номера страницы показывает, защищено ли соединение с сайтом, а меню называет сам сайт.
+- Трекеры и часть рекламы блокируются по спискам движка; для остальной рекламы в настройках добавляется uBlock Origin. На отдельном сайте трекеры можно пропустить.
+- Последние закрытые вкладки можно открыть снова.
+- Имена и пароли подставляет менеджер паролей, выбранный в Android, например KeePassDX.
 - Поиск в DuckDuckGo, Google или Яндексе, поиск по странице, текст сайтов от 100 до 175 %, версия сайта для компьютера, «Поделиться».
 - Списки, даты, цвета, файлы и вопросы сайтов открываются блоками, сделанными под e-ink, в длинных списках есть поиск.
 - Видео на весь экран. С заблокированным телефоном звук идёт дальше, пауза есть на экране блокировки, а картинка не рисуется.
@@ -73,6 +81,6 @@ Bundled components: GeckoView (Mozilla Public License 2.0), Ink Display (MIT Lic
 - Ссылки, которые открывают приложения; если приложения нет, открывается страница, которую сайт предлагает взамен.
 - Настройки размера и толщины текста, углов кнопок, цветов, списков, подписей вкладок и вибрации общие с другими приложениями Ink.
 
-Сохранённых паролей, синхронизации и других расширений нет.
+Сам браузер пароли не хранит, синхронизации нет, из других расширений доступен только uBlock Origin.
 
 Что хранится и куда отправляется, описано в [PRIVACY.md](PRIVACY.md). Нужен Android 11 или новее и 64-битный ARM-телефон. APK лежит в [Releases](https://github.com/AndreyGladkov/ink/releases); в Obtainium добавьте `https://github.com/AndreyGladkov/ink` и поставьте фильтр названий релизов `^Ink Browser `.

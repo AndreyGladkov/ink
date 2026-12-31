@@ -24,7 +24,7 @@ class PageRow(context: Context, start: View, end: View, onSettings: () -> Unit, 
         isVisible = false
         setOnClickListener { onStop() }
     }
-    private val number = InkPageNumber(context, InkR.drawable.ic_settings, context.getString(InkR.string.settings), onSettings)
+    private val number = InkPageNumber(context, InkR.drawable.ic_settings, context.getString(InkR.string.settings), onSettings).apply { fittedScale = InkStyle.SECONDARY_SCALE }
     private val message = InkTextView(context).apply {
         gravity = Gravity.CENTER
         textScale = InkStyle.SECONDARY_SCALE
@@ -46,8 +46,8 @@ class PageRow(context: Context, start: View, end: View, onSettings: () -> Unit, 
         addView(end)
     }
 
-    /** While the site [opening] is on its way its name takes the place of the page buttons, as the page before it still looks untouched. */
-    fun show(position: PagePosition?, isLoading: Boolean, opening: String?, problem: String?) {
+    /** While the site [opening] is on its way its name takes the place of the page buttons, as the page before it still looks untouched. A lock by the number tells whether the connection [isSecure], and is left out where there is none. */
+    fun show(position: PagePosition?, isLoading: Boolean, opening: String?, problem: String?, isSecure: Boolean? = null) {
         val text = when {
             problem != null -> problem
             opening != null -> context.getString(R.string.opening, opening)
@@ -57,11 +57,18 @@ class PageRow(context: Context, start: View, end: View, onSettings: () -> Unit, 
         if (message.text.toString() != text) message.text = text
         message.isVisible = text.isNotEmpty()
         number.isVisible = text.isEmpty()
-        number.show(if (position != null && position.pages > 1) context.getString(InkR.string.page_of, position.page, position.pages) else "")
+        number.show(if (position != null && position.pages > 1) context.getString(InkR.string.page_of, position.page, position.pages) else "", lockOf(isSecure))
+        number.contentDescription = listOfNotNull(context.getString(InkR.string.settings), isSecure?.let { context.getString(if (it) R.string.connection_secure else R.string.connection_insecure) }).joinToString()
         val isOpening = problem == null && opening != null
         stop.isVisible = isOpening
         previous.visibility = if (isOpening) GONE else if (position != null && !position.atStart) VISIBLE else INVISIBLE
         next.visibility = if (isOpening) GONE else if (position != null && !position.atEnd) VISIBLE else INVISIBLE
+    }
+
+    private fun lockOf(isSecure: Boolean?) = when (isSecure) {
+        null -> 0
+        true -> R.drawable.ic_lock
+        false -> R.drawable.ic_lock_open
     }
 
     private fun pageButton(icon: Int, description: Int, by: Int): InkButton = iconButton(context, icon, context.getString(description)).apply {

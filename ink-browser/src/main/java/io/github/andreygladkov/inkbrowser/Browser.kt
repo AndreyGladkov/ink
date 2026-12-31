@@ -40,7 +40,7 @@ class Browser private constructor(val context: Context) {
         val activity: Activity
     }
 
-    private val startedEngine = lazy { Engine(context, textPercent) }
+    private val startedEngine = lazy { Engine(context, textPercent, blocking) { onAdBlocker?.invoke() } }
     private val engine by startedEngine
     private val main = Handler(Looper.getMainLooper())
     private val file = AtomicFile(File(context.filesDir, "tabs.json"))
@@ -73,6 +73,17 @@ class Browser private constructor(val context: Context) {
             context.inkPrefs().edit { putInt(PREF_TEXT, value) }
             if (startedEngine.isInitialized()) engine.scaleText(value)
         }
+
+    var blocking: Blocking
+        get() = context.inkPrefs().getString(PREF_BLOCKING, null).let { kept -> Blocking.entries.find { it.name == kept } } ?: Blocking.TRACKERS
+        set(value) {
+            context.inkPrefs().edit { putString(PREF_BLOCKING, value.name) }
+            if (startedEngine.isInitialized()) engine.block(value)
+        }
+
+    val adBlocker get() = if (startedEngine.isInitialized()) engine.adBlocker.state else AdBlocker.State.OFF
+    var onAdBlocker: (() -> Unit)? = null
+    val trackerExceptions = TrackerExceptions { site, value -> engine.keepTrackerAnswer(site, value) }
 
     /** The current tab's page; null while there is nothing to show, or the engine is still to take the extension in. */
     val current: LivePage? get() = live[tabs.current.id]
@@ -124,6 +135,27 @@ class Browser private constructor(val context: Context) {
         live.remove(tab.id)?.session?.close()
         if (tab.isPrivate && tabs.all.none { it.isPrivate && !it.isBlank }) privateLocation = newPrivateLocation()
         showCurrent()
+    }
+
+    /** Closes a tab the reader is done with, which can still be brought back. */
+    fun putAway(tab: Tab) {
+        tabs.keepClosed(tab)
+        close(tab)
+    }
+
+    fun reopen(closed: Tab) {
+        tabs.reopen(closed)
+        showCurrent()
+    }
+
+    fun clearHistory() {
+        places.clearHistory()
+        tabs.forgetClosed()
+    }
+
+    fun removeVisit(url: String) {
+        places.removeVisit(url)
+        tabs.forgetClosed { it.url == url }
     }
 
     fun reload() {
@@ -402,6 +434,7 @@ class Browser private constructor(val context: Context) {
         /** Time for the engine to tell the pages' last state, of whose end it says nothing. */
         private const val FLUSH_MS = 500L
         private const val PREF_SEARCH = "search_engine"
+        private const val PREF_BLOCKING = "blocking"
         private const val PREF_TEXT = "site_text_percent"
         val TEXT_PERCENTS = listOf(100, 115, 130, 150, 175)
 

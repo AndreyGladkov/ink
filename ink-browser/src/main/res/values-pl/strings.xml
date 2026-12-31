@@ -131,4 +131,24 @@
     <string name="tab_recording">Aparat lub mikrofon włączony</string>
     <string name="tabs_recording">Karty, w jednej włączony jest aparat lub mikrofon</string>
     <string name="recording_stop">Wyłącz</string>
+    <string name="site_insecure">%1$s · niezabezpieczona</string>
+    <string name="connection_secure">połączenie jest zabezpieczone</string>
+    <string name="connection_insecure">połączenie nie jest zabezpieczone</string>
+    <string name="site_trackers">Nie blokuj trackerów</string>
+    <string name="tabs_closed">Ostatnio zamknięte</string>
+    <string name="tabs_closed_forget">Usuń z zamkniętych</string>
+    <string name="settings_blocking">Reklamy i trackery</string>
+    <string name="settings_block">Blokuj</string>
+    <string name="blocking_nothing">Nic</string>
+    <string name="blocking_trackers">Trackery</string>
+    <string name="blocking_ads">I reklamy</string>
+    <string name="blocking_nothing_hint">Otwarte strony zmienią się po odświeżeniu.</string>
+    <string name="blocking_trackers_hint">Trackery i część reklam. Na wybranej stronie można je przepuścić z menu strony. Otwarte strony zmienią się po odświeżeniu.</string>
+    <string name="blocking_ads_hint">uBlock Origin jest dodawany ze strony Mozilli. Jeśli strona nie działa, wybierz „Trackery”. Otwarte strony zmienią się po odświeżeniu.</string>
+    <string name="blocking_ads_loading">Pobieranie uBlock Origin…</string>
+    <string name="blocking_ads_failed">Nie pobrano uBlock Origin. Sprawdź sieć i wybierz ponownie „I reklamy”.</string>
+    <string name="settings_passwords">Hasła</string>
+    <string name="settings_passwords_choose">Wybierz menedżer haseł</string>
+    <string name="settings_passwords_hint">Nazwy i hasła wpisuje menedżer wybrany w Androidzie, na przykład KeePassDX.</string>
+    <string name="about_ublock">uBlock Origin, pobierany po wybraniu — GPLv3</string>
 </resources>

@@ -7,6 +7,7 @@ import org.mozilla.geckoview.AllowOrDeny
 import org.mozilla.geckoview.GeckoResult
 import org.mozilla.geckoview.GeckoSession
 import org.mozilla.geckoview.GeckoSession.FinderResult
+import org.mozilla.geckoview.GeckoSession.PermissionDelegate.ContentPermission
 import org.mozilla.geckoview.GeckoSessionSettings
 import org.mozilla.geckoview.MediaSession
 import org.mozilla.geckoview.WebRequestError
@@ -14,7 +15,7 @@ import org.mozilla.geckoview.WebResponse
 
 /** The engine's side of a [tab] while its page is kept in memory. */
 class LivePage(val tab: Tab, private val browser: Browser) {
-    val session = GeckoSession(GeckoSessionSettings.Builder().usePrivateMode(tab.isPrivate).build())
+    val session = GeckoSession(GeckoSessionSettings.Builder().usePrivateMode(tab.isPrivate).useTrackingProtection(true).build())
     private val location = browser.locationOf(tab)
     val link = PageLink(browser.inkDisplay::message) {
         position = it
@@ -23,6 +24,12 @@ class LivePage(val tab: Tab, private val browser: Browser) {
     val prompts = PagePrompts(browser.context, { tab.url }, { text, title -> browser.share(tab, text, title) }) { browser.onChanged(this) }
     var position: PagePosition? = null
         private set
+    /** The engine's record of whether trackers are let through on the site shown. */
+    var trackers: ContentPermission? = null
+        private set
+    private var brokenHost: String? = null
+    val isInsecure get() = Address.isInsecure(tab.url, brokenHost)
+
     /** Whether anything was opened here yet. */
     var hasPage = false
         private set
@@ -154,6 +161,7 @@ class LivePage(val tab: Tab, private val browser: Browser) {
                 return
             }
             location.onSiteOpened(permissions)
+            trackers = permissions.find { it.permission == GeckoSession.PermissionDelegate.PERMISSION_TRACKING }
             val isAwaited = opening.isAwaited
             if (opening.arrive(url, tab.url.takeIf { hasPage })) {
                 if (isAwaited && url.substringBefore('#') != tab.url.substringBefore('#')) tab.title = ""
@@ -208,6 +216,11 @@ class LivePage(val tab: Tab, private val browser: Browser) {
         override fun onPageStop(session: GeckoSession, success: Boolean) {
             isLoading = false
             opening.end()
+            browser.onChanged(this@LivePage)
+        }
+
+        override fun onSecurityChange(session: GeckoSession, securityInfo: GeckoSession.ProgressDelegate.SecurityInformation) {
+            brokenHost = securityInfo.host.takeUnless { securityInfo.isSecure }
             browser.onChanged(this@LivePage)
         }
 

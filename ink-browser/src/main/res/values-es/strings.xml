@@ -131,4 +131,24 @@
     <string name="tab_recording">Cámara o micrófono activos</string>
     <string name="tabs_recording">Pestañas, una tiene la cámara o el micrófono activos</string>
     <string name="recording_stop">Apagar</string>
+    <string name="site_insecure">%1$s · no seguro</string>
+    <string name="connection_secure">la conexión es segura</string>
+    <string name="connection_insecure">la conexión no es segura</string>
+    <string name="site_trackers">No bloquear rastreadores</string>
+    <string name="tabs_closed">Cerradas recientemente</string>
+    <string name="tabs_closed_forget">Quitar de las cerradas</string>
+    <string name="settings_blocking">Anuncios y rastreadores</string>
+    <string name="settings_block">Bloquear</string>
+    <string name="blocking_nothing">Nada</string>
+    <string name="blocking_trackers">Rastreadores</string>
+    <string name="blocking_ads">Y anuncios</string>
+    <string name="blocking_nothing_hint">Las páginas abiertas cambian al recargarlas.</string>
+    <string name="blocking_trackers_hint">Los rastreadores y parte de los anuncios. En un sitio concreto se pueden permitir desde el menú de la página. Las páginas abiertas cambian al recargarlas.</string>
+    <string name="blocking_ads_hint">uBlock Origin se añade desde el sitio de Mozilla. Si un sitio falla, elige «Rastreadores». Las páginas abiertas cambian al recargarlas.</string>
+    <string name="blocking_ads_loading">Descargando uBlock Origin…</string>
+    <string name="blocking_ads_failed">uBlock Origin no se descargó. Comprueba la red y elige otra vez «Y anuncios».</string>
+    <string name="settings_passwords">Contraseñas</string>
+    <string name="settings_passwords_choose">Elegir gestor de contraseñas</string>
+    <string name="settings_passwords_hint">Los nombres y contraseñas los rellena el gestor elegido en Android, por ejemplo KeePassDX.</string>
+    <string name="about_ublock">uBlock Origin, se descarga al elegirlo — GPLv3</string>
 </resources>
