@@ -4,6 +4,8 @@ Ink Browser is a web browser for Android phones with e-ink screens, built for th
 <li>Pages are turned with buttons, the volume keys or a swipe, and a number shows the place in the site.</li>
 <li>A single site can be shown in its own colors.</li>
 <li>Tabs, bookmarks, history, downloads and private tabs.</li>
+<li>Trackers are blocked, and ads too with uBlock Origin, added in the settings.</li>
+<li>Names and passwords are filled in by the password manager chosen in Android.</li>
 <li>Search with DuckDuckGo, Google or Yandex, find on the page, text size of sites, desktop version.</li>
 <li>Video on the full screen; the sound goes on with the phone locked.</li>
 <li>Camera, microphone and location only for the sites you allow.</li>
