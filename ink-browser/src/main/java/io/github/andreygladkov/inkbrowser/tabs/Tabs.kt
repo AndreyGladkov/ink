@@ -5,11 +5,15 @@ import org.json.JSONException
 import org.json.JSONObject
 
 /** The open tabs in the order they are listed; there is always one, and one of them is the current. */
-class Tabs(restored: List<Tab> = emptyList(), currentId: Long? = null) {
+class Tabs(restored: List<Tab> = emptyList(), currentId: Long? = null, restoredClosed: List<Tab> = emptyList()) {
     private val tabs = restored.toMutableList()
-    private var nextId = (restored.maxOfOrNull { it.id } ?: 0) + 1
+    private val closedTabs = restoredClosed.toMutableList()
+    private var nextId = ((restored + restoredClosed).maxOfOrNull { it.id } ?: 0) + 1
 
     val all: List<Tab> get() = tabs
+
+    /** Those that can be brought back, the last closed first. */
+    val closed: List<Tab> get() = closedTabs
 
     var current: Tab = tabs.find { it.id == currentId } ?: tabs.lastOrNull() ?: blank()
         private set
@@ -41,23 +45,48 @@ class Tabs(restored: List<Tab> = emptyList(), currentId: Long? = null) {
         current = tab.openerId?.let(::find) ?: tabs.getOrNull(index) ?: tabs.lastOrNull() ?: blank()
     }
 
+    fun keepClosed(tab: Tab) {
+        if (!tab.isKept) return
+        closedTabs.remove(tab)
+        closedTabs.add(0, tab)
+        if (closedTabs.size > MAX_CLOSED) closedTabs.removeAt(closedTabs.lastIndex)
+    }
+
+    fun reopen(tab: Tab) {
+        if (!closedTabs.remove(tab)) return
+        tabs.removeAll { it.isBlank }
+        val opener = tabs.indexOfFirst { it.id == tab.openerId }
+        tabs.add(if (opener < 0) tabs.size else opener + 1, tab)
+        current = tab
+    }
+
+    fun forgetClosed(isForgotten: (Tab) -> Boolean = { true }) {
+        closedTabs.removeAll(isForgotten)
+    }
+
     fun toJson(): String = JSONObject()
         .put("current", current.id)
-        .put("tabs", JSONArray(tabs.filterNot { it.isBlank || it.isPrivate || it.isUnnamed }.map { tab ->
-            JSONObject().put("id", tab.id).put("url", tab.url).put("title", tab.title).putOpt("state", tab.state).putOpt("opener", tab.openerId).put("desktop", tab.isDesktop)
-        }))
+        .put("tabs", toJson(tabs.filter { it.isKept }))
+        .put("closed", toJson(closedTabs))
         .toString()
 
     companion object {
         fun fromJson(json: String): Tabs = try {
             val saved = JSONObject(json)
-            val tabs = saved.getJSONArray("tabs")
-            Tabs((0 until tabs.length()).map(tabs::getJSONObject).map { tab ->
-                Tab(tab.getLong("id"), tab.getString("url"), tab.optString("title"), if (tab.has("state")) tab.getString("state") else null,
-                    if (tab.has("opener")) tab.getLong("opener") else null, isDesktop = tab.optBoolean("desktop"))
-            }, saved.optLong("current"))
+            Tabs(tabsIn(saved.getJSONArray("tabs")), saved.optLong("current"), saved.optJSONArray("closed")?.let(::tabsIn).orEmpty())
         } catch (_: JSONException) {
             Tabs()
         }
+
+        private fun toJson(tabs: List<Tab>) = JSONArray(tabs.map { tab ->
+            JSONObject().put("id", tab.id).put("url", tab.url).put("title", tab.title).putOpt("state", tab.state).putOpt("opener", tab.openerId).put("desktop", tab.isDesktop)
+        })
+
+        private fun tabsIn(saved: JSONArray) = (0 until saved.length()).map(saved::getJSONObject).map { tab ->
+            Tab(tab.getLong("id"), tab.getString("url"), tab.optString("title"), if (tab.has("state")) tab.getString("state") else null,
+                if (tab.has("opener")) tab.getLong("opener") else null, isDesktop = tab.optBoolean("desktop"))
+        }
+
+        private const val MAX_CLOSED = 10
     }
 }

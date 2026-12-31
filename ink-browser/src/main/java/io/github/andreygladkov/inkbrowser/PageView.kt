@@ -13,6 +13,11 @@ class PageView(context: Context, private val onTurn: (Int) -> Unit) : GeckoView(
     private val swipe = PageSwipe(ViewConfiguration.get(context).scaledTouchSlop.toFloat(), MIN_SWIPE_DP * resources.displayMetrics.density)
     private var touch = 0
 
+    /** Android leaves a view without an id out of what it shows the password manager, and the sign-in form of the page with it. */
+    init {
+        importantForAutofill = IMPORTANT_FOR_AUTOFILL_YES
+    }
+
     /** Off on a page zoomed in, where a drag is the way to its edges, and on one that cannot be turned. */
     var canTurnBySwipe = false
 

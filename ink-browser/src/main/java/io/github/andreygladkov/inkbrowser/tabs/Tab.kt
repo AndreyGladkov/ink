@@ -10,6 +10,9 @@ class Tab(val id: Long, var url: String = "", var title: String = "", var state:
     /** A window a page opened with no address of its own, to write into it. */
     val isUnnamed get() = url == UNNAMED
 
+    /** Whether it is there again after the app was closed. */
+    val isKept get() = !isBlank && !isPrivate && !isUnnamed
+
     val name get() = title.ifBlank { url }
 
     companion object {

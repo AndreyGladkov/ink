@@ -10,6 +10,7 @@ import io.github.andreygladkov.ink.render
 import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.inkbrowser.places.LibraryActivity
 import org.junit.Before
+import io.github.andreygladkov.inkbrowser.places.PageNameView
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -82,5 +83,40 @@ class LibraryTest {
         assertEquals(0, places.history().size)
         assertEquals(1, shown("История пуста").size)
         assertEquals(0, icons("Очистить историю").size)
+    }
+
+    @Test
+    fun `a closed tab moves to the end of the list and opens again from there`() {
+        val browser = Browser.of(activity)
+        val tab = browser.tabs.openBlank().apply {
+            url = "https://example.org/"
+            title = "Пример"
+        }
+        open("История")
+        open("Вкладки")
+        assertEquals(0, shown("Недавно закрытые").size)
+        icons("Закрыть вкладку").single().performClick()
+        draw()
+        assertEquals(listOf(tab), browser.tabs.closed)
+        assertEquals(1, shown("Недавно закрытые").size)
+        assertEquals(1, shown("Нет открытых вкладок").size)
+        assertEquals(1, icons("Убрать из закрытых").size)
+        root.find<PageNameView>().single { it.isShown }.performClick()
+        assertEquals(tab, browser.tabs.current)
+        assertTrue(browser.tabs.closed.isEmpty() && activity.isFinishing)
+        browser.tabs.close(tab)
+    }
+
+    @Test
+    fun `clearing the history forgets the closed tabs`() {
+        val browser = Browser.of(activity)
+        val tab = browser.tabs.openBlank().apply { url = "https://example.org/" }
+        browser.putAway(tab)
+        assertEquals(1, browser.tabs.closed.size)
+        browser.removeVisit("https://example.org/")
+        assertTrue(browser.tabs.closed.isEmpty())
+        browser.tabs.keepClosed(tab)
+        browser.clearHistory()
+        assertTrue(browser.tabs.closed.isEmpty())
     }
 }

@@ -95,4 +95,43 @@ class TabsTest {
 
     @Test
     fun `a spoiled file gives an empty start`() = listOf("", "{}", "[1", """{"tabs":[{"id":1}]}""").forEach { assertTrue(Tabs.fromJson(it).current.isBlank) }
+
+    @Test
+    fun `a closed tab comes back next to the one it was opened from`() {
+        val first = open("https://a.com")
+        val opened = tabs.openFrom(first, "https://a.com/more").apply { title = "More" }
+        val last = open("https://b.com")
+        tabs.keepClosed(opened)
+        tabs.close(opened)
+        assertEquals(listOf(opened), tabs.closed)
+        tabs.reopen(opened)
+        assertEquals(listOf(first, opened, last), tabs.all)
+        assertSame(opened, tabs.current)
+        assertTrue(tabs.closed.isEmpty())
+    }
+
+    @Test
+    fun `the last tab closed takes the place of the blank one left after it`() {
+        val only = open("https://a.com")
+        tabs.keepClosed(only)
+        tabs.close(only)
+        assertTrue(tabs.current.isBlank)
+        tabs.reopen(only)
+        assertEquals(listOf(only), tabs.all)
+    }
+
+    @Test
+    fun `closed tabs are kept without the private and the oldest ones`() {
+        val secret = tabs.openBlank(isPrivate = true).apply { url = "https://secret.com" }
+        tabs.keepClosed(secret)
+        assertTrue(tabs.closed.isEmpty())
+        (1..12).forEach { n -> open("https://$n.com").also(tabs::keepClosed).also(tabs::close) }
+        val back = Tabs.fromJson(tabs.toJson())
+        assertEquals((12 downTo 3).map { "https://$it.com" }, back.closed.map { it.url })
+        assertTrue(back.openBlank().id !in back.closed.map { it.id })
+        back.forgetClosed { it.url == "https://5.com" }
+        assertEquals(9, back.closed.size)
+        back.forgetClosed()
+        assertTrue(back.closed.isEmpty())
+    }
 }

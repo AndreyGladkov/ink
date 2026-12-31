@@ -182,7 +182,7 @@ class MainActivity : Activity(), Browser.Screen {
         page.visibility = if (shown == null) View.INVISIBLE else View.VISIBLE
         page.canTurnBySwipe = shown?.turnable?.isZoomed == false && !shown.isFullScreen
         row.show(shown?.turnable, shown?.isLoading ?: !browser.tabs.current.isBlank,
-            shown?.opening?.url?.let { InkDisplay.hostOf(it) ?: it }, if (browser.isCurrentStopped) getString(R.string.page_stopped) else null)
+            shown?.opening?.url?.let { InkDisplay.hostOf(it) ?: it }, if (browser.isCurrentStopped) getString(R.string.page_stopped) else null, isSecure())
         failure.show(shown?.opening?.failure)
         showMenu()
         val question = shown?.prompts?.question
@@ -317,7 +317,7 @@ class MainActivity : Activity(), Browser.Screen {
         val isFailed = browser.current?.opening?.failure != null
         val (address, title) = shownPage()
         menu.actions = listOfNotNull(
-            InkAction(R.drawable.ic_search, getString(R.string.address)) { showAddress() }.takeIf { !addressRow.isVisible },
+            addressAction().takeIf { !addressRow.isVisible },
             InkAction(R.drawable.ic_add, getString(R.string.tab_new)) { browser.openBlank() }.takeIf { !tab.isBlank },
             bookmarkAction().takeIf { !tab.isBlank },
             InkAction(R.drawable.ic_share, getString(R.string.share)) { browser.share(tab, address, title) }.takeIf { InkDisplay.siteOf(address) != null },
@@ -325,10 +325,36 @@ class MainActivity : Activity(), Browser.Screen {
             colorsAction().takeIf { browser.inkDisplay.isOn && !isFailed && !tab.isPrivate && InkDisplay.siteOf(tab.url) != null },
             desktopAction().takeIf { (tab.isDesktop || !isFailed && browser.current?.hasPage == true) && InkDisplay.siteOf(tab.url) != null },
             locationAction().takeUnless { isFailed },
+            trackersAction().takeUnless { isFailed },
             InkAction(R.drawable.ic_forward, getString(R.string.forward)) { browser.current?.session?.goForward() }.takeIf { browser.current?.canGoForward == true },
             InkAction(R.drawable.ic_refresh, getString(R.string.reload)) { browser.reload() }.takeIf { !tab.isBlank },
         )
         menu.visibility = if (menu.actions.isEmpty()) View.INVISIBLE else View.VISIBLE
+    }
+
+    private fun shownSite() = browser.current?.takeIf { it.hasPage && it.opening.failure == null }?.let { InkDisplay.hostOf(it.tab.url) }
+
+    private fun isSecure(): Boolean? = shownSite()?.let { browser.current?.isInsecure == false }
+
+    /** Names the site shown, as its page may pretend to be of another. */
+    private fun addressAction(): InkAction {
+        val site = shownSite()
+        val (icon, label) = when {
+            site == null -> R.drawable.ic_search to getString(R.string.address)
+            isSecure() == false -> R.drawable.ic_lock_open to getString(R.string.site_insecure, site)
+            else -> R.drawable.ic_lock to site
+        }
+        return InkAction(icon, label) { showAddress() }
+    }
+
+    /** Offered only where it works: uBlock Origin would go on blocking whatever is answered here, and GeckoView 162 looks an exception up under https even for a page over http. */
+    private fun trackersAction(): InkAction? {
+        val page = browser.current ?: return null
+        val site = page.trackers?.takeIf { browser.blocking == Blocking.TRACKERS && !page.tab.isPrivate && page.tab.url.startsWith("https://") } ?: return null
+        return InkAction(R.drawable.ic_shield, getString(R.string.site_trackers)) {
+            browser.trackerExceptions.change(site)
+            browser.reload()
+        }.apply { isOn = browser.trackerExceptions.has(site) }
     }
 
     /** The address and the title of what is on the screen: a page that did not open has the address of its own, while the tab still holds the page before it. */
