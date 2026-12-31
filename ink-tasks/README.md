@@ -1,6 +1,6 @@
 # Ink Tasks
 
-A to-do list for Android phones with e-ink screens, in the manner of Google Tasks, built for the Hisense A9 and made to look and behave like [Ink Phone](../ink-phone/README.md), [Ink Messages](../ink-messages/README.md), [Ink Clock](../ink-clock/README.md), [Ink Calculator](../ink-calculator/README.md), [Ink Launcher](../ink-launcher/README.md), [Ink Weather](../ink-weather/README.md) and [Ink Gallery](../ink-gallery/README.md). Tasks are kept in plain Markdown files in the format of the [Obsidian Tasks](https://publish.obsidian.md/tasks/) plugin, so a folder of them in an Obsidian vault syncs with a computer.
+A to-do list for Android phones with e-ink screens, in the manner of Google Tasks, built for the Hisense A9 and made to look and behave like [Ink Phone](../ink-phone/README.md), [Ink Messages](../ink-messages/README.md), [Ink Clock](../ink-clock/README.md), [Ink Calculator](../ink-calculator/README.md), [Ink Launcher](../ink-launcher/README.md) and [Ink Gallery](../ink-gallery/README.md). Tasks are kept in plain Markdown files in the format of the [Obsidian Tasks](https://publish.obsidian.md/tasks/) plugin, so a folder of them in an Obsidian vault syncs with a computer.
 
 Every pixel is pure black or white, with no antialiasing and no animations.
 
@@ -59,7 +59,7 @@ Bundled components: Noto Emoji font (SIL Open Font License 1.1) and Material ico
 
 ## Ink Tasks
 
-Список задач для Android-телефонов с e-ink экраном в духе Google Tasks, сделан под Hisense A9 и выглядит и ведёт себя как [Ink Phone](../ink-phone/README.md#ink-phone-1), [Ink Messages](../ink-messages/README.md#ink-messages-1), [Ink Clock](../ink-clock/README.md#ink-clock-1), [Ink Calculator](../ink-calculator/README.md#ink-calculator-1), [Ink Launcher](../ink-launcher/README.md#ink-launcher-1), [Ink Weather](../ink-weather/README.md#ink-weather-1) и [Ink Gallery](../ink-gallery/README.md#ink-gallery-1). Задачи хранятся в обычных md-файлах в формате плагина [Obsidian Tasks](https://publish.obsidian.md/tasks/), поэтому папка с ними в хранилище Obsidian синхронизируется с компьютером.
+Список задач для Android-телефонов с e-ink экраном в духе Google Tasks, сделан под Hisense A9 и выглядит и ведёт себя как [Ink Phone](../ink-phone/README.md#ink-phone-1), [Ink Messages](../ink-messages/README.md#ink-messages-1), [Ink Clock](../ink-clock/README.md#ink-clock-1), [Ink Calculator](../ink-calculator/README.md#ink-calculator-1), [Ink Launcher](../ink-launcher/README.md#ink-launcher-1) и [Ink Gallery](../ink-gallery/README.md#ink-gallery-1). Задачи хранятся в обычных md-файлах в формате плагина [Obsidian Tasks](https://publish.obsidian.md/tasks/), поэтому папка с ними в хранилище Obsidian синхронизируется с компьютером.
 
 Каждый пиксель чисто чёрный или белый, без сглаживания и анимаций.
 

@@ -1,6 +1,6 @@
 # Ink Notes
 
-A reader for an [Obsidian](https://obsidian.md) vault on Android phones with e-ink screens, built for the Hisense A9 and made to look and behave like [Ink Phone](../ink-phone/README.md), [Ink Messages](../ink-messages/README.md), [Ink Clock](../ink-clock/README.md), [Ink Calculator](../ink-calculator/README.md), [Ink Launcher](../ink-launcher/README.md), [Ink Weather](../ink-weather/README.md), [Ink Gallery](../ink-gallery/README.md), [Ink Tasks](../ink-tasks/README.md) and [Ink Calendar](../ink-calendar/README.md). It reads the vault folder as it is, so whatever Obsidian Sync, Syncthing or Git brings to the phone is there.
+A reader for an [Obsidian](https://obsidian.md) vault on Android phones with e-ink screens, built for the Hisense A9 and made to look and behave like [Ink Phone](../ink-phone/README.md), [Ink Messages](../ink-messages/README.md), [Ink Clock](../ink-clock/README.md), [Ink Calculator](../ink-calculator/README.md), [Ink Launcher](../ink-launcher/README.md), [Ink Gallery](../ink-gallery/README.md), [Ink Tasks](../ink-tasks/README.md) and [Ink Calendar](../ink-calendar/README.md). It reads the vault folder as it is, so whatever Obsidian Sync, Syncthing or Git brings to the phone is there.
 
 Every pixel is pure black or white, with no antialiasing and no animations.
 
@@ -46,7 +46,7 @@ Bundled components: commonmark-java (BSD 2-Clause License), Noto Emoji font (SIL
 
 ## Ink Notes
 
-Читалка хранилища [Obsidian](https://obsidian.md) для Android-телефонов с e-ink экраном, сделана под Hisense A9 и выглядит и ведёт себя как [Ink Phone](../ink-phone/README.md#ink-phone-1), [Ink Messages](../ink-messages/README.md#ink-messages-1), [Ink Clock](../ink-clock/README.md#ink-clock-1), [Ink Calculator](../ink-calculator/README.md#ink-calculator-1), [Ink Launcher](../ink-launcher/README.md#ink-launcher-1), [Ink Weather](../ink-weather/README.md#ink-weather-1), [Ink Gallery](../ink-gallery/README.md#ink-gallery-1), [Ink Tasks](../ink-tasks/README.md#ink-tasks-1) и [Ink Calendar](../ink-calendar/README.md#ink-calendar-1). Она читает папку хранилища как есть, поэтому всё, что приносят на телефон Obsidian Sync, Syncthing или Git, сразу на месте.
+Читалка хранилища [Obsidian](https://obsidian.md) для Android-телефонов с e-ink экраном, сделана под Hisense A9 и выглядит и ведёт себя как [Ink Phone](../ink-phone/README.md#ink-phone-1), [Ink Messages](../ink-messages/README.md#ink-messages-1), [Ink Clock](../ink-clock/README.md#ink-clock-1), [Ink Calculator](../ink-calculator/README.md#ink-calculator-1), [Ink Launcher](../ink-launcher/README.md#ink-launcher-1), [Ink Gallery](../ink-gallery/README.md#ink-gallery-1), [Ink Tasks](../ink-tasks/README.md#ink-tasks-1) и [Ink Calendar](../ink-calendar/README.md#ink-calendar-1). Она читает папку хранилища как есть, поэтому всё, что приносят на телефон Obsidian Sync, Syncthing или Git, сразу на месте.
 
 Каждый пиксель чисто чёрный или белый, без сглаживания и анимаций.
 

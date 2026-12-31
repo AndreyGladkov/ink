@@ -1,1 +1,0 @@
-The app is now in German, French, Spanish, Italian and Polish. The forecast's update date is written the way the phone's language writes dates.
