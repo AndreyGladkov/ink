@@ -23,6 +23,8 @@
     <string name="days_weekend">W weekendy</string>
     <string name="notifications_needed">Zezwól na powiadomienia, inaczej dzwoniący alarm nie będzie miał ekranu, z którego można go wyłączyć.</string>
     <string name="full_screen_needed">Zezwól na powiadomienia pełnoekranowe, inaczej dzwoniący alarm nie otworzy się na ekranie blokady.</string>
+    <string name="alarms_erased">Telefon zatrzymał Ink Clock i usunął alarmy. Są już ustawione ponownie. Aby to się nie powtórzyło, zamknij kłódkę na karcie Ink Clock w ostatnich aplikacjach, jeśli tam jest, i nie zamykaj samej karty.</string>
+    <string name="got_it">Rozumiem</string>
 
     <string name="repeat">Powtarzanie</string>
     <string name="label">Etykieta</string>

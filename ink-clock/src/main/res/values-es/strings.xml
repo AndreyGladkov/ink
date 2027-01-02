@@ -23,6 +23,8 @@
     <string name="days_weekend">Fines de semana</string>
     <string name="notifications_needed">Permite las notificaciones; si no, la alarma sonará sin una pantalla desde la que apagarla.</string>
     <string name="full_screen_needed">Permite las notificaciones a pantalla completa; si no, la alarma no se abrirá sobre la pantalla de bloqueo.</string>
+    <string name="alarms_erased">El teléfono detuvo Ink Clock y borró sus alarmas. Ya están puestas de nuevo. Para que no se repita, cierra el candado de la tarjeta de Ink Clock en las apps recientes, si lo hay, y no cierres la tarjeta.</string>
+    <string name="got_it">Entendido</string>
 
     <string name="repeat">Repetir</string>
     <string name="label">Etiqueta</string>

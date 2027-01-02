@@ -20,6 +20,7 @@ import androidx.annotation.VisibleForTesting
 import androidx.core.content.ContextCompat
 import io.github.andreygladkov.ink.eink.InkStyle
 import io.github.andreygladkov.ink.inkPrefs
+import io.github.andreygladkov.ink.shared.StoppedApps
 import io.github.andreygladkov.ink.ui.InkWindow
 import io.github.andreygladkov.inklauncher.apps.AppCatalog
 import io.github.andreygladkov.inklauncher.apps.Shortcuts
@@ -106,6 +107,7 @@ class HomeActivity : Activity() {
 
     private val screenOff = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
+            StoppedApps.wake(context)
             if (isInFront) returnToStart()
         }
     }
@@ -221,6 +223,7 @@ class HomeActivity : Activity() {
     override fun onResume() {
         super.onResume()
         isInFront = true
+        StoppedApps.wake(this)
         if (InkStyle.of(this) != style) return recreate()
         val stored = store.load() ?: layout
         val looks = appearance()

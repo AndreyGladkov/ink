@@ -14,6 +14,7 @@ import android.appwidget.AppWidgetProviderInfo
 import android.content.pm.ActivityInfo
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageInfo
+import android.content.pm.ResolveInfo
 import android.graphics.Color
 import android.graphics.Insets
 import android.graphics.Rect
@@ -36,6 +37,7 @@ import io.github.andreygladkov.ink.find
 import io.github.andreygladkov.ink.firstOnPages
 import io.github.andreygladkov.ink.idleUntil
 import io.github.andreygladkov.ink.render
+import io.github.andreygladkov.ink.shared.StoppedApps
 import io.github.andreygladkov.ink.ui.DottedDrawable
 import io.github.andreygladkov.ink.ui.InkButton
 import io.github.andreygladkov.ink.inkPrefs
@@ -124,6 +126,38 @@ class HomeActivityTest {
         assertTrue(tiles(activity).isEmpty())
         assertPureBlackAndWhite(render(contentRoot(activity)))
     }
+
+    @Test fun returningHomeWakesAClockThePhoneStopped() {
+        val home = Robolectric.buildActivity(HomeActivity::class.java).setup()
+        stopClock()
+        home.pause().resume()
+        assertEquals(1, clockWakes())
+    }
+
+    @Test fun lockingThePhoneInAnotherAppWakesAClockThePhoneStopped() {
+        val home = Robolectric.buildActivity(HomeActivity::class.java).setup()
+        stopClock()
+        home.pause().stop()
+        assertEquals(0, clockWakes())
+        screenOff()
+        assertEquals(1, clockWakes())
+    }
+
+    private val clock = "io.github.andreygladkov.inkclock"
+
+    private fun clockWakes() = shadowOf(context).broadcastIntents.count { it.action == StoppedApps.ACTION_WAKE && it.`package` == clock }
+
+    @Suppress("DEPRECATION")
+    private fun stopClock() = shadowOf(context.packageManager).addResolveInfoForIntent(Intent(StoppedApps.ACTION_WAKE), ResolveInfo().apply {
+        activityInfo = ActivityInfo().apply {
+            packageName = clock
+            name = "$clock.WakeReceiver"
+            applicationInfo = ApplicationInfo().apply {
+                packageName = clock
+                flags = ApplicationInfo.FLAG_STOPPED
+            }
+        }
+    })
 
     @Test fun tilesAreDrawnInBlackAndWhiteWithTheirLabels() {
         seed(HomeLayout()

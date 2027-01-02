@@ -65,7 +65,7 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         look = SharedSettings.look(this)
         // A force stop, by the user or by the phone's own background cleaner, erases all that was set with AlarmManager.
-        AlarmScheduler.rescheduleAll(this)
+        AlarmScheduler.restore(this)
         screens = mapOf(Tab.ALARMS to AlarmListScreen(this), Tab.TIMER to TimerScreen(this), Tab.STOPWATCH to StopwatchScreen(this),
             Tab.POMODORO to PomodoroScreen(this))
         val content = FrameLayout(this).apply { screens.values.forEach { addView(it.apply { visibility = View.INVISIBLE }) } }
@@ -155,7 +155,7 @@ class MainActivity : Activity() {
         if (isInForeground) visibleScreen()?.onResume()
     }
 
-    /** Without notifications, or the right to show them full screen, an alarm rings with no screen to stop it from. */
+    /** Warns of what keeps an alarm from ringing, or from having a screen to stop it from. */
     private fun showBanner() {
         val fullScreenDenied = Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE &&
             !getSystemService(NotificationManager::class.java).canUseFullScreenIntent()
@@ -170,6 +170,14 @@ class MainActivity : Activity() {
                 bannerAction.setText(InkR.string.open_settings)
                 bannerAction.setOnClickListener {
                     startActivity(Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, Uri.fromParts("package", packageName, null)))
+                }
+            }
+            ClockPrefs.wereAlarmsErased(this) -> {
+                bannerText.setText(R.string.alarms_erased)
+                bannerAction.setText(R.string.got_it)
+                bannerAction.setOnClickListener {
+                    ClockPrefs.setAlarmsErased(this, false)
+                    showBanner()
                 }
             }
             else -> {

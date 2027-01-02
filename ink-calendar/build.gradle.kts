@@ -30,8 +30,8 @@ android {
         applicationId = "io.github.andreygladkov.inkcalendar"
         minSdk = 30
         targetSdk = 36
-        versionCode = 13
-        versionName = "0.1.12"
+        versionCode = 14
+        versionName = "0.1.13"
         buildConfigField("String", "TASKS_PACKAGE", "\"$tasksPackage\"")
         manifestPlaceholders["tasksPackage"] = tasksPackage
     }
