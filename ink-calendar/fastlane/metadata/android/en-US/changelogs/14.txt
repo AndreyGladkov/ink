@@ -1,0 +1,1 @@
+Event reminders come again after the phone has stopped the app: Ink Launcher 0.1.23 or newer wakes it.

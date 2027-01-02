@@ -1,0 +1,1 @@
+If the phone stopped the app in the background, Ink Launcher 0.1.23 or newer wakes it again.

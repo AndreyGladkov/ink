@@ -1,0 +1,1 @@
+If the phone stopped the app and erased its alarms, Ink Launcher 0.1.23 or newer wakes it, and they are set again by themselves. Ink Clock tells you when this has happened and how to avoid it.
