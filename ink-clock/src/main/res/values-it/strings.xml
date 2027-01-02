@@ -23,6 +23,8 @@
     <string name="days_weekend">Fine settimana</string>
     <string name="notifications_needed">Consenti le notifiche, altrimenti una sveglia che suona non avrà una schermata da cui fermarla.</string>
     <string name="full_screen_needed">Consenti le notifiche a schermo intero, altrimenti una sveglia che suona non si aprirà sopra la schermata di blocco.</string>
+    <string name="alarms_erased">Il telefono ha arrestato Ink Clock e cancellato le sveglie. Ora sono di nuovo impostate. Per evitarlo, chiudi il lucchetto sulla scheda di Ink Clock nelle app recenti, se c\'è, e non chiudere la scheda.</string>
+    <string name="got_it">Ho capito</string>
 
     <string name="repeat">Ripeti</string>
     <string name="label">Etichetta</string>

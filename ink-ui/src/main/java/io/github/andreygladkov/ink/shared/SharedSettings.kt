@@ -27,7 +27,7 @@ object SharedSettings {
     const val METHOD_GET = "get"
     private const val STAMP = "shared_settings_changed_at:"
     private const val PULLED = "shared_settings_pulled"
-    private const val INK_PACKAGES = "io.github.andreygladkov."
+    internal const val INK_PACKAGES = "io.github.andreygladkov."
 
     private class Kind<T : Any>(
         val read: (SharedPreferences, String, T) -> T,

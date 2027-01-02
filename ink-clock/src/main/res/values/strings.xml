@@ -25,6 +25,8 @@
     <string name="days_weekend">Weekends</string>
     <string name="notifications_needed">Allow notifications, otherwise a ringing alarm has no screen to stop it from.</string>
     <string name="full_screen_needed">Allow full screen notifications, otherwise a ringing alarm will not open over the lock screen.</string>
+    <string name="alarms_erased">The phone stopped Ink Clock and erased its alarms. They are set again. To keep them, close the lock on the Ink Clock card in the recent apps, if there is one, and do not close the card.</string>
+    <string name="got_it">Got it</string>
 
     <string name="repeat">Repeat</string>
     <string name="label">Label</string>
